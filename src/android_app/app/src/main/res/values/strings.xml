@@ -1,3 +1,17 @@
 <resources>
     <string name="app_name">SleepAlfa</string>
+    <string name="login_title">SleepAlfa Login</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="login">Log In</string>
+    <string name="sign_up">Sign Up</string>
+    <string name="no_account_sign_up">No account? Sign up</string>
+    <string name="have_account_log_in">Have an account? Log in</string>
+    <string name="error_empty_fields">Please enter email and password.</string>
+    <string name="error_invalid_credentials">Invalid email or password.</string>
+    <string name="error_no_account">No account found. Please sign up.</string>
+    <string name="welcome_user">Welcome to SleepAlfa</string>
+    <string name="welcome_user_named">Welcome, %1$s</string>
+    <string name="blank_screen_placeholder">This is a blank screen placeholder for future features.</string>
+    <string name="logout">Log out</string>
 </resources>

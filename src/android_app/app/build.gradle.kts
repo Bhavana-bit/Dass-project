@@ -4,14 +4,12 @@ plugins {
 
 android {
     namespace = "com.project.sleepalfa"
-    compileSdk {
-        version = release(36)
-    }
+    compileSdk = 34
 
     defaultConfig {
         applicationId = "com.project.sleepalfa"
         minSdk = 30
-        targetSdk = 36
+        targetSdk = 34
         versionCode = 1
         versionName = "1.0"
 
