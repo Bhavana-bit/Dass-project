@@ -1,9 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- ========== Bluetooth Permissions ========== -->
+
+    <!-- Legacy Bluetooth permissions for Android 11 (API 30) and below -->
+    <!-- These are auto-granted at install time on older Android versions -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+
+    <!-- New Bluetooth permissions for Android 12 (API 31) and above -->
+    <!-- BLUETOOTH_SCAN: Required for discovering nearby BLE devices -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <!-- BLUETOOTH_CONNECT: Required for connecting to paired/discovered devices -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- ========== Location Permissions ========== -->
+
+    <!-- Location permission is required for BLE scanning on Android 11 (API 30) and below -->
+    <!-- On Android 12+, it's needed for deriving physical location from BLE beacons -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Coarse location can be used as fallback, but fine location is preferred for BLE -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- ========== Hardware Features ========== -->
+
+    <!-- Declare that the app uses Bluetooth features -->
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="true" />
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
+        android:required="true" />
 
     <application
         android:allowBackup="true"
@@ -16,11 +48,11 @@
         android:theme="@style/Theme.SleepAlfa">
 
         <activity
-            android:name=".HomeActivity"
+            android:name="com.sleepalfa.sleepalfa.HomeActivity"
             android:exported="false" />
 
         <activity
-            android:name=".LoginActivity"
+            android:name="com.sleepalfa.sleepalfa.LoginActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

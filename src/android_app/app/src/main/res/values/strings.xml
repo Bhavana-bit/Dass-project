@@ -14,4 +14,34 @@
     <string name="welcome_user_named">Welcome, %1$s</string>
     <string name="blank_screen_placeholder">This is a blank screen placeholder for future features.</string>
     <string name="logout">Log out</string>
+
+    <!-- Bluetooth Scanning -->
+    <string name="scan_bluetooth_devices">Scan Bluetooth Devices</string>
+    <string name="scanning">Scanning…</string>
+    <string name="scanning_for_devices">Scanning for BLE devices…</string>
+    <string name="no_devices_found">No devices found yet</string>
+    <string name="scan_stopped">Scan stopped</string>
+
+    <!-- Bluetooth State Messages -->
+    <string name="bluetooth_disabled_title">Bluetooth Disabled</string>
+    <string name="bluetooth_disabled_message">Please enable Bluetooth to scan for wearable devices.</string>
+    <string name="enable_bluetooth">Enable Bluetooth</string>
+    <string name="no_bluetooth_hardware">This device does not support Bluetooth.</string>
+    <string name="no_ble_support">This device does not support Bluetooth Low Energy.</string>
+
+    <!-- Location State Messages -->
+    <string name="location_disabled_title">Location Disabled</string>
+    <string name="location_disabled_message">Location services are required to scan for Bluetooth devices. Please enable Location.</string>
+    <string name="enable_location">Enable Location</string>
+
+    <!-- Permission Messages -->
+    <string name="permission_required_title">Permissions Required</string>
+    <string name="permission_rationale_message">The following permissions are needed to scan for wearable devices:\n\n%1$s\n\nPlease grant these permissions to continue.</string>
+    <string name="grant_permission">Grant Permission</string>
+    <string name="permission_denied_title">Permission Denied</string>
+    <string name="permission_denied_message">The following permissions were denied:\n\n%1$s\n\nThe app cannot scan for devices without these permissions.</string>
+    <string name="permission_denied_permanently_message">The following permissions were denied:\n\n%1$s\n\nPlease enable them in the app settings.</string>
+    <string name="try_again">Try Again</string>
+    <string name="open_settings">Open Settings</string>
+    <string name="cancel">Cancel</string>
 </resources>

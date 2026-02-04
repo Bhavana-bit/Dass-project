@@ -1,4 +1,4 @@
-package com.sleepalfa.dasst25
+package com.sleepalfa.sleepalfa
 
 import android.content.Intent
 import android.content.SharedPreferences
