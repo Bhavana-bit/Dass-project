@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace = "com.project.sleepalfa"
+    namespace = "com.sleepalfa.dasst25"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.project.sleepalfa"
+        applicationId = "com.sleepalfa.dasst25"
         minSdk = 30
         targetSdk = 34
         versionCode = 1

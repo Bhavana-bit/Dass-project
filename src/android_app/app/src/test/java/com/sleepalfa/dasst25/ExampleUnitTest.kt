@@ -1,4 +1,4 @@
-package com.project.sleepalfa
+package com.sleepalfa.dasst25
 
 import org.junit.Test
 
