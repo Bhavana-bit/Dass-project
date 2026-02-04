@@ -1,16 +1,23 @@
 package com.sleepalfa.dasst25
 
+import android.Manifest
+import android.bluetooth.BluetoothManager
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import com.sleepalfa.dasst25.bluetooth.BleScanner
 
 class HomeActivity : AppCompatActivity() {
 
     private lateinit var prefs: SharedPreferences
+    private lateinit var bleScanner: BleScanner
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,10 +33,10 @@ class HomeActivity : AppCompatActivity() {
 
         val email = prefs.getString(KEY_EMAIL, null)
         val welcomeText = findViewById<TextView>(R.id.text_welcome)
-        if (email.isNullOrBlank()) {
-            welcomeText.text = getString(R.string.welcome_user)
+        welcomeText.text = if (email.isNullOrBlank()) {
+            getString(R.string.welcome_user)
         } else {
-            welcomeText.text = getString(R.string.welcome_user_named, email)
+            getString(R.string.welcome_user_named, email)
         }
 
         val logoutButton = findViewById<Button>(R.id.button_logout)
@@ -37,6 +44,56 @@ class HomeActivity : AppCompatActivity() {
             prefs.edit { putBoolean(KEY_LOGGED_IN, false) }
             navigateToLogin()
         }
+
+        val scanButton = findViewById<Button>(R.id.btnScan)
+        val devicesText = findViewById<TextView>(R.id.txtDevices)
+
+        val bluetoothManager =
+            getSystemService(BLUETOOTH_SERVICE) as BluetoothManager
+        val bluetoothAdapter = bluetoothManager.adapter
+
+        bleScanner = BleScanner(bluetoothAdapter)
+
+        // ✅ show found devices (optional but good)
+        bleScanner.onDeviceFound = { deviceName ->
+            runOnUiThread {
+                devicesText.append("\n• $deviceName")
+            }
+        }
+
+        // ✅ THIS WAS MISSING
+        bleScanner.onScanStopped = {
+            runOnUiThread {
+                devicesText.text = "Stopped"
+            }
+        }
+
+        scanButton.setOnClickListener {
+
+            if (!hasBluetoothPermission()) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.BLUETOOTH_SCAN),
+                    101
+                )
+                return@setOnClickListener
+            }
+
+            devicesText.text = "Scanning for BLE devices..."
+            bleScanner.startScan()
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        bleScanner.stopScan()
+    }
+
+    private fun hasBluetoothPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.BLUETOOTH_SCAN
+        ) == PackageManager.PERMISSION_GRANTED
     }
 
     private fun navigateToLogin() {

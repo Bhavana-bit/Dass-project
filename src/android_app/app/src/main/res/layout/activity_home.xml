@@ -17,13 +17,28 @@
         android:id="@+id/text_placeholder"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/blank_screen_placeholder"
-        android:layout_marginTop="12dp" />
+        android:layout_marginTop="12dp"
+        android:text="@string/blank_screen_placeholder" />
 
     <Button
         android:id="@+id/button_logout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/logout"
-        android:layout_marginTop="24dp" />
+        android:layout_marginTop="24dp"
+        android:text="@string/logout" />
+
+    <Button
+        android:id="@+id/btnScan"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Scan Bluetooth Devices"
+        android:layout_marginTop="16dp"/>
+
+    <TextView
+        android:id="@+id/txtDevices"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="No devices found yet"
+        android:layout_marginTop="12dp"/>
+
 </LinearLayout>
