@@ -6,6 +6,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.ktx.auth
@@ -18,6 +19,9 @@ class LoginActivity : AppCompatActivity() {
 
     // Toggle to track if user is trying to Login or Sign Up
     private var isLoginMode = true
+
+    // Loading dialog
+    private var loadingDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,8 +52,10 @@ class LoginActivity : AppCompatActivity() {
             }
 
             if (isLoginMode) {
+                showLoadingDialog(getString(R.string.logging_in))
                 auth.signInWithEmailAndPassword(email, password)
                     .addOnCompleteListener(this) { task ->
+                        dismissLoadingDialog()
                         if (task.isSuccessful) {
                             navigateToHome()
                         } else {
@@ -59,8 +65,10 @@ class LoginActivity : AppCompatActivity() {
                         }
                     }
             } else {
+                showLoadingDialog(getString(R.string.creating_account))
                 auth.createUserWithEmailAndPassword(email, password)
                     .addOnCompleteListener(this) { task ->
+                        dismissLoadingDialog()
                         if (task.isSuccessful) {
                             navigateToHome()
                         } else {
@@ -71,6 +79,25 @@ class LoginActivity : AppCompatActivity() {
                     }
             }
         }
+    }
+
+    private fun showLoadingDialog(message: String) {
+        dismissLoadingDialog() // Ensure any previous dialog is dismissed
+        loadingDialog = AlertDialog.Builder(this)
+            .setMessage(message)
+            .setCancelable(false)
+            .create()
+        loadingDialog?.show()
+    }
+
+    private fun dismissLoadingDialog() {
+        loadingDialog?.dismiss()
+        loadingDialog = null
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        dismissLoadingDialog()
     }
 
     // Update this helper function to remove statusText argument
@@ -93,18 +120,6 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
-    // Helper to change button text based on mode
-    private fun updateUi(actionButton: Button, toggleText: TextView, statusText: TextView) {
-        if (isLoginMode) {
-            statusText.text = "Login"
-            actionButton.text = getString(R.string.login)
-            toggleText.text = getString(R.string.no_account_sign_up)
-        } else {
-            statusText.text = "Create Account"
-            actionButton.text = getString(R.string.sign_up)
-            toggleText.text = getString(R.string.have_account_log_in)
-        }
-    }
 
     // Helper to go to Home Screen
     private fun navigateToHome() {

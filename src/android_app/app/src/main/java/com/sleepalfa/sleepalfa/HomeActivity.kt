@@ -186,10 +186,17 @@ class HomeActivity : AppCompatActivity() {
             showBluetoothDisabledAlert()
             return
         }
-        if (!state.isLocationEnabled) {
-            showLocationDisabledAlert()
-            return
+
+        // On Android 11 (API 30), location is REQUIRED for BLE scanning
+        // On Android 12+ (API 31+), location is optional but recommended
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
+            if (!state.isLocationEnabled) {
+                showLocationDisabledAlert()
+                return
+            }
         }
+
+        // Check and request permissions if not granted
         if (!permissionManager.hasAllPermissions()) {
             requestPermissions()
             return

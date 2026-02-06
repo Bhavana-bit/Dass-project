@@ -15,6 +15,10 @@
     <string name="blank_screen_placeholder">This is a blank screen placeholder for future features.</string>
     <string name="logout">Log out</string>
 
+    <!-- Login Loading -->
+    <string name="logging_in">Logging in…</string>
+    <string name="creating_account">Creating account…</string>
+
     <!-- Bluetooth Scanning -->
     <string name="scan_bluetooth_devices">Scan Bluetooth Devices</string>
     <string name="scanning">Scanning…</string>

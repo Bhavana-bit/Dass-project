@@ -10,6 +10,17 @@ import androidx.core.content.ContextCompat
  * PermissionUtils provides static utility methods for checking permissions
  * across different Android versions (11-16).
  *
+ * Android Permission Requirements:
+ *
+ * Android 11 (API 30):
+ *   - ACCESS_FINE_LOCATION is REQUIRED for BLE scanning
+ *   - BLUETOOTH, BLUETOOTH_ADMIN are auto-granted at install time
+ *
+ * Android 12+ (API 31+):
+ *   - BLUETOOTH_SCAN is REQUIRED for BLE scanning
+ *   - BLUETOOTH_CONNECT is REQUIRED for connecting to devices
+ *   - ACCESS_FINE_LOCATION is OPTIONAL (but recommended for wearable accuracy)
+ *
  * Use this class for quick permission checks when you don't need the full
  * PermissionManager functionality (e.g., in services or utility classes).
  */
@@ -30,12 +41,14 @@ object PermissionUtils {
     }
 
     /**
-     * Check if scanning permission is granted
+     * Check if scanning permission is granted.
+     * This is the essential permission needed for BLE scanning.
      */
     fun hasScanPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             checkPermission(context, Manifest.permission.BLUETOOTH_SCAN)
         } else {
+            // Android 11 requires location for BLE scanning
             checkPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
         }
     }
@@ -52,10 +65,28 @@ object PermissionUtils {
     }
 
     /**
-     * Check if location permission is granted
+     * Check if location permission is granted.
+     * On Android 11, this is required for BLE scanning.
+     * On Android 12+, this is optional but recommended for wearable tracking.
      */
     fun hasLocationPermission(context: Context): Boolean {
         return checkPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+
+    /**
+     * Check if all permissions for full BLE functionality are granted.
+     * This includes both essential and recommended permissions.
+     */
+    fun hasAllBlePermissions(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Android 12+: Core BT permissions + location for better accuracy
+            checkPermission(context, Manifest.permission.BLUETOOTH_SCAN) &&
+            checkPermission(context, Manifest.permission.BLUETOOTH_CONNECT) &&
+            checkPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
+        } else {
+            // Android 11: Only location is needed at runtime
+            checkPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
+        }
     }
 
     /**
@@ -92,6 +123,18 @@ object PermissionUtils {
     }
 
     /**
+     * Get the essential permissions for BLE scanning (minimum required).
+     * Without these, BLE scanning will not work at all.
+     */
+    fun getEssentialPermissions(): List<String> {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            listOf(Manifest.permission.BLUETOOTH_SCAN)
+        } else {
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+    }
+
+    /**
      * Get Android version info for debugging
      */
     fun getAndroidVersionInfo(): String {
@@ -110,5 +153,26 @@ object PermissionUtils {
      */
     fun isAndroid13OrHigher(): Boolean {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    }
+
+    /**
+     * Check if running on Android 14 or higher
+     */
+    fun isAndroid14OrHigher(): Boolean {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+    }
+
+    /**
+     * Check if running on Android 15 or higher
+     */
+    fun isAndroid15OrHigher(): Boolean {
+        return Build.VERSION.SDK_INT >= 35 // API 35 = Android 15
+    }
+
+    /**
+     * Check if running on Android 16 or higher
+     */
+    fun isAndroid16OrHigher(): Boolean {
+        return Build.VERSION.SDK_INT >= 36 // API 36 = Android 16
     }
 }

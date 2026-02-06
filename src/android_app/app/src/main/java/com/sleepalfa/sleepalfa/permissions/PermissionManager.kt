@@ -1,7 +1,6 @@
 package com.sleepalfa.sleepalfa.permissions
 
 import android.Manifest
-import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -19,27 +18,18 @@ import androidx.core.content.ContextCompat
  * Android Permission Requirements by Version:
  *
  * Android 11 (API 30):
- *   - ACCESS_FINE_LOCATION (required for BLE scanning)
- *   - BLUETOOTH (legacy, auto-granted)
- *   - BLUETOOTH_ADMIN (legacy, auto-granted)
+ *   - ACCESS_FINE_LOCATION (REQUIRED for BLE scanning)
+ *   - BLUETOOTH (legacy, auto-granted at install time)
+ *   - BLUETOOTH_ADMIN (legacy, auto-granted at install time)
  *
- * Android 12 (API 31) - Android 13+ (API 33+):
- *   - BLUETOOTH_SCAN (for scanning)
- *   - BLUETOOTH_CONNECT (for connecting)
- *   - ACCESS_FINE_LOCATION (only if you need to derive physical location from BLE)
+ * Android 12 (API 31) - Android 16+ (API 36+):
+ *   - BLUETOOTH_SCAN (REQUIRED for scanning)
+ *   - BLUETOOTH_CONNECT (REQUIRED for connecting)
+ *   - ACCESS_FINE_LOCATION (OPTIONAL - only if you need to derive physical location from BLE)
  *
  *   Note: On Android 12+, if you don't need physical location, you can add
- *   android:usesPermissionFlags="neverForLocation" to BLUETOOTH_SCAN in manifest
- *   and skip location permission. However, for sleep tracking wearables,
- *   we often want location for accurate data, so we request it anyway.
- *
- * Android 14+ (API 34+):
- *   - Same as Android 12/13
- *   - Additional runtime behavior changes but same permissions
- *
- * Android 15+ (API 35+) / Android 16 (API 36):
- *   - Same permission model as Android 12+
- *   - May have additional restrictions on background scanning
+ *   android:usesPermissionFlags="neverForLocation" to BLUETOOTH_SCAN in manifest.
+ *   We request it anyway for better wearable tracking accuracy.
  */
 class PermissionManager(private val activity: ComponentActivity) {
 
@@ -91,7 +81,8 @@ class PermissionManager(private val activity: ComponentActivity) {
     }
 
     /**
-     * Returns the list of permissions required for BLE scanning based on the Android version.
+     * Returns all permissions required for BLE functionality based on the Android version.
+     * This includes both essential and recommended permissions.
      */
     fun getRequiredPermissions(): List<String> {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -99,15 +90,27 @@ class PermissionManager(private val activity: ComponentActivity) {
             listOf(
                 Manifest.permission.BLUETOOTH_SCAN,
                 Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.ACCESS_FINE_LOCATION
+                Manifest.permission.ACCESS_FINE_LOCATION // Recommended for wearable accuracy
             )
         } else {
             // Android 11 (API 30)
             listOf(
-                Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.BLUETOOTH,
-                Manifest.permission.BLUETOOTH_ADMIN
+                Manifest.permission.ACCESS_FINE_LOCATION // Required for BLE scanning
             )
+        }
+    }
+
+    /**
+     * Returns only the essential permissions for BLE scanning.
+     * Without these, scanning will not work at all.
+     */
+    fun getEssentialScanPermissions(): List<String> {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Android 12+: BLUETOOTH_SCAN is the essential permission
+            listOf(Manifest.permission.BLUETOOTH_SCAN)
+        } else {
+            // Android 11: ACCESS_FINE_LOCATION is required for BLE scanning
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION)
         }
     }
 
@@ -118,6 +121,7 @@ class PermissionManager(private val activity: ComponentActivity) {
     fun getRuntimePermissions(): List<String> {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // Android 12+: New Bluetooth permissions need runtime request
+            // ACCESS_FINE_LOCATION is optional but recommended for wearables
             listOf(
                 Manifest.permission.BLUETOOTH_SCAN,
                 Manifest.permission.BLUETOOTH_CONNECT,
@@ -136,6 +140,16 @@ class PermissionManager(private val activity: ComponentActivity) {
      */
     fun hasAllPermissions(): Boolean {
         return getRuntimePermissions().all { permission ->
+            ContextCompat.checkSelfPermission(activity, permission) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+
+    /**
+     * Checks if the essential permissions for BLE scanning are granted.
+     * This is a minimal check - scanning will work but some features may be limited.
+     */
+    fun hasEssentialScanPermissions(): Boolean {
+        return getEssentialScanPermissions().all { permission ->
             ContextCompat.checkSelfPermission(activity, permission) == PackageManager.PERMISSION_GRANTED
         }
     }
