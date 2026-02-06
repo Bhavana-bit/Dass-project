@@ -45,11 +45,4 @@
         android:text="@string/no_account_sign_up"
         android:textColor="@color/purple_500"
         android:layout_marginTop="12dp" />
-
-    <TextView
-        android:id="@+id/text_status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="@android:color/holo_red_dark"
-        android:layout_marginTop="12dp" />
 </LinearLayout>

@@ -1,32 +1,31 @@
 package com.sleepalfa.sleepalfa
 
 import android.content.Intent
-import android.content.SharedPreferences
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.edit
-import java.security.MessageDigest
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.ktx.auth
+import com.google.firebase.ktx.Firebase
 
 class LoginActivity : AppCompatActivity() {
 
-    private lateinit var prefs: SharedPreferences
+    // Firebase Authentication instance
+    private lateinit var auth: FirebaseAuth
+
+    // Toggle to track if user is trying to Login or Sign Up
     private var isLoginMode = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-
-        if (prefs.getBoolean(KEY_LOGGED_IN, false)) {
-            navigateToHome()
-            return
-        }
-
         setContentView(R.layout.activity_login)
 
+        auth = Firebase.auth
+
+        // 1. Remove statusText from here
         val emailInput = findViewById<EditText>(R.id.input_email)
         val passwordInput = findViewById<EditText>(R.id.input_password)
         val actionButton = findViewById<Button>(R.id.button_primary)
@@ -44,35 +43,37 @@ class LoginActivity : AppCompatActivity() {
             val password = passwordInput.text.toString().trim()
 
             if (email.isEmpty() || password.isEmpty()) {
-                showMessage(getString(R.string.error_empty_fields))
+                Toast.makeText(this, "Please enter email and password", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
             if (isLoginMode) {
-                val savedEmail = prefs.getString(KEY_EMAIL, null)
-                val savedHash = prefs.getString(KEY_PASSWORD_HASH, null)
-                if (savedEmail == null || savedHash == null) {
-                    showMessage(getString(R.string.error_no_account))
-                    return@setOnClickListener
-                }
-
-                if (email == savedEmail && hash(password) == savedHash) {
-                    prefs.edit { putBoolean(KEY_LOGGED_IN, true) }
-                    navigateToHome()
-                } else {
-                    showMessage(getString(R.string.error_invalid_credentials))
-                }
+                auth.signInWithEmailAndPassword(email, password)
+                    .addOnCompleteListener(this) { task ->
+                        if (task.isSuccessful) {
+                            navigateToHome()
+                        } else {
+                            // Display error in a Toast only
+                            val message = task.exception?.localizedMessage ?: "Authentication failed."
+                            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                        }
+                    }
             } else {
-                prefs.edit {
-                    putString(KEY_EMAIL, email)
-                    putString(KEY_PASSWORD_HASH, hash(password))
-                    putBoolean(KEY_LOGGED_IN, true)
-                }
-                navigateToHome()
+                auth.createUserWithEmailAndPassword(email, password)
+                    .addOnCompleteListener(this) { task ->
+                        if (task.isSuccessful) {
+                            navigateToHome()
+                        } else {
+                            // Display error in a Toast only
+                            val message = task.exception?.localizedMessage ?: "Registration failed."
+                            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                        }
+                    }
             }
         }
     }
 
+    // Update this helper function to remove statusText argument
     private fun updateUi(actionButton: Button, toggleText: TextView) {
         if (isLoginMode) {
             actionButton.text = getString(R.string.login)
@@ -83,26 +84,31 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
+    // 5. Check if user is already logged in when app opens
+    override fun onStart() {
+        super.onStart()
+        val currentUser = auth.currentUser
+        if (currentUser != null) {
+            navigateToHome()
+        }
+    }
+
+    // Helper to change button text based on mode
+    private fun updateUi(actionButton: Button, toggleText: TextView, statusText: TextView) {
+        if (isLoginMode) {
+            statusText.text = "Login"
+            actionButton.text = getString(R.string.login)
+            toggleText.text = getString(R.string.no_account_sign_up)
+        } else {
+            statusText.text = "Create Account"
+            actionButton.text = getString(R.string.sign_up)
+            toggleText.text = getString(R.string.have_account_log_in)
+        }
+    }
+
+    // Helper to go to Home Screen
     private fun navigateToHome() {
         startActivity(Intent(this, HomeActivity::class.java))
-        finish()
-    }
-
-    private fun showMessage(message: String) {
-        val statusText = findViewById<TextView>(R.id.text_status)
-        statusText.text = message
-    }
-
-    private fun hash(input: String): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        val bytes = digest.digest(input.toByteArray())
-        return bytes.joinToString("") { "%02x".format(it) }
-    }
-
-    companion object {
-        private const val PREFS_NAME = "auth_prefs"
-        private const val KEY_EMAIL = "email"
-        private const val KEY_PASSWORD_HASH = "password_hash"
-        private const val KEY_LOGGED_IN = "logged_in"
+        finish() // Closes LoginActivity so back button doesn't return here
     }
 }

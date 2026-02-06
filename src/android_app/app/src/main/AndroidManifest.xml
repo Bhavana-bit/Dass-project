@@ -13,6 +13,8 @@
         android:name="android.permission.BLUETOOTH_ADMIN"
         android:maxSdkVersion="30" />
 
+    <!-- Internet Permission-->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- New Bluetooth permissions for Android 12 (API 31) and above -->
     <!-- BLUETOOTH_SCAN: Required for discovering nearby BLE devices -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
