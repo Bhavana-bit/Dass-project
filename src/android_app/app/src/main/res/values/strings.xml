@@ -25,6 +25,7 @@
     <string name="scanning_for_devices">Scanning for BLE devices…</string>
     <string name="no_devices_found">No devices found yet</string>
     <string name="scan_stopped">Scan stopped</string>
+    <string name="connecting_to_device">Connecting to %1$s…</string>
 
     <!-- Bluetooth State Messages -->
     <string name="bluetooth_disabled_title">Bluetooth Disabled</string>

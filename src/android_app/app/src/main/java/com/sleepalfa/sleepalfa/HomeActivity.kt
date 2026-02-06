@@ -3,62 +3,69 @@ package com.sleepalfa.sleepalfa
 import android.bluetooth.BluetoothManager
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.ktx.auth
-import com.google.firebase.ktx.Firebase
-import com.sleepalfa.sleepalfa.bluetooth.BleDeviceInfo
+import androidx.core.content.edit
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.sleepalfa.sleepalfa.bluetooth.BleScanner
 import com.sleepalfa.sleepalfa.bluetooth.BluetoothStateManager
 import com.sleepalfa.sleepalfa.permissions.PermissionManager
 
 class HomeActivity : AppCompatActivity() {
 
-    private lateinit var auth: FirebaseAuth
     private lateinit var bleScanner: BleScanner
     private lateinit var permissionManager: PermissionManager
     private lateinit var stateManager: BluetoothStateManager
 
-    private lateinit var devicesText: TextView
+    private lateinit var statusText: TextView
     private lateinit var scanButton: Button
+    private lateinit var scanProgress: ProgressBar
+    private lateinit var deviceAdapter: DeviceAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // 1. Initialize Firebase Auth
-        auth = Firebase.auth
-
-        // 2. Check if user is logged in. If not, go back to LoginActivity
-        val currentUser = auth.currentUser
-        if (currentUser == null) {
+        // Using simple session check as per existing SharedPreferences logic
+        val prefs = getSharedPreferences("auth_prefs", MODE_PRIVATE)
+        if (!prefs.getBoolean("logged_in", false)) {
             navigateToLogin()
             return
         }
 
         setContentView(R.layout.activity_home)
 
-        // 3. Set Welcome Text using Firebase User email
+        val email = prefs.getString("email", null)
         val welcomeText = findViewById<TextView>(R.id.text_welcome)
-        val email = currentUser.email
         welcomeText.text = if (email.isNullOrBlank()) {
             getString(R.string.welcome_user)
         } else {
             getString(R.string.welcome_user_named, email)
         }
 
-        // 4. Logout using Firebase
         val logoutButton = findViewById<Button>(R.id.button_logout)
         logoutButton.setOnClickListener {
-            auth.signOut()
+            prefs.edit { putBoolean("logged_in", false) }
             navigateToLogin()
         }
 
         scanButton = findViewById(R.id.btnScan)
-        devicesText = findViewById(R.id.txtDevices)
+        statusText = findViewById(R.id.txtStatus)
+        scanProgress = findViewById(R.id.scanProgress)
+
+        setupRecyclerView()
+
+        // Initialize BLE Scanner
+        val bluetoothManager = getSystemService(BLUETOOTH_SERVICE) as BluetoothManager
+        val bluetoothAdapter = bluetoothManager.adapter
+
+        bleScanner = BleScanner(bluetoothAdapter)
+        setupBleScanner()
 
         // Initialize Permission Manager
         permissionManager = PermissionManager(this)
@@ -68,19 +75,20 @@ class HomeActivity : AppCompatActivity() {
         stateManager = BluetoothStateManager(this)
         setupStateManager()
 
-        // Initialize BLE Scanner
-        val bluetoothManager = getSystemService(BLUETOOTH_SERVICE) as BluetoothManager
-        val bluetoothAdapter = bluetoothManager.adapter
-
-        bleScanner = BleScanner(bluetoothAdapter)
-        setupBleScanner()
-
         scanButton.setOnClickListener {
             startBleScan()
         }
     }
 
-    // ... [Your Bluetooth Logic remains exactly the same] ...
+    private fun setupRecyclerView() {
+        val rvDevices = findViewById<RecyclerView>(R.id.rvDevices)
+        deviceAdapter = DeviceAdapter { device ->
+            // Notify activity of selected device
+            Toast.makeText(this, getString(R.string.connecting_to_device, device.getDisplayName()), Toast.LENGTH_SHORT).show()
+        }
+        rvDevices.layoutManager = LinearLayoutManager(this)
+        rvDevices.adapter = deviceAdapter
+    }
 
     private fun setupStateManager() {
         stateManager.setListener(object : BluetoothStateManager.StateChangeListener {
@@ -90,7 +98,6 @@ class HomeActivity : AppCompatActivity() {
                         showBluetoothDisabledAlert()
                         if (::bleScanner.isInitialized && bleScanner.isCurrentlyScanning()) {
                             bleScanner.stopScan()
-                            devicesText.text = getString(R.string.bluetooth_disabled_message)
                         }
                     }
                 }
@@ -102,7 +109,6 @@ class HomeActivity : AppCompatActivity() {
                         showLocationDisabledAlert()
                         if (::bleScanner.isInitialized && bleScanner.isCurrentlyScanning()) {
                             bleScanner.stopScan()
-                            devicesText.text = getString(R.string.location_disabled_message)
                         }
                     }
                 }
@@ -125,15 +131,9 @@ class HomeActivity : AppCompatActivity() {
             allowDuplicates = false
         )
 
-        bleScanner.onDeviceFound = { deviceName ->
-            runOnUiThread {
-                devicesText.append("\n• $deviceName")
-            }
-        }
-
         bleScanner.onDeviceDiscovered = { deviceInfo ->
             runOnUiThread {
-                appendDeviceInfo(deviceInfo)
+                deviceAdapter.addDevice(deviceInfo)
             }
         }
 
@@ -141,19 +141,23 @@ class HomeActivity : AppCompatActivity() {
             runOnUiThread {
                 scanButton.isEnabled = true
                 scanButton.text = getString(R.string.scan_bluetooth_devices)
-
-                val deviceCount = bleScanner.getDiscoveredDevices().size
-                val wearableCount = bleScanner.getWearableDevices().size
-                devicesText.append("\n\n--- Scan Complete ---")
-                devicesText.append("\nFound $deviceCount devices ($wearableCount wearables)")
+                scanProgress.visibility = View.GONE
+                
+                if (deviceAdapter.itemCount == 0) {
+                    statusText.text = getString(R.string.no_devices_found)
+                } else {
+                    statusText.text = getString(R.string.scan_stopped)
+                }
             }
         }
 
-        bleScanner.onScanFailed = { errorCode, errorMessage ->
+        bleScanner.onScanFailed = { _, errorMessage ->
             runOnUiThread {
                 scanButton.isEnabled = true
                 scanButton.text = getString(R.string.scan_bluetooth_devices)
-                devicesText.text = "Scan failed: $errorMessage (code: $errorCode)"
+                scanProgress.visibility = View.GONE
+                statusText.text = getString(R.string.no_devices_found)
+                Toast.makeText(this, errorMessage, Toast.LENGTH_LONG).show()
             }
         }
 
@@ -162,16 +166,17 @@ class HomeActivity : AppCompatActivity() {
                 if (isScanning) {
                     scanButton.text = getString(R.string.scanning)
                     scanButton.isEnabled = false
+                    scanProgress.visibility = View.VISIBLE
+                    statusText.text = getString(R.string.scanning_for_devices)
+                    statusText.visibility = View.VISIBLE
+                    deviceAdapter.updateDevices(emptyList()) // Clear list for new scan
                 }
             }
         }
     }
 
-    private fun appendDeviceInfo(deviceInfo: BleDeviceInfo) {
-        // Logic to append device info
-    }
-
     private fun startBleScan() {
+        if (!::stateManager.isInitialized) return
         val state = stateManager.getCurrentState()
 
         if (!state.hasBluetoothHardware) {
@@ -196,14 +201,14 @@ class HomeActivity : AppCompatActivity() {
             }
         }
 
-        // Check and request permissions if not granted
         if (!permissionManager.hasAllPermissions()) {
             requestPermissions()
             return
         }
 
-        devicesText.text = getString(R.string.scanning_for_devices)
-        bleScanner.startScan()
+        if (::bleScanner.isInitialized) {
+            bleScanner.startScan()
+        }
     }
 
     private fun requestPermissions() {
@@ -275,20 +280,19 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun updateScanButtonState(state: BluetoothStateManager.SystemState) {
-        if (::bleScanner.isInitialized) {
-            scanButton.isEnabled = state.isReadyForScanning() && !bleScanner.isCurrentlyScanning()
-            state.getIssueMessage()?.let { message ->
-                if (!bleScanner.isCurrentlyScanning()) {
-                    devicesText.text = message
-                }
+        if (!::bleScanner.isInitialized) return
+        scanButton.isEnabled = state.isReadyForScanning() && !bleScanner.isCurrentlyScanning()
+
+        state.getIssueMessage()?.let { message ->
+            if (!bleScanner.isCurrentlyScanning()) {
+                statusText.text = message
+                statusText.visibility = View.VISIBLE
             }
         }
     }
 
-    // --- CRASH FIX HERE ---
     override fun onDestroy() {
         super.onDestroy()
-        // We check if the properties are initialized before using them
         if (::bleScanner.isInitialized) {
             bleScanner.stopScan()
         }
