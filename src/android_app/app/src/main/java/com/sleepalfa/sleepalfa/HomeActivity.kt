@@ -16,6 +16,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.sleepalfa.sleepalfa.bluetooth.BleScanner
 import com.sleepalfa.sleepalfa.bluetooth.BluetoothStateManager
 import com.sleepalfa.sleepalfa.permissions.PermissionManager
+import com.google.firebase.auth.ktx.auth
+import com.google.firebase.ktx.Firebase
 
 class HomeActivity : AppCompatActivity() {
 
@@ -32,15 +34,15 @@ class HomeActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         // Using simple session check as per existing SharedPreferences logic
-        val prefs = getSharedPreferences("auth_prefs", MODE_PRIVATE)
-        if (!prefs.getBoolean("logged_in", false)) {
+        val currentUser = Firebase.auth.currentUser
+        if (currentUser == null) {
             navigateToLogin()
             return
         }
 
         setContentView(R.layout.activity_home)
 
-        val email = prefs.getString("email", null)
+        val email = currentUser.email
         val welcomeText = findViewById<TextView>(R.id.text_welcome)
         welcomeText.text = if (email.isNullOrBlank()) {
             getString(R.string.welcome_user)
@@ -50,9 +52,11 @@ class HomeActivity : AppCompatActivity() {
 
         val logoutButton = findViewById<Button>(R.id.button_logout)
         logoutButton.setOnClickListener {
-            prefs.edit { putBoolean("logged_in", false) }
+            // Sign out from Firebase
+            Firebase.auth.signOut()
             navigateToLogin()
         }
+
 
         scanButton = findViewById(R.id.btnScan)
         statusText = findViewById(R.id.txtStatus)

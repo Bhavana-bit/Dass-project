@@ -22,6 +22,15 @@
         android:inputType="textEmailAddress"
         android:autofillHints="emailAddress" />
 
+    <TextView
+        android:id="@+id/text_email_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@android:color/holo_red_dark"
+        android:textSize="12sp"
+        android:visibility="gone"
+        android:layout_marginTop="4dp" />
+
     <EditText
         android:id="@+id/input_password"
         android:layout_width="match_parent"
@@ -30,6 +39,15 @@
         android:inputType="textPassword"
         android:autofillHints="password"
         android:layout_marginTop="12dp" />
+
+    <TextView
+        android:id="@+id/text_password_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@android:color/holo_red_dark"
+        android:textSize="12sp"
+        android:visibility="gone"
+        android:layout_marginTop="4dp" />
 
     <Button
         android:id="@+id/button_primary"

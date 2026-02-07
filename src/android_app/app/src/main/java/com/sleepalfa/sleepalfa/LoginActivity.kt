@@ -2,6 +2,8 @@ package com.sleepalfa.sleepalfa
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Patterns
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -9,6 +11,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.ktx.Firebase
 
@@ -34,20 +40,41 @@ class LoginActivity : AppCompatActivity() {
         val passwordInput = findViewById<EditText>(R.id.input_password)
         val actionButton = findViewById<Button>(R.id.button_primary)
         val toggleText = findViewById<TextView>(R.id.text_toggle_mode)
+        val emailErrorText = findViewById<TextView>(R.id.text_email_error)
+        val passwordErrorText = findViewById<TextView>(R.id.text_password_error)
 
         updateUi(actionButton, toggleText)
 
         toggleText.setOnClickListener {
             isLoginMode = !isLoginMode
             updateUi(actionButton, toggleText)
+            clearFieldErrors(emailErrorText, passwordErrorText)
         }
 
         actionButton.setOnClickListener {
             val email = emailInput.text.toString().trim()
             val password = passwordInput.text.toString().trim()
 
-            if (email.isEmpty() || password.isEmpty()) {
-                Toast.makeText(this, "Please enter email and password", Toast.LENGTH_SHORT).show()
+            clearFieldErrors(emailErrorText, passwordErrorText)
+
+            var hasError = false
+            if (email.isEmpty()) {
+                showFieldError(emailErrorText, getString(R.string.error_email_required))
+                hasError = true
+            } else if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                showFieldError(emailErrorText, getString(R.string.error_invalid_email_format))
+                hasError = true
+            }
+
+            if (password.isEmpty()) {
+                showFieldError(passwordErrorText, getString(R.string.error_password_required))
+                hasError = true
+            } else if (!isLoginMode && password.length < 6) {
+                showFieldError(passwordErrorText, getString(R.string.error_weak_password))
+                hasError = true
+            }
+
+            if (hasError) {
                 return@setOnClickListener
             }
 
@@ -59,9 +86,32 @@ class LoginActivity : AppCompatActivity() {
                         if (task.isSuccessful) {
                             navigateToHome()
                         } else {
-                            // Display error in a Toast only
-                            val message = task.exception?.localizedMessage ?: "Authentication failed."
-                            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                            val exception = task.exception
+                            when (exception) {
+                                is FirebaseAuthInvalidUserException -> {
+                                    showFieldError(emailErrorText, getString(R.string.error_no_account))
+                                }
+                                is FirebaseAuthInvalidCredentialsException -> {
+                                    when (exception.errorCode) {
+                                        "ERROR_INVALID_EMAIL" -> showFieldError(
+                                            emailErrorText,
+                                            getString(R.string.error_invalid_email_format)
+                                        )
+                                        "ERROR_WRONG_PASSWORD" -> showFieldError(
+                                            passwordErrorText,
+                                            getString(R.string.error_invalid_credentials)
+                                        )
+                                        else -> showFieldError(
+                                            passwordErrorText,
+                                            getString(R.string.error_invalid_credentials)
+                                        )
+                                    }
+                                }
+                                else -> {
+                                    val message = exception?.localizedMessage ?: "Authentication failed."
+                                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                                }
+                            }
                         }
                     }
             } else {
@@ -72,13 +122,41 @@ class LoginActivity : AppCompatActivity() {
                         if (task.isSuccessful) {
                             navigateToHome()
                         } else {
-                            // Display error in a Toast only
-                            val message = task.exception?.localizedMessage ?: "Registration failed."
-                            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                            val exception = task.exception
+                            when (exception) {
+                                is FirebaseAuthWeakPasswordException -> showFieldError(
+                                    passwordErrorText,
+                                    getString(R.string.error_weak_password)
+                                )
+                                is FirebaseAuthInvalidCredentialsException -> showFieldError(
+                                    emailErrorText,
+                                    getString(R.string.error_invalid_email_format)
+                                )
+                                is FirebaseAuthUserCollisionException -> showFieldError(
+                                    emailErrorText,
+                                    getString(R.string.error_email_in_use)
+                                )
+                                else -> {
+                                    val message = exception?.localizedMessage ?: "Registration failed."
+                                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                                }
+                            }
                         }
                     }
             }
         }
+    }
+
+    private fun showFieldError(textView: TextView, message: String) {
+        textView.text = message
+        textView.visibility = View.VISIBLE
+    }
+
+    private fun clearFieldErrors(emailErrorText: TextView, passwordErrorText: TextView) {
+        emailErrorText.text = ""
+        emailErrorText.visibility = View.GONE
+        passwordErrorText.text = ""
+        passwordErrorText.visibility = View.GONE
     }
 
     private fun showLoadingDialog(message: String) {
