@@ -10,30 +10,40 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.edit
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.sleepalfa.sleepalfa.bluetooth.BleScanner
+import com.sleepalfa.sleepalfa.bluetooth.BleDeviceInfo
+import com.sleepalfa.sleepalfa.bluetooth.BleGattManager
 import com.sleepalfa.sleepalfa.bluetooth.BluetoothStateManager
 import com.sleepalfa.sleepalfa.permissions.PermissionManager
+import com.sleepalfa.sleepalfa.data.DataLogger
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.ktx.Firebase
 
 class HomeActivity : AppCompatActivity() {
 
     private lateinit var bleScanner: BleScanner
+    private lateinit var gattManager: BleGattManager
     private lateinit var permissionManager: PermissionManager
     private lateinit var stateManager: BluetoothStateManager
+    private lateinit var dataLogger: DataLogger
 
     private lateinit var statusText: TextView
     private lateinit var scanButton: Button
     private lateinit var scanProgress: ProgressBar
     private lateinit var deviceAdapter: DeviceAdapter
+    
+    private lateinit var layoutScanning: View
+    private lateinit var layoutConnected: View
+    private lateinit var txtConnectedDevice: TextView
+    private lateinit var btnDisconnect: Button
+
+    private var connectedDevice: BleDeviceInfo? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Using simple session check as per existing SharedPreferences logic
         val currentUser = Firebase.auth.currentUser
         if (currentUser == null) {
             navigateToLogin()
@@ -52,11 +62,14 @@ class HomeActivity : AppCompatActivity() {
 
         val logoutButton = findViewById<Button>(R.id.button_logout)
         logoutButton.setOnClickListener {
-            // Sign out from Firebase
             Firebase.auth.signOut()
             navigateToLogin()
         }
 
+        layoutScanning = findViewById(R.id.layout_scanning)
+        layoutConnected = findViewById(R.id.layout_connected)
+        txtConnectedDevice = findViewById(R.id.txtConnectedDevice)
+        btnDisconnect = findViewById(R.id.btnDisconnect)
 
         scanButton = findViewById(R.id.btnScan)
         statusText = findViewById(R.id.txtStatus)
@@ -64,34 +77,113 @@ class HomeActivity : AppCompatActivity() {
 
         setupRecyclerView()
 
-        // Initialize BLE Scanner
         val bluetoothManager = getSystemService(BLUETOOTH_SERVICE) as BluetoothManager
         val bluetoothAdapter = bluetoothManager.adapter
 
         bleScanner = BleScanner(bluetoothAdapter)
+        gattManager = BleGattManager(this, bluetoothAdapter)
+        dataLogger = DataLogger(this)
         setupBleScanner()
+        setupGattManager()
 
-        // Initialize Permission Manager
         permissionManager = PermissionManager(this)
         permissionManager.initialize()
 
-        // Initialize Bluetooth State Manager
         stateManager = BluetoothStateManager(this)
         setupStateManager()
 
         scanButton.setOnClickListener {
             startBleScan()
         }
+
+        btnDisconnect.setOnClickListener {
+            gattManager.disconnect()
+        }
+        
+        updateUiState(false)
     }
 
     private fun setupRecyclerView() {
         val rvDevices = findViewById<RecyclerView>(R.id.rvDevices)
         deviceAdapter = DeviceAdapter { device ->
-            // Notify activity of selected device
-            Toast.makeText(this, getString(R.string.connecting_to_device, device.getDisplayName()), Toast.LENGTH_SHORT).show()
+            connectToDevice(device)
         }
         rvDevices.layoutManager = LinearLayoutManager(this)
         rvDevices.adapter = deviceAdapter
+    }
+
+    private fun connectToDevice(device: BleDeviceInfo) {
+        if (connectedDevice?.macAddress == device.macAddress) {
+            Toast.makeText(this, "Already connected to ${device.getDisplayName()}", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (connectedDevice != null) {
+            gattManager.disconnect()
+        }
+
+        connectedDevice = device
+        bleScanner.stopScan()
+        statusText.text = "Connecting to ${device.getDisplayName()}..."
+        statusText.visibility = View.VISIBLE
+
+        val connected = gattManager.connectDevice(device)
+        if (!connected) {
+            Toast.makeText(this, "Failed to initiate connection", Toast.LENGTH_SHORT).show()
+            connectedDevice = null
+        }
+    }
+
+    private fun setupGattManager() {
+        gattManager.onConnectionStateChanged = { isConnected, _ ->
+            runOnUiThread {
+                updateUiState(isConnected)
+                if (isConnected) {
+                    txtConnectedDevice.text = connectedDevice?.getDisplayName() ?: "Unknown Device"
+                    Toast.makeText(this, "Connected", Toast.LENGTH_SHORT).show()
+                    dataLogger.startNewSession(
+                        connectedDevice?.getDisplayName() ?: "Unknown",
+                        connectedDevice?.macAddress ?: "XX:XX:XX:XX:XX:XX"
+                    )
+                } else {
+                    connectedDevice = null
+                    dataLogger.endSession()
+                    Toast.makeText(this, "Disconnected", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        gattManager.onServiceDiscovered = { serviceUuids ->
+            runOnUiThread {
+                dataLogger.logMessage("Services discovered: ${serviceUuids.size}")
+            }
+        }
+
+        gattManager.onCharacteristicChanged = { uuid, data ->
+            dataLogger.logCharacteristicData(uuid, data)
+        }
+
+        gattManager.onCharacteristicRead = { uuid, data ->
+            dataLogger.logCharacteristicData(uuid, data)
+        }
+
+        gattManager.onError = { error ->
+            runOnUiThread {
+                dataLogger.logError(error)
+                Toast.makeText(this, "Error: $error", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun updateUiState(isConnected: Boolean) {
+        if (isConnected) {
+            layoutScanning.visibility = View.GONE
+            layoutConnected.visibility = View.VISIBLE
+        } else {
+            layoutScanning.visibility = View.VISIBLE
+            layoutConnected.visibility = View.GONE
+            statusText.text = getString(R.string.no_devices_found)
+        }
     }
 
     private fun setupStateManager() {
@@ -124,47 +216,23 @@ class HomeActivity : AppCompatActivity() {
                 }
             }
         })
-
         stateManager.register()
     }
 
     private fun setupBleScanner() {
-        bleScanner.configure(
-            duration = 30_000L,
-            wearablesOnly = false,
-            allowDuplicates = false
-        )
-
+        bleScanner.configure(duration = 30_000L)
         bleScanner.onDeviceDiscovered = { deviceInfo ->
             runOnUiThread {
                 deviceAdapter.addDevice(deviceInfo)
             }
         }
-
         bleScanner.onScanStopped = {
             runOnUiThread {
                 scanButton.isEnabled = true
                 scanButton.text = getString(R.string.scan_bluetooth_devices)
                 scanProgress.visibility = View.GONE
-                
-                if (deviceAdapter.itemCount == 0) {
-                    statusText.text = getString(R.string.no_devices_found)
-                } else {
-                    statusText.text = getString(R.string.scan_stopped)
-                }
             }
         }
-
-        bleScanner.onScanFailed = { _, errorMessage ->
-            runOnUiThread {
-                scanButton.isEnabled = true
-                scanButton.text = getString(R.string.scan_bluetooth_devices)
-                scanProgress.visibility = View.GONE
-                statusText.text = getString(R.string.no_devices_found)
-                Toast.makeText(this, errorMessage, Toast.LENGTH_LONG).show()
-            }
-        }
-
         bleScanner.onScanningStateChanged = { isScanning ->
             runOnUiThread {
                 if (isScanning) {
@@ -172,8 +240,7 @@ class HomeActivity : AppCompatActivity() {
                     scanButton.isEnabled = false
                     scanProgress.visibility = View.VISIBLE
                     statusText.text = getString(R.string.scanning_for_devices)
-                    statusText.visibility = View.VISIBLE
-                    deviceAdapter.updateDevices(emptyList()) // Clear list for new scan
+                    deviceAdapter.updateDevices(emptyList())
                 }
             }
         }
@@ -182,127 +249,34 @@ class HomeActivity : AppCompatActivity() {
     private fun startBleScan() {
         if (!::stateManager.isInitialized) return
         val state = stateManager.getCurrentState()
-
-        if (!state.hasBluetoothHardware) {
-            Toast.makeText(this, R.string.no_bluetooth_hardware, Toast.LENGTH_LONG).show()
+        if (!state.isBluetoothEnabled || !state.isLocationEnabled) {
+            Toast.makeText(this, state.getIssueMessage(), Toast.LENGTH_SHORT).show()
             return
         }
-        if (!state.hasBleSupport) {
-            Toast.makeText(this, R.string.no_ble_support, Toast.LENGTH_LONG).show()
-            return
-        }
-        if (!state.isBluetoothEnabled) {
-            showBluetoothDisabledAlert()
-            return
-        }
-
-        // On Android 11 (API 30), location is REQUIRED for BLE scanning
-        // On Android 12+ (API 31+), location is optional but recommended
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
-            if (!state.isLocationEnabled) {
-                showLocationDisabledAlert()
-                return
-            }
-        }
-
         if (!permissionManager.hasAllPermissions()) {
-            requestPermissions()
+            permissionManager.requestAllPermissions(object : PermissionManager.PermissionCallback {
+                override fun onAllPermissionsGranted() { startBleScan() }
+                override fun onPermissionsDenied(deniedPermissions: List<String>, permanentlyDenied: Boolean) {}
+                override fun onShouldShowRationale(permissions: List<String>, onProceed: () -> Unit) {}
+            })
             return
         }
-
-        if (::bleScanner.isInitialized) {
-            bleScanner.startScan()
-        }
+        bleScanner.startScan()
     }
 
-    private fun requestPermissions() {
-        permissionManager.requestAllPermissions(object : PermissionManager.PermissionCallback {
-            override fun onAllPermissionsGranted() {
-                startBleScan()
-            }
-
-            override fun onPermissionsDenied(deniedPermissions: List<String>, permanentlyDenied: Boolean) {
-                if (permanentlyDenied) {
-                    showPermissionDeniedPermanentlyDialog(deniedPermissions)
-                } else {
-                    showPermissionDeniedDialog(deniedPermissions)
-                }
-            }
-
-            override fun onShouldShowRationale(permissions: List<String>, onProceed: () -> Unit) {
-                showPermissionRationaleDialog(permissions, onProceed)
-            }
-        })
-    }
-
-    private fun showPermissionRationaleDialog(permissions: List<String>, onProceed: () -> Unit) {
-        val permissionNames = permissions.joinToString(", ") { permissionManager.getPermissionDisplayName(it) }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.permission_required_title)
-            .setMessage(getString(R.string.permission_rationale_message, permissionNames))
-            .setPositiveButton(R.string.grant_permission) { _, _ -> onProceed() }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    private fun showPermissionDeniedDialog(deniedPermissions: List<String>) {
-        val permissionNames = deniedPermissions.joinToString(", ") { permissionManager.getPermissionDisplayName(it) }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.permission_denied_title)
-            .setMessage(getString(R.string.permission_denied_message, permissionNames))
-            .setPositiveButton(R.string.try_again) { _, _ -> requestPermissions() }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    private fun showPermissionDeniedPermanentlyDialog(deniedPermissions: List<String>) {
-        val permissionNames = deniedPermissions.joinToString(", ") { permissionManager.getPermissionDisplayName(it) }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.permission_denied_title)
-            .setMessage(getString(R.string.permission_denied_permanently_message, permissionNames))
-            .setPositiveButton(R.string.open_settings) { _, _ -> startActivity(stateManager.openAppSettings()) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    private fun showBluetoothDisabledAlert() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.bluetooth_disabled_title)
-            .setMessage(R.string.bluetooth_disabled_message)
-            .setPositiveButton(R.string.enable_bluetooth) { _, _ -> startActivity(stateManager.openBluetoothSettings()) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    private fun showLocationDisabledAlert() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.location_disabled_title)
-            .setMessage(R.string.location_disabled_message)
-            .setPositiveButton(R.string.enable_location) { _, _ -> startActivity(stateManager.openLocationSettings()) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
+    private fun showBluetoothDisabledAlert() {}
+    private fun showLocationDisabledAlert() {}
 
     private fun updateScanButtonState(state: BluetoothStateManager.SystemState) {
         if (!::bleScanner.isInitialized) return
         scanButton.isEnabled = state.isReadyForScanning() && !bleScanner.isCurrentlyScanning()
-
-        state.getIssueMessage()?.let { message ->
-            if (!bleScanner.isCurrentlyScanning()) {
-                statusText.text = message
-                statusText.visibility = View.VISIBLE
-            }
-        }
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        if (::bleScanner.isInitialized) {
-            bleScanner.stopScan()
-        }
-        if (::stateManager.isInitialized) {
-            stateManager.unregister()
-        }
+        if (::bleScanner.isInitialized) bleScanner.stopScan()
+        if (::gattManager.isInitialized) gattManager.disconnect()
+        if (::stateManager.isInitialized) stateManager.unregister()
     }
 
     private fun navigateToLogin() {
