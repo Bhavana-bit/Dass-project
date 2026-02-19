@@ -1,14 +1,19 @@
 package com.sleepalfa.sleepalfa.bluetooth
 
+import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.le.BluetoothLeScanner
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.core.content.ContextCompat
 
 /**
  * BleScanner handles Bluetooth Low Energy device discovery.
@@ -25,6 +30,7 @@ import android.util.Log
  * Use PermissionManager to check/request permissions.
  */
 class BleScanner(
+    private val context: Context,
     private val bluetoothAdapter: BluetoothAdapter
 ) {
     companion object {
@@ -86,8 +92,31 @@ class BleScanner(
      *
      * @return true if scan started successfully, false otherwise
      */
+    /**
+     * Checks scan permission just before use.
+     * API 31+: BLUETOOTH_SCAN
+     * API 30 : ACCESS_FINE_LOCATION
+     */
+    private fun hasScanPermission(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.BLUETOOTH_SCAN
+            ) == PackageManager.PERMISSION_GRANTED
+        else
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+
     @Suppress("MissingPermission")
     fun startScan(): Boolean {
+        // ── Pre-flight: permission ──
+        if (!hasScanPermission()) {
+            Log.e(TAG, "Scan permission not granted")
+            onScanFailed?.invoke(-4, "Scan permission not granted")
+            return false
+        }
+
+        // ── Pre-flight: Bluetooth adapter ──
         if (!bluetoothAdapter.isEnabled) {
             Log.e(TAG, "Bluetooth is OFF")
             onScanFailed?.invoke(-1, "Bluetooth is disabled")
@@ -261,4 +290,3 @@ class BleScanner(
         }
     }
 }
-
