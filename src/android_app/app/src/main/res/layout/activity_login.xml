@@ -3,8 +3,9 @@
     android:id="@+id/layout_login_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:padding="32dp">
 
     <TextView
         android:id="@+id/text_title"
@@ -12,7 +13,8 @@
         android:layout_height="wrap_content"
         android:text="@string/login_title"
         android:textAppearance="@style/TextAppearance.MaterialComponents.Headline5"
-        android:paddingBottom="16dp" />
+        android:textStyle="bold"
+        android:paddingBottom="24dp" />
 
     <EditText
         android:id="@+id/input_email"
@@ -20,7 +22,8 @@
         android:layout_height="wrap_content"
         android:hint="@string/email"
         android:inputType="textEmailAddress"
-        android:autofillHints="emailAddress" />
+        android:autofillHints="emailAddress"
+        android:background="@android:drawable/edit_text" />
 
     <TextView
         android:id="@+id/text_email_error"
@@ -38,7 +41,8 @@
         android:hint="@string/password"
         android:inputType="textPassword"
         android:autofillHints="password"
-        android:layout_marginTop="12dp" />
+        android:layout_marginTop="16dp"
+        android:background="@android:drawable/edit_text" />
 
     <TextView
         android:id="@+id/text_password_error"
@@ -49,18 +53,23 @@
         android:visibility="gone"
         android:layout_marginTop="4dp" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/button_primary"
+        style="@style/Widget.MaterialComponents.Button"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:text="@string/login" />
+        android:layout_marginTop="24dp"
+        android:text="@string/login"
+        app:cornerRadius="8dp"
+        xmlns:app="http://schemas.android.com/apk/res-auto" />
 
     <TextView
         android:id="@+id/text_toggle_mode"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
         android:text="@string/no_account_sign_up"
         android:textColor="@color/purple_500"
-        android:layout_marginTop="12dp" />
+        android:layout_marginTop="16dp"
+        android:padding="8dp" />
 </LinearLayout>

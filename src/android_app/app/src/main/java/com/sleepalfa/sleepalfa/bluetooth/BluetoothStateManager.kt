@@ -154,9 +154,19 @@ class BluetoothStateManager(private val context: Context) : DefaultLifecycleObse
 
                 Log.d(TAG, "Bluetooth state changed: $state")
 
-                val enabled = state == BluetoothAdapter.STATE_ON
-                listener?.onBluetoothStateChanged(enabled)
-                listener?.onStateChanged(getCurrentState())
+                // Only notify on definitive states, ignore transitional
+                // (TURNING_ON / TURNING_OFF) to avoid false alerts
+                when (state) {
+                    BluetoothAdapter.STATE_ON -> {
+                        listener?.onBluetoothStateChanged(true)
+                        listener?.onStateChanged(getCurrentState())
+                    }
+                    BluetoothAdapter.STATE_OFF -> {
+                        listener?.onBluetoothStateChanged(false)
+                        listener?.onStateChanged(getCurrentState())
+                    }
+                    // TURNING_ON, TURNING_OFF — ignored
+                }
             }
         }
     }

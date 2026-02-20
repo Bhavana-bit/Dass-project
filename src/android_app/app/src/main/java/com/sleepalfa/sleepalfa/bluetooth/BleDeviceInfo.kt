@@ -215,6 +215,11 @@ data class BleDeviceInfo(
     }
 
     /**
+     * Returns true if the device has a real (non-null, non-blank) advertised name.
+     */
+    fun hasName(): Boolean = !name.isNullOrBlank()
+
+    /**
      * Returns signal strength as a category
      */
     fun getSignalStrength(): SignalStrength {
@@ -224,6 +229,74 @@ data class BleDeviceInfo(
             rssi >= -70 -> SignalStrength.FAIR
             else -> SignalStrength.WEAK
         }
+    }
+
+    /**
+     * Returns a device category based on the major Bluetooth device class.
+     * Used to pick an appropriate icon for the device in the UI.
+     */
+    fun getDeviceCategory(): DeviceCategory {
+        when (majorDeviceClass) {
+            BluetoothClass.Device.Major.AUDIO_VIDEO -> return DeviceCategory.AUDIO
+            BluetoothClass.Device.Major.PHONE       -> return DeviceCategory.PHONE
+            BluetoothClass.Device.Major.COMPUTER    -> return DeviceCategory.COMPUTER
+            BluetoothClass.Device.Major.WEARABLE    -> return DeviceCategory.WEARABLE
+            BluetoothClass.Device.Major.HEALTH      -> return DeviceCategory.HEALTH
+            BluetoothClass.Device.Major.PERIPHERAL  -> return DeviceCategory.PERIPHERAL
+            BluetoothClass.Device.Major.TOY         -> return DeviceCategory.TOY
+        }
+
+        // Fallback to name heuristics if major class is UNCATEGORIZED or null
+        val lowerName = name?.lowercase() ?: return DeviceCategory.UNKNOWN
+
+        if (lowerName.contains("headphone") || lowerName.contains("earbud") ||
+            lowerName.contains("buds") || lowerName.contains("audio") ||
+            lowerName.contains("speaker") || lowerName.contains("wh-") ||
+            lowerName.contains("wf-") || lowerName.contains("airpods") ||
+            lowerName.contains("bose") || lowerName.contains("jbl") ||
+            lowerName.contains("sennheiser") || lowerName.contains("sony") ||
+            lowerName.contains("ainulindalë") || lowerName.contains("boult") ||
+            lowerName.contains("monitor")) {
+            return DeviceCategory.AUDIO
+        }
+
+        if (lowerName.contains("watch") || lowerName.contains("band") ||
+            lowerName.contains("ring") || lowerName.contains("fitbit") ||
+            lowerName.contains("garmin") || lowerName.contains("oura") ||
+            lowerName.contains("whoop")) {
+            return DeviceCategory.WEARABLE
+        }
+
+        if (lowerName.contains("macbook") || lowerName.contains("pc") ||
+            lowerName.contains("laptop") || lowerName.contains("desktop") ||
+            lowerName.contains("windows") || lowerName.contains("imac")) {
+            return DeviceCategory.COMPUTER
+        }
+
+        if (lowerName.contains("phone") || lowerName.contains("iphone") ||
+            lowerName.contains("pixel") || lowerName.contains("galaxy") ||
+            lowerName.contains("oneplus") || lowerName.contains("motorola") ||
+            lowerName.contains("narzo")) {
+            return DeviceCategory.PHONE
+        }
+
+        if (lowerName.contains("keyboard") || lowerName.contains("mouse") ||
+            lowerName.contains("trackpad")) {
+            return DeviceCategory.PERIPHERAL
+        }
+
+        return DeviceCategory.UNKNOWN
+    }
+
+    enum class DeviceCategory {
+        AUDIO,
+        PHONE,
+        COMPUTER,
+        WEARABLE,
+        HEALTH,
+        PERIPHERAL,
+        TOY,
+        UNKNOWN
     }
 
     enum class SignalStrength {

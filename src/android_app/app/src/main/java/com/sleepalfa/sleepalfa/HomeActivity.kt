@@ -8,20 +8,25 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
+import android.widget.PopupMenu
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.chip.Chip
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.ktx.Firebase
 import com.sleepalfa.sleepalfa.bluetooth.BleDeviceInfo
 import com.sleepalfa.sleepalfa.bluetooth.BleGattManager
 import com.sleepalfa.sleepalfa.bluetooth.BleScanner
 import com.sleepalfa.sleepalfa.bluetooth.BluetoothStateManager
+import com.sleepalfa.sleepalfa.bluetooth.DeviceFilterManager
 import com.sleepalfa.sleepalfa.data.DataLogger
 import com.sleepalfa.sleepalfa.permissions.PermissionManager
 
@@ -37,6 +42,7 @@ class HomeActivity : AppCompatActivity() {
 
     // ── Views ───────────────────────────────────────────────────────────────
     private lateinit var statusText: TextView
+    private lateinit var txtDeviceCount: TextView
     private lateinit var scanButton: Button
     private lateinit var scanProgress: ProgressBar
     private lateinit var deviceAdapter: DeviceAdapter
@@ -44,6 +50,13 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var layoutConnected: View
     private lateinit var txtConnectedDevice: TextView
     private lateinit var btnDisconnect: Button
+    private lateinit var btnViewCloudData: Button
+
+    // ── Filter chips ────────────────────────────────────────────────────────
+    private lateinit var chipBleOnly: Chip
+    private lateinit var chipHideUnnamed: Chip
+    private lateinit var txtSortSelector: TextView
+    private lateinit var filterManager: DeviceFilterManager
 
     private var connectedDevice: BleDeviceInfo? = null
 
@@ -70,6 +83,18 @@ class HomeActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_home)
 
+        // Hide the default ActionBar — we use a custom top bar in the layout
+        supportActionBar?.hide()
+
+        // Handle system bar insets (status bar + navigation bar) properly
+        // for both 3-button nav and gesture nav
+        val rootView = findViewById<View>(R.id.layout_home_root)
+        ViewCompat.setOnApplyWindowInsetsListener(rootView) { view, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+
         // Welcome
         val email = currentUser.email
         findViewById<TextView>(R.id.text_welcome).text =
@@ -82,13 +107,23 @@ class HomeActivity : AppCompatActivity() {
         }
 
         // Bind views
-        layoutScanning    = findViewById(R.id.layout_scanning)
-        layoutConnected   = findViewById(R.id.layout_connected)
+        layoutScanning     = findViewById(R.id.layout_scanning)
+        layoutConnected    = findViewById(R.id.layout_connected)
         txtConnectedDevice = findViewById(R.id.txtConnectedDevice)
-        btnDisconnect     = findViewById(R.id.btnDisconnect)
-        scanButton        = findViewById(R.id.btnScan)
-        statusText        = findViewById(R.id.txtStatus)
-        scanProgress      = findViewById(R.id.scanProgress)
+        btnDisconnect      = findViewById(R.id.btnDisconnect)
+        btnViewCloudData   = findViewById(R.id.btnViewCloudData)
+        scanButton         = findViewById(R.id.btnScan)
+        statusText         = findViewById(R.id.txtStatus)
+        txtDeviceCount     = findViewById(R.id.txtDeviceCount)
+        scanProgress       = findViewById(R.id.scanProgress)
+
+        // Filter / sort chips
+        chipBleOnly     = findViewById(R.id.chipBleOnly)
+        chipHideUnnamed = findViewById(R.id.chipHideUnnamed)
+        txtSortSelector = findViewById(R.id.txtSortSelector)
+
+        filterManager = DeviceFilterManager()
+        setupFilterChips()
         setupRecyclerView()
 
         // ── Bluetooth initialisation ────────────────────────────────────────
@@ -115,8 +150,18 @@ class HomeActivity : AppCompatActivity() {
 
         scanButton.setOnClickListener    { startBleScan() }
         btnDisconnect.setOnClickListener { gattManager.disconnect() }
+        btnViewCloudData.setOnClickListener {
+            startActivity(Intent(this, HealthDataActivity::class.java))
+        }
 
         updateUiForConnectionState(BleGattManager.ConnectionState.DISCONNECTED)
+
+        // ── Bluetooth check at launch ───────────────────────────────────────
+        // If BT is off when the user opens the app, immediately prompt them
+        // instead of silently leaving the scan button non-functional.
+        if (bluetoothAdapter?.isEnabled != true) {
+            promptEnableBluetooth()
+        }
     }
 
     override fun onDestroy() {
@@ -131,8 +176,72 @@ class HomeActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         val rv = findViewById<RecyclerView>(R.id.rvDevices)
         deviceAdapter = DeviceAdapter { device -> onDeviceSelected(device) }
+        deviceAdapter.setFilterManager(filterManager)
         rv.layoutManager = LinearLayoutManager(this)
         rv.adapter = deviceAdapter
+    }
+
+    // ── Filter / sort chip wiring ───────────────────────────────────────────
+
+    private fun setupFilterChips() {
+        // Defaults are set in DeviceFilterManager (bleOnly=true, hideUnnamed=true, sortMode=SIGNAL)
+        // and in XML (android:checked="true"), so just wire listeners.
+
+        chipBleOnly.setOnCheckedChangeListener { _, isChecked ->
+            filterManager.bleOnly = isChecked
+            applyFilters()
+        }
+        chipHideUnnamed.setOnCheckedChangeListener { _, isChecked ->
+            filterManager.hideUnnamed = isChecked
+            applyFilters()
+        }
+        txtSortSelector.setOnClickListener { showSortMenu() }
+        // Set initial sort label
+        updateSortLabel()
+    }
+
+    private fun showSortMenu() {
+        val popup = PopupMenu(this, txtSortSelector)
+        popup.menuInflater.inflate(R.menu.menu_sort, popup.menu)
+        popup.setOnMenuItemClickListener { item ->
+            val mode = when (item.itemId) {
+                R.id.sort_name -> DeviceFilterManager.SortMode.NAME
+                else           -> DeviceFilterManager.SortMode.SIGNAL
+            }
+            filterManager.sortMode = mode
+            updateSortLabel()
+            applyFilters()
+            true
+        }
+        popup.show()
+    }
+
+    private fun updateSortLabel() {
+        txtSortSelector.text = when (filterManager.sortMode) {
+            DeviceFilterManager.SortMode.DEFAULT -> getString(R.string.sort_default)
+            DeviceFilterManager.SortMode.SIGNAL  -> getString(R.string.sort_signal)
+            DeviceFilterManager.SortMode.NAME    -> getString(R.string.sort_name)
+        }
+    }
+
+    private fun applyFilters() {
+        deviceAdapter.refilter()
+        updateDeviceCountText()
+    }
+
+    private fun updateDeviceCountText() {
+        val total = deviceAdapter.getRawDeviceCount()
+        val visible = deviceAdapter.getVisibleDeviceCount()
+        if (total == 0) {
+            txtDeviceCount.visibility = View.GONE
+        } else {
+            txtDeviceCount.visibility = View.VISIBLE
+            txtDeviceCount.text = if (visible == total) {
+                "$total devices"
+            } else {
+                getString(R.string.device_count_filtered, visible, total)
+            }
+        }
     }
 
     // ── Device connection flow ──────────────────────────────────────────────
@@ -286,14 +395,17 @@ class HomeActivity : AppCompatActivity() {
     private fun setupBleScanner() {
         bleScanner.configure(duration = 30_000L)
         bleScanner.onDeviceDiscovered = { deviceInfo ->
-            runOnUiThread { deviceAdapter.addDevice(deviceInfo) }
+            runOnUiThread {
+                deviceAdapter.addDevice(deviceInfo)
+                updateDeviceCountText()
+            }
         }
         bleScanner.onScanStopped = {
             runOnUiThread {
                 scanButton.isEnabled = true
                 scanButton.text = getString(R.string.scan_bluetooth_devices)
                 scanProgress.visibility = View.GONE
-                if (deviceAdapter.itemCount == 0)
+                if (deviceAdapter.getVisibleDeviceCount() == 0)
                     statusText.text = getString(R.string.no_devices_found)
             }
         }
@@ -305,6 +417,7 @@ class HomeActivity : AppCompatActivity() {
                     scanProgress.visibility = View.VISIBLE
                     statusText.text = getString(R.string.scanning_for_devices)
                     deviceAdapter.updateDevices(emptyList())
+                    updateDeviceCountText()
                 }
             }
         }
@@ -447,11 +560,13 @@ class HomeActivity : AppCompatActivity() {
             override fun onBluetoothStateChanged(enabled: Boolean) {
                 runOnUiThread {
                     if (!enabled) {
+                        // BT was turned off — stop any active scan and prompt immediately
                         if (::bleScanner.isInitialized && bleScanner.isCurrentlyScanning())
                             bleScanner.stopScan()
-                        // Connection abort is handled by BleGattManager's own receiver
-                        if (::gattManager.isInitialized && !gattManager.isConnected())
-                            showBluetoothDisabledAlert()
+                        promptEnableBluetooth()
+                    } else {
+                        // BT was turned on — re-enable scan button
+                        scanButton.isEnabled = true
                     }
                 }
             }
@@ -461,7 +576,6 @@ class HomeActivity : AppCompatActivity() {
                     if (!enabled && Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) {
                         if (::bleScanner.isInitialized && bleScanner.isCurrentlyScanning())
                             bleScanner.stopScan()
-                        showLocationDisabledAlert()
                     }
                 }
             }
@@ -475,8 +589,9 @@ class HomeActivity : AppCompatActivity() {
 
     private fun updateScanButtonState(state: BluetoothStateManager.SystemState) {
         if (!::bleScanner.isInitialized || !::gattManager.isInitialized) return
-        scanButton.isEnabled = state.isReadyForScanning() &&
-                !bleScanner.isCurrentlyScanning() &&
+        // Only disable during active scanning or connecting — let startBleScan()
+        // handle the BT/location prompts when the user taps the button
+        scanButton.isEnabled = !bleScanner.isCurrentlyScanning() &&
                 gattManager.getConnectionState() == BleGattManager.ConnectionState.DISCONNECTED
     }
 

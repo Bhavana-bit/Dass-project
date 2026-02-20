@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Section header for grouped device list (manufacturer groups) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="16dp"
+    android:paddingBottom="6dp"
+    android:background="?android:attr/colorBackground">
+
+    <TextView
+        android:id="@+id/txtSectionTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textAppearance="@style/TextAppearance.MaterialComponents.Overline"
+        android:textColor="?attr/colorPrimary"
+        android:textSize="13sp"
+        android:letterSpacing="0.08"
+        tools:text="Apple" />
+
+    <TextView
+        android:id="@+id/txtSectionCount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.MaterialComponents.Caption"
+        android:textColor="?android:attr/textColorSecondary"
+        tools:text="3 devices" />
+
+</LinearLayout>

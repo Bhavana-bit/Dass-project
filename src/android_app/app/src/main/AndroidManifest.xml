@@ -50,6 +50,10 @@
         android:theme="@style/Theme.SleepAlfa">
 
         <activity
+            android:name="com.sleepalfa.sleepalfa.HealthDataActivity"
+            android:exported="false" />
+
+        <activity
             android:name="com.sleepalfa.sleepalfa.HomeActivity"
             android:exported="false" />
 
