@@ -54,6 +54,11 @@
             android:exported="false" />
 
         <activity
+            android:name="com.sleepalfa.sleepalfa.MainActivity"
+            android:exported="false"
+            android:theme="@style/Theme.SleepAlfa.NoActionBar" />
+
+        <activity
             android:name="com.sleepalfa.sleepalfa.HomeActivity"
             android:exported="false" />
 

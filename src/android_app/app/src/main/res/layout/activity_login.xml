@@ -23,7 +23,9 @@
         android:hint="@string/email"
         android:inputType="textEmailAddress"
         android:autofillHints="emailAddress"
-        android:background="@android:drawable/edit_text" />
+        android:background="@android:drawable/edit_text"
+        android:textColor="@color/black"
+        android:textColorHint="#757575" />
 
     <TextView
         android:id="@+id/text_email_error"
@@ -42,7 +44,9 @@
         android:inputType="textPassword"
         android:autofillHints="password"
         android:layout_marginTop="16dp"
-        android:background="@android:drawable/edit_text" />
+        android:background="@android:drawable/edit_text"
+        android:textColor="@color/black"
+        android:textColorHint="#757575" />
 
     <TextView
         android:id="@+id/text_password_error"

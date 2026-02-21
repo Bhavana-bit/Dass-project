@@ -86,4 +86,21 @@
     <string name="sync_failed">Sync failed</string>
     <string name="no_health_data">No health data available yet. Make sure your ring has synced to the cloud.</string>
     <string name="records_count">%1$d records</string>
+
+    <!-- Navigation Drawer -->
+    <string name="nav_home">Home</string>
+    <string name="nav_devices">Devices</string>
+    <string name="nav_health_data">Health Data</string>
+    <string name="nav_scanner">Scanner</string>
+    <string name="navigation_drawer_open">Open navigation drawer</string>
+    <string name="navigation_drawer_close">Close navigation drawer</string>
+
+    <!-- Home Fragment -->
+    <string name="home_welcome_title">SleepAlfa</string>
+    <string name="home_empty_placeholder">Your sleep metrics and diagrams will appear here.</string>
+
+    <!-- Devices Fragment -->
+    <string name="connected_devices_header">Connected Devices</string>
+    <string name="no_connected_devices">No devices connected. Tap the button below to add a device.</string>
+    <string name="add_device">Add Device</string>
 </resources>

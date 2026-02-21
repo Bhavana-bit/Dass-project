@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/nav_home">
+
+    <fragment
+        android:id="@+id/nav_home"
+        android:name="com.sleepalfa.sleepalfa.HomeFragment"
+        android:label="@string/nav_home"
+        tools:layout="@layout/fragment_home" />
+
+    <fragment
+        android:id="@+id/nav_devices"
+        android:name="com.sleepalfa.sleepalfa.DevicesFragment"
+        android:label="@string/nav_devices"
+        tools:layout="@layout/fragment_devices">
+
+        <action
+            android:id="@+id/action_devices_to_scanner"
+            app:destination="@id/nav_scanner" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_scanner"
+        android:name="com.sleepalfa.sleepalfa.ScannerFragment"
+        android:label="@string/nav_scanner"
+        tools:layout="@layout/fragment_scanner" />
+
+    <fragment
+        android:id="@+id/nav_health_data"
+        android:name="com.sleepalfa.sleepalfa.HealthDataFragment"
+        android:label="@string/nav_health_data"
+        tools:layout="@layout/fragment_health_data" />
+
+</navigation>

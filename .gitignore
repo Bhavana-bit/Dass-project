@@ -1,6 +1,4 @@
-# --- Excel / Office Temp Files ---
-~$*.doc*
-~$*.xls*
+# --- General ---
 *.tmp
 
 # --- Python ---
@@ -12,4 +10,12 @@ venv/
 .DS_Store
 Thumbs.db
 
-.idea/
+#  --- Android Studio ---
+/src/.idea/
+/src/.gradle/
+/src/local.properties
+/src/.DS_Store
+/src/build/
+/src/captures/
+/src/.externalNativeBuild/
+/src/.cxx/

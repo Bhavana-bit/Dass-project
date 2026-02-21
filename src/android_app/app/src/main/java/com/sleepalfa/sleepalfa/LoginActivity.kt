@@ -201,7 +201,7 @@ class LoginActivity : AppCompatActivity() {
 
     // Helper to go to Home Screen
     private fun navigateToHome() {
-        startActivity(Intent(this, HomeActivity::class.java))
+        startActivity(Intent(this, MainActivity::class.java))
         finish() // Closes LoginActivity so back button doesn't return here
     }
 }
