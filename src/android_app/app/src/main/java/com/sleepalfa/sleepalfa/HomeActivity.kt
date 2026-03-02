@@ -50,7 +50,7 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var layoutConnected: View
     private lateinit var txtConnectedDevice: TextView
     private lateinit var btnDisconnect: Button
-    private lateinit var btnViewCloudData: Button
+    private lateinit var btnFetchRingData: Button
 
     // ── Filter chips ────────────────────────────────────────────────────────
     private lateinit var chipBleOnly: Chip
@@ -111,7 +111,7 @@ class HomeActivity : AppCompatActivity() {
         layoutConnected    = findViewById(R.id.layout_connected)
         txtConnectedDevice = findViewById(R.id.txtConnectedDevice)
         btnDisconnect      = findViewById(R.id.btnDisconnect)
-        btnViewCloudData   = findViewById(R.id.btnViewCloudData)
+        btnFetchRingData   = findViewById(R.id.btnFetchRingData)
         scanButton         = findViewById(R.id.btnScan)
         statusText         = findViewById(R.id.txtStatus)
         txtDeviceCount     = findViewById(R.id.txtDeviceCount)
@@ -150,7 +150,7 @@ class HomeActivity : AppCompatActivity() {
 
         scanButton.setOnClickListener    { startBleScan() }
         btnDisconnect.setOnClickListener { gattManager.disconnect() }
-        btnViewCloudData.setOnClickListener {
+        btnFetchRingData.setOnClickListener {
             startActivity(Intent(this, HealthDataActivity::class.java))
         }
 

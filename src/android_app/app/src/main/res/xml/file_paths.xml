@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Shared ring data exports live in the cache directory -->
+    <cache-path
+        name="ring_exports"
+        path="ring_exports/" />
+</paths>

@@ -55,14 +55,15 @@
     <string name="open_settings">Open Settings</string>
     <string name="cancel">Cancel</string>
 
-    <!-- Sleep Ring Credentials -->
-    <string name="credentials_dialog_title">Yucheng API Credentials</string>
-    <string name="credentials_dialog_message">Enter the Access Key and Access Secret provided by Yucheng for your sleep ring account. These are used to retrieve your health data from the cloud.</string>
-    <string name="access_key_hint">Access Key</string>
-    <string name="access_secret_hint">Access Secret</string>
-    <string name="save">Save</string>
-    <string name="credentials_saved">Credentials saved</string>
-    <string name="credentials_empty_warning">Both Access Key and Access Secret are required.</string>
+    <!-- Ring BLE Data Extraction -->
+    <string name="fetch_ring_data">Fetch Ring Data</string>
+    <string name="share_ring_data">Share Raw Data</string>
+    <string name="ring_data_title">Ring Data</string>
+    <string name="ring_data_subtitle">Tap the button below to pull health data from the connected ring via Bluetooth.</string>
+    <string name="fetching_ring_data">Fetching data from ring…</string>
+    <string name="fetch_failed">Fetch failed</string>
+    <string name="fetch_success">Data fetched successfully</string>
+    <string name="no_export_to_share">No data to share yet. Fetch data first.</string>
 
     <!-- Device Filtering -->
     <string name="filter_ble_only">BLE Only</string>
@@ -77,15 +78,8 @@
     <string name="device_connected">Device Connected</string>
     <string name="sort_by">Sort by</string>
 
-    <!-- Health Data -->
-    <string name="view_cloud_data">View Cloud Data</string>
-    <string name="health_data_title">Health Data</string>
-    <string name="refresh_data">Refresh</string>
-    <string name="change_api_credentials">Change API Credentials</string>
-    <string name="syncing_data">Syncing data…</string>
-    <string name="sync_failed">Sync failed</string>
-    <string name="no_health_data">No health data available yet. Make sure your ring has synced to the cloud.</string>
-    <string name="records_count">%1$d records</string>
+    <!-- Health Data (BLE) -->
+    <string name="no_health_data">No health data available yet. Make sure your ring is connected.</string>
 
     <!-- Navigation Drawer -->
     <string name="nav_home">Home</string>

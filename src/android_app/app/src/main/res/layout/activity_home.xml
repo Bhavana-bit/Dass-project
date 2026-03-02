@@ -231,12 +231,12 @@
                 tools:text="My Sleep Ring" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnViewCloudData"
+                android:id="@+id/btnFetchRingData"
                 style="@style/Widget.MaterialComponents.Button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="@string/view_cloud_data"
+                android:text="@string/fetch_ring_data"
                 app:cornerRadius="8dp" />
 
             <com.google.android.material.button.MaterialButton

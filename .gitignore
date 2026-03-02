@@ -19,3 +19,7 @@ Thumbs.db
 /src/captures/
 /src/.externalNativeBuild/
 /src/.cxx/
+
+# --- Temp Files ---
+/sdk-documentation
+/code-inspect
