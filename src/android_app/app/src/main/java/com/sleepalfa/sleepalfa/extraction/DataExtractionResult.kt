@@ -35,11 +35,6 @@ sealed class DataExtractionResult<out T> {
 }
 
 /**
- * Convenience alias for a result carrying a list of health records.
- */
-typealias RecordListResult = DataExtractionResult<List<HealthRecord>>
-
-/**
  * Query filters that callers can pass when requesting records.
  */
 data class ExtractionQuery(

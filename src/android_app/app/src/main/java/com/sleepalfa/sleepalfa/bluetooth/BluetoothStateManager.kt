@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.location.LocationManager
-import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -215,9 +214,7 @@ class BluetoothStateManager(private val context: Context) : DefaultLifecycleObse
         // Register Location state receiver
         val locationFilter = IntentFilter().apply {
             addAction(LocationManager.PROVIDERS_CHANGED_ACTION)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                addAction(LocationManager.MODE_CHANGED_ACTION)
-            }
+            addAction(LocationManager.MODE_CHANGED_ACTION)
         }
         ContextCompat.registerReceiver(
             context,
@@ -278,14 +275,7 @@ class BluetoothStateManager(private val context: Context) : DefaultLifecycleObse
     fun isLocationEnabled(): Boolean {
         val locationManager = this.locationManager ?: return false
 
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            LocationManagerCompat.isLocationEnabled(locationManager)
-        } else {
-            // For older versions, check if any provider is enabled
-            @Suppress("DEPRECATION")
-            locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
-                locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
-        }
+        return LocationManagerCompat.isLocationEnabled(locationManager)
     }
 
     /**
@@ -360,14 +350,4 @@ class BluetoothStateManager(private val context: Context) : DefaultLifecycleObse
             data = android.net.Uri.fromParts("package", context.packageName, null)
         }
     }
-}
-
-/**
- * Simple listener adapter with default empty implementations.
- * Extend this if you only need to handle specific events.
- */
-abstract class SimpleStateChangeListener : BluetoothStateManager.StateChangeListener {
-    override fun onBluetoothStateChanged(enabled: Boolean) {}
-    override fun onLocationStateChanged(enabled: Boolean) {}
-    override fun onStateChanged(state: BluetoothStateManager.SystemState) {}
 }

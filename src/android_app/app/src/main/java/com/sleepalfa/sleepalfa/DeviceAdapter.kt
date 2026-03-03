@@ -7,6 +7,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.sleepalfa.sleepalfa.bluetooth.BleDeviceInfo
 import com.sleepalfa.sleepalfa.bluetooth.DeviceFilterManager
@@ -99,9 +100,29 @@ class DeviceAdapter(
     private fun reprocessAndUpdate() {
         val newItems = filterManager?.process(allDevices)
             ?: allDevices.map { DeviceFilterManager.DeviceListItem.Device(it) }
+        val diff = DiffUtil.calculateDiff(DeviceListDiffCallback(items.toList(), newItems))
         items.clear()
         items.addAll(newItems)
-        notifyDataSetChanged()
+        diff.dispatchUpdatesTo(this)
+    }
+
+    private class DeviceListDiffCallback(
+        private val oldList: List<DeviceFilterManager.DeviceListItem>,
+        private val newList: List<DeviceFilterManager.DeviceListItem>
+    ) : DiffUtil.Callback() {
+        override fun getOldListSize() = oldList.size
+        override fun getNewListSize() = newList.size
+
+        override fun areItemsTheSame(oldPos: Int, newPos: Int): Boolean {
+            val oldItem = oldList[oldPos]
+            val newItem = newList[newPos]
+            return oldItem is DeviceFilterManager.DeviceListItem.Device &&
+                    newItem is DeviceFilterManager.DeviceListItem.Device &&
+                    oldItem.info.macAddress == newItem.info.macAddress
+        }
+
+        override fun areContentsTheSame(oldPos: Int, newPos: Int) =
+            oldList[oldPos] == newList[newPos]
     }
 
     // ── ViewHolder ──────────────────────────────────────────────────────────
@@ -126,26 +147,26 @@ class DeviceAdapter(
 
             // ── Signal strength ─────────────────────────────────────────────
             val strength = device.getSignalStrength()
-            deviceRssi.text = "${device.rssi} dBm"
+            deviceRssi.text = ctx.getString(R.string.rssi_value, device.rssi)
 
             val signalColor: Int
             val signalLabel: String
             when (strength) {
                 BleDeviceInfo.SignalStrength.EXCELLENT -> {
                     signalColor = android.R.color.holo_green_dark
-                    signalLabel = "Excellent"
+                    signalLabel = ctx.getString(R.string.signal_excellent)
                 }
                 BleDeviceInfo.SignalStrength.GOOD -> {
                     signalColor = android.R.color.holo_green_light
-                    signalLabel = "Good"
+                    signalLabel = ctx.getString(R.string.signal_good)
                 }
                 BleDeviceInfo.SignalStrength.FAIR -> {
                     signalColor = android.R.color.holo_orange_light
-                    signalLabel = "Fair"
+                    signalLabel = ctx.getString(R.string.signal_fair)
                 }
                 BleDeviceInfo.SignalStrength.WEAK -> {
                     signalColor = android.R.color.holo_red_light
-                    signalLabel = "Weak"
+                    signalLabel = ctx.getString(R.string.signal_weak)
                 }
             }
             signalIndicator.setBackgroundColor(ContextCompat.getColor(ctx, signalColor))
@@ -165,10 +186,10 @@ class DeviceAdapter(
 
             // ── Device type badge ───────────────────────────────────────────
             val typeLabel = when (device.deviceType) {
-                BleDeviceInfo.DeviceType.BLE     -> "BLE"
-                BleDeviceInfo.DeviceType.CLASSIC -> "Classic"
-                BleDeviceInfo.DeviceType.DUAL    -> "Dual"
-                BleDeviceInfo.DeviceType.UNKNOWN -> "Unknown"
+                BleDeviceInfo.DeviceType.BLE     -> ctx.getString(R.string.device_type_ble)
+                BleDeviceInfo.DeviceType.CLASSIC -> ctx.getString(R.string.device_type_classic)
+                BleDeviceInfo.DeviceType.DUAL    -> ctx.getString(R.string.device_type_dual)
+                BleDeviceInfo.DeviceType.UNKNOWN -> ctx.getString(R.string.device_type_unknown)
             }
             txtDeviceType.text = typeLabel
 
@@ -191,7 +212,10 @@ class DeviceAdapter(
                 else -> ContextCompat.getColor(ctx, R.color.purple_500)
             }
             imgDeviceType.setColorFilter(iconTintColor)
-            imgDeviceType.contentDescription = "${device.getDeviceCategory().name.lowercase()} device"
+            imgDeviceType.contentDescription = ctx.getString(
+                R.string.device_category_description,
+                device.getDeviceCategory().name.lowercase()
+            )
 
             // ── Connect button ──────────────────────────────────────────────
             if (isConnected) {

@@ -6,7 +6,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class DataLogger(private val context: Context) {
+class DataLogger(context: Context) {
     private val logsDir = File(context.cacheDir, "ble_data_logs")
     private var currentLogFile: File? = null
     private val dateFormatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)

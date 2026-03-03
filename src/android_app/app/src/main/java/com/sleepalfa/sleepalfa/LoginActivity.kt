@@ -86,8 +86,7 @@ class LoginActivity : AppCompatActivity() {
                         if (task.isSuccessful) {
                             navigateToHome()
                         } else {
-                            val exception = task.exception
-                            when (exception) {
+                              when (val exception = task.exception) {
                                 is FirebaseAuthInvalidUserException -> {
                                     showFieldError(emailErrorText, getString(R.string.error_no_account))
                                 }
@@ -122,8 +121,7 @@ class LoginActivity : AppCompatActivity() {
                         if (task.isSuccessful) {
                             navigateToHome()
                         } else {
-                            val exception = task.exception
-                            when (exception) {
+                            when (val exception = task.exception) {
                                 is FirebaseAuthWeakPasswordException -> showFieldError(
                                     passwordErrorText,
                                     getString(R.string.error_weak_password)

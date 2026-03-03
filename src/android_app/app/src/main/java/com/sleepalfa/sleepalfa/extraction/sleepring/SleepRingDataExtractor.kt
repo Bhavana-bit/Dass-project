@@ -80,8 +80,7 @@ class SleepRingDataExtractor(
         for (metric in metrics) {
             if (metric !in supportedMetrics) continue
 
-            val result = fetchMetric(metric, query)
-            when (result) {
+            when (val result = fetchMetric(metric, query)) {
                 is DataExtractionResult.Success -> allRecords.addAll(result.data)
                 is DataExtractionResult.Error -> errors.add("${metric.name}: ${result.message}")
             }
@@ -156,9 +155,8 @@ class SleepRingDataExtractor(
         query: ExtractionQuery
     ): DataExtractionResult<List<HealthRecord>> {
         val resource = metricToResource(metric)
-        val pagedResult = fetchPage(resource, query)
 
-        return when (pagedResult) {
+        return when (val pagedResult = fetchPage(resource, query)) {
             is DataExtractionResult.Success -> {
                 val arr = pagedResult.data.records
                 val records: List<HealthRecord> = (0 until arr.length()).map { i ->

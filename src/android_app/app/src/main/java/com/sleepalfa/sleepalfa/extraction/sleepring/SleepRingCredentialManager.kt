@@ -2,6 +2,7 @@ package com.sleepalfa.sleepalfa.extraction.sleepring
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 
@@ -38,10 +39,10 @@ class SleepRingCredentialManager(context: Context) {
 
     /** Persist the Yucheng access credentials. */
     fun saveCredentials(accessKey: String, accessSecret: String) {
-        prefs.edit()
-            .putString(KEY_ACCESS_KEY, accessKey)
-            .putString(KEY_ACCESS_SECRET, accessSecret)
-            .apply()
+        prefs.edit {
+            putString(KEY_ACCESS_KEY, accessKey)
+            putString(KEY_ACCESS_SECRET, accessSecret)
+        }
     }
 
     /** Returns `true` when both accessKey and accessSecret are present. */
@@ -66,10 +67,10 @@ class SleepRingCredentialManager(context: Context) {
 
     /** Remove all stored credentials. */
     fun clearCredentials() {
-        prefs.edit()
-            .remove(KEY_ACCESS_KEY)
-            .remove(KEY_ACCESS_SECRET)
-            .apply()
+        prefs.edit {
+            remove(KEY_ACCESS_KEY)
+            remove(KEY_ACCESS_SECRET)
+        }
     }
 
     companion object {

@@ -6,7 +6,6 @@ import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.yucheng.ycbtsdk.Constants
 import com.yucheng.ycbtsdk.YCBTClient
-import com.yucheng.ycbtsdk.response.BleDataResponse
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import java.text.SimpleDateFormat
@@ -59,7 +58,7 @@ class RingBleDataExtractor(private val context: Context) {
      * connected ring and returns a pretty-printed JSON string containing
      * all of them.
      *
-     * The ring **must** already be connected via [YCBTClient.connectBle]
+     * The ring **must** already be connected via `YCBTClient.connectBle`
      * before calling this method.
      *
      * @return a JSON string with keys for each data category.
@@ -124,20 +123,18 @@ class RingBleDataExtractor(private val context: Context) {
             withTimeout(HISTORY_TIMEOUT_MS) {
                 suspendCancellableCoroutine { cont ->
                     Log.d(TAG, "Fetching $label history (dataType=$dataType)…")
-                    YCBTClient.healthHistoryData(dataType, object : BleDataResponse {
-                        override fun onDataResponse(code: Int, ratio: Float, data: HashMap<*, *>?) {
-                            Log.d(TAG, "$label response: code=$code, data keys=${data?.keys}")
-                            if (cont.isActive) {
-                                if (code == 0 && data != null) {
-                                    cont.resume(sanitiseForJson(data))
-                                } else {
-                                    cont.resume(
-                                        mapOf("error" to "code=$code", "label" to label)
-                                    )
-                                }
+                    YCBTClient.healthHistoryData(dataType) { code, _, data ->
+                        Log.d(TAG, "$label response: code=$code, data keys=${data?.keys}")
+                        if (cont.isActive) {
+                            if (code == 0 && data != null) {
+                                cont.resume(sanitiseForJson(data))
+                            } else {
+                                cont.resume(
+                                    mapOf("error" to "code=$code", "label" to label)
+                                )
                             }
                         }
-                    })
+                    }
                 }
             }
         } catch (e: Exception) {

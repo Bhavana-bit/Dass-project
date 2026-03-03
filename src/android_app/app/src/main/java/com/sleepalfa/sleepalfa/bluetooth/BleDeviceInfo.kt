@@ -147,7 +147,7 @@ data class BleDeviceInfo(
                         data[key] = value
                     }
                 }
-                if (data.isNotEmpty()) data else null
+                data.takeIf { it.isNotEmpty() }
             }
 
             // Extract service UUIDs
@@ -158,12 +158,7 @@ data class BleDeviceInfo(
                 if (it != Int.MIN_VALUE) it else null
             }
 
-            // Check if connectable (available on API 26+)
-            val isConnectable = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                result.isConnectable
-            } else {
-                true // Assume connectable on older APIs
-            }
+            val isConnectable = result.isConnectable
 
             return BleDeviceInfo(
                 name = name,

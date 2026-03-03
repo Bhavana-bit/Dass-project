@@ -134,7 +134,7 @@ class BleGattManager(
 
         currentDevice = device
         retryCount = 0
-        updateState(ConnectionState.CONNECTING, null)
+        updateState(ConnectionState.CONNECTING)
 
         // Monitor Bluetooth adapter & bond state while connecting
         registerBluetoothStateReceiver()
@@ -204,13 +204,9 @@ class BleGattManager(
             val btDevice = bluetoothAdapter.getRemoteDevice(device.macAddress)
             Log.d(TAG, "Connecting to ${device.getDisplayName()} " +
                     "(${device.macAddress}), attempt ${retryCount + 1}")
-            gatt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                btDevice.connectGatt(
-                    context, false, gattCallback, BluetoothDevice.TRANSPORT_LE
-                )
-            } else {
-                btDevice.connectGatt(context, false, gattCallback)
-            }
+            gatt = btDevice.connectGatt(
+                context, false, gattCallback, BluetoothDevice.TRANSPORT_LE
+            )
             gatt != null
         } catch (e: SecurityException) {
             handleConnectionFailure("Security exception: ${e.message}"); false
@@ -268,6 +264,7 @@ class BleGattManager(
         if (notify) onConnectionStateChanged?.invoke(ConnectionState.DISCONNECTED, null)
     }
 
+    @Suppress("MissingPermission")   // close() is always safe; already inside try/catch
     private fun safeCloseGatt() {
         try { gatt?.close() } catch (_: Exception) { }
         gatt = null
@@ -355,7 +352,7 @@ class BleGattManager(
                     when (bondState) {
                         BluetoothDevice.BOND_BONDING -> {
                             if (connectionState == ConnectionState.CONNECTING) {
-                                updateState(ConnectionState.BONDING, null)
+                                updateState(ConnectionState.BONDING)
                             }
                             onBondStateChanged?.invoke(BleDeviceInfo.BondState.BONDING)
                         }
@@ -404,7 +401,7 @@ class BleGattManager(
                 // ── Successfully connected ──────────────────────────────────
                 newState == BluetoothProfile.STATE_CONNECTED &&
                         status == BluetoothGatt.GATT_SUCCESS -> {
-                    updateState(ConnectionState.DISCOVERING_SERVICES, null)
+                    updateState(ConnectionState.DISCOVERING_SERVICES)
                     // Brief delay before service discovery improves reliability
                     handler.postDelayed({
                         if (connectionState != ConnectionState.DISCOVERING_SERVICES) return@postDelayed
@@ -478,7 +475,7 @@ class BleGattManager(
                 val uuids = gatt.services.map { it.uuid.toString() }
                 Log.d(TAG, "Discovered ${uuids.size} services")
                 handler.post {
-                    updateState(ConnectionState.CONNECTED, null)
+                    updateState(ConnectionState.CONNECTED)
                     onServiceDiscovered?.invoke(uuids)
                 }
                 enableAllNotifiableCharacteristics(gatt)
@@ -646,7 +643,7 @@ class BleGattManager(
         return true
     }
 
-    private fun updateState(newState: ConnectionState, message: String?) {
+    private fun updateState(newState: ConnectionState, message: String? = null) {
         connectionState = newState
         onConnectionStateChanged?.invoke(newState, message)
     }

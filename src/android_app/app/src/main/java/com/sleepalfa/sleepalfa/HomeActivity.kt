@@ -237,7 +237,7 @@ class HomeActivity : AppCompatActivity() {
         } else {
             txtDeviceCount.visibility = View.VISIBLE
             txtDeviceCount.text = if (visible == total) {
-                "$total devices"
+                getString(R.string.device_count_total, total)
             } else {
                 getString(R.string.device_count_filtered, visible, total)
             }
@@ -257,7 +257,7 @@ class HomeActivity : AppCompatActivity() {
         // 1. Already connected to this device?
         if (connectedDevice?.macAddress == device.macAddress && gattManager.isConnected()) {
             Toast.makeText(
-                this, "Already connected to ${device.getDisplayName()}", Toast.LENGTH_SHORT
+                this, getString(R.string.already_connected_to, device.getDisplayName()), Toast.LENGTH_SHORT
             ).show()
             return
         }
@@ -280,7 +280,7 @@ class HomeActivity : AppCompatActivity() {
                     if (permanentlyDenied) showPermissionPermanentlyDeniedDialog(deniedPermissions)
                     else Toast.makeText(
                         this@HomeActivity,
-                        "Bluetooth connect permission is required", Toast.LENGTH_SHORT
+                        getString(R.string.bluetooth_connect_permission_required), Toast.LENGTH_SHORT
                     ).show()
                 }
                 override fun onShouldShowRationale(
@@ -299,7 +299,7 @@ class HomeActivity : AppCompatActivity() {
         scanButton.isEnabled = false
 
         if (!gattManager.connectDevice(device)) {
-            statusText.text = "Failed to start connection"
+            statusText.text = getString(R.string.connection_failed)
             scanProgress.visibility = View.GONE
             scanButton.isEnabled = true
             connectedDevice = null
@@ -314,24 +314,24 @@ class HomeActivity : AppCompatActivity() {
                 updateUiForConnectionState(state)
                 when (state) {
                     BleGattManager.ConnectionState.CONNECTING ->
-                        statusText.text = "Connecting to ${connectedDevice?.getDisplayName()}…"
+                        statusText.text = getString(R.string.connecting_to_device, connectedDevice?.getDisplayName())
                     BleGattManager.ConnectionState.BONDING ->
-                        statusText.text = "Pairing… Please accept the pairing request"
+                        statusText.text = getString(R.string.pairing_status)
                     BleGattManager.ConnectionState.DISCOVERING_SERVICES ->
-                        statusText.text = "Discovering services…"
+                        statusText.text = getString(R.string.discovering_services_status)
                     BleGattManager.ConnectionState.CONNECTED -> {
                         txtConnectedDevice.text =
-                            connectedDevice?.getDisplayName() ?: "Unknown Device"
-                        Toast.makeText(this, "Connected", Toast.LENGTH_SHORT).show()
+                            connectedDevice?.getDisplayName() ?: getString(R.string.unknown_device)
+                        Toast.makeText(this, getString(R.string.connected_toast), Toast.LENGTH_SHORT).show()
                         dataLogger.startNewSession(
-                            connectedDevice?.getDisplayName() ?: "Unknown",
+                            connectedDevice?.getDisplayName() ?: getString(R.string.unknown_device),
                             connectedDevice?.macAddress ?: "XX:XX:XX:XX:XX:XX"
                         )
                     }
                     BleGattManager.ConnectionState.DISCONNECTED -> {
                         connectedDevice = null
                         dataLogger.endSession()
-                        val msg = reason ?: "Disconnected"
+                        val msg = reason ?: getString(R.string.disconnected_fallback)
                         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
                         scanProgress.visibility = View.GONE
                         if (::stateManager.isInitialized)
@@ -347,9 +347,9 @@ class HomeActivity : AppCompatActivity() {
             runOnUiThread {
                 when (bondState) {
                     BleDeviceInfo.BondState.BONDING ->
-                        statusText.text = "Pairing… Please accept the pairing request"
+                        statusText.text = getString(R.string.pairing_status)
                     BleDeviceInfo.BondState.BONDED ->
-                        statusText.text = "Paired. Connecting…"
+                        statusText.text = getString(R.string.paired_connecting)
                     BleDeviceInfo.BondState.NONE -> { /* handled by connection callback */ }
                 }
             }
@@ -461,7 +461,7 @@ class HomeActivity : AppCompatActivity() {
                     if (permanentlyDenied) showPermissionPermanentlyDeniedDialog(deniedPermissions)
                     else Toast.makeText(
                         this@HomeActivity,
-                        "Permissions are required to scan for devices", Toast.LENGTH_SHORT
+                        getString(R.string.permissions_required_scan), Toast.LENGTH_SHORT
                     ).show()
                 }
                 override fun onShouldShowRationale(
@@ -587,7 +587,7 @@ class HomeActivity : AppCompatActivity() {
         stateManager.register()
     }
 
-    private fun updateScanButtonState(state: BluetoothStateManager.SystemState) {
+    private fun updateScanButtonState(@Suppress("unused") state: BluetoothStateManager.SystemState) {
         if (!::bleScanner.isInitialized || !::gattManager.isInitialized) return
         // Only disable during active scanning or connecting — let startBleScan()
         // handle the BT/location prompts when the user taps the button

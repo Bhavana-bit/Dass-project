@@ -7,13 +7,4 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-
-    <!-- Signal strength colours -->
-    <color name="signal_excellent">#FF388E3C</color>
-    <color name="signal_good">#FF689F38</color>
-    <color name="signal_fair">#FFF9A825</color>
-    <color name="signal_weak">#FFD32F2F</color>
-
-    <!-- Surface tint for cards -->
-    <color name="surface_variant">#FFF5F5F5</color>
 </resources>

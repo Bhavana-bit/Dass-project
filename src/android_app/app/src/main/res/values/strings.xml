@@ -7,7 +7,6 @@
     <string name="sign_up">Sign Up</string>
     <string name="no_account_sign_up">No account? Sign up</string>
     <string name="have_account_log_in">Have an account? Log in</string>
-    <string name="error_empty_fields">Please enter email and password.</string>
     <string name="error_invalid_credentials">Invalid email or password.</string>
     <string name="error_no_account">No account found. Please sign up.</string>
     <string name="error_email_required">Email is required.</string>
@@ -17,7 +16,6 @@
     <string name="error_email_in_use">Email already in use.</string>
     <string name="welcome_user">Welcome to SleepAlfa</string>
     <string name="welcome_user_named">Welcome, %1$s</string>
-    <string name="blank_screen_placeholder">This is a blank screen placeholder for future features.</string>
     <string name="logout">Log out</string>
 
     <!-- Login Loading -->
@@ -29,7 +27,6 @@
     <string name="scanning">Scanning…</string>
     <string name="scanning_for_devices">Scanning for BLE devices…</string>
     <string name="no_devices_found">No devices found yet</string>
-    <string name="scan_stopped">Scan stopped</string>
     <string name="connecting_to_device">Connecting to %1$s…</string>
 
     <!-- Bluetooth State Messages -->
@@ -49,9 +46,7 @@
     <string name="permission_rationale_message">The following permissions are needed to scan for wearable devices:\n\n%1$s\n\nPlease grant these permissions to continue.</string>
     <string name="grant_permission">Grant Permission</string>
     <string name="permission_denied_title">Permission Denied</string>
-    <string name="permission_denied_message">The following permissions were denied:\n\n%1$s\n\nThe app cannot scan for devices without these permissions.</string>
     <string name="permission_denied_permanently_message">The following permissions were denied:\n\n%1$s\n\nPlease enable them in the app settings.</string>
-    <string name="try_again">Try Again</string>
     <string name="open_settings">Open Settings</string>
     <string name="cancel">Cancel</string>
 
@@ -71,23 +66,16 @@
     <string name="sort_default">Sort: Default</string>
     <string name="sort_signal">Sort: Signal</string>
     <string name="sort_name">Sort: Name</string>
-    <string name="device_count">%1$d / %2$d devices</string>
     <string name="device_count_filtered">%1$d of %2$d shown</string>
     <string name="connect">Connect</string>
     <string name="disconnect">Disconnect</string>
     <string name="device_connected">Device Connected</string>
-    <string name="sort_by">Sort by</string>
-
-    <!-- Health Data (BLE) -->
-    <string name="no_health_data">No health data available yet. Make sure your ring is connected.</string>
 
     <!-- Navigation Drawer -->
     <string name="nav_home">Home</string>
     <string name="nav_devices">Devices</string>
     <string name="nav_health_data">Health Data</string>
     <string name="nav_scanner">Scanner</string>
-    <string name="navigation_drawer_open">Open navigation drawer</string>
-    <string name="navigation_drawer_close">Close navigation drawer</string>
 
     <!-- Home Fragment -->
     <string name="home_welcome_title">SleepAlfa</string>
@@ -97,4 +85,48 @@
     <string name="connected_devices_header">Connected Devices</string>
     <string name="no_connected_devices">No devices connected. Tap the button below to add a device.</string>
     <string name="add_device">Add Device</string>
+
+    <!-- Device Adapter -->
+    <string name="rssi_value">%1$d dBm</string>
+    <string name="signal_excellent">Excellent</string>
+    <string name="signal_good">Good</string>
+    <string name="signal_fair">Fair</string>
+    <string name="signal_weak">Weak</string>
+    <string name="device_type_ble">BLE</string>
+    <string name="device_type_classic">Classic</string>
+    <string name="device_type_dual">Dual</string>
+    <string name="device_type_unknown">Unknown</string>
+    <string name="device_category_description">%1$s device</string>
+    <string name="device_count_total">%1$d devices</string>
+
+    <!-- Health Record Display -->
+    <string name="health_heart_rate_value">%1$d bpm</string>
+    <string name="health_spo2_value">SpO₂: %1$d%%</string>
+    <string name="health_bp_value">%1$d/%2$d mmHg</string>
+    <string name="health_blood_sugar_value">Blood Sugar: %1$s</string>
+    <string name="health_hrv_value">HRV: %1$d ms</string>
+    <string name="health_sleep_duration">Sleep: %1$dh %2$dm</string>
+    <string name="health_sleep_stages">Deep %1$dm · Light %2$dm · REM %3$dm · Awake %4$dm</string>
+    <string name="health_sport_value">%1$d steps · %2$s kcal</string>
+    <string name="health_sport_detail">Distance: %1$dm · Duration: %2$dm</string>
+    <string name="health_temperature_value">Temp: %1$s°C</string>
+    <string name="health_breathing_value">Breathing: %1$d brpm</string>
+    <string name="health_ecg_value">ECG — HR: %1$d bpm, HRV: %2$d ms</string>
+    <string name="health_ecg_normal">Normal sinus rhythm</string>
+    <string name="health_ecg_abnormal">Abnormality detected (QRS %1$d, AF %2$d)</string>
+    <string name="health_ecg_voltage">ECG Voltage — %1$d samples</string>
+
+    <!-- Connection Status -->
+    <string name="connection_failed">Failed to start connection</string>
+    <string name="pairing_status">Pairing… Please accept the pairing request</string>
+    <string name="discovering_services_status">Discovering services…</string>
+    <string name="unknown_device">Unknown Device</string>
+    <string name="connected_toast">Connected</string>
+    <string name="connected_excl">Connected!</string>
+    <string name="disconnected_fallback">Disconnected</string>
+    <string name="already_connected_to">Already connected to %1$s</string>
+    <string name="paired_connecting">Paired. Connecting…</string>
+    <string name="bluetooth_connect_permission_required">Bluetooth connect permission is required</string>
+    <string name="permissions_required_scan">Permissions are required to scan for devices</string>
+    <string name="bluetooth_required_for_scan">Bluetooth is required to scan for devices</string>
 </resources>

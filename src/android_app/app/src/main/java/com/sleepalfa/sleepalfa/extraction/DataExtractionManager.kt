@@ -70,7 +70,7 @@ class DataExtractionManager {
      * Run [query] against every registered extractor that supports at least
      * one of the requested metric types.
      *
-     * Returns a map of extractor ID → result list.  If [query.metricTypes]
+     * Returns a map of extractor ID → result list.  If [ExtractionQuery.metricTypes]
      * is empty, every extractor is queried for all its supported metrics.
      */
     suspend fun extractAll(

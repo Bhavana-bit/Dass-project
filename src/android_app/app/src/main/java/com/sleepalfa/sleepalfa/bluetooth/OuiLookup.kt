@@ -46,11 +46,11 @@ object OuiLookup {
     private fun normalizePrefix(macAddress: String): String? {
         val cleaned = macAddress.uppercase().replace("[^0-9A-F]".toRegex(), "")
         if (cleaned.length < 6) return null
-        return cleaned.substring(0, 6)
+        return cleaned.take(6)
     }
 
     private fun formatPrefix(prefix: String): String {
-        return "${prefix.substring(0, 2)}:${prefix.substring(2, 4)}:${prefix.substring(4, 6)}"
+        return prefix.chunked(2).joinToString(":")
     }
 
     // ── OUI Database ────────────────────────────────────────────────────────

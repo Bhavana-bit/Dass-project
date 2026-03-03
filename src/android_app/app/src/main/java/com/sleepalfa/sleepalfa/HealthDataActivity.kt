@@ -103,7 +103,7 @@ class HealthDataActivity : AppCompatActivity() {
 
         val uri = FileProvider.getUriForFile(
             this,
-            "${applicationId}.fileprovider",
+            "${packageName}.fileprovider",
             file
         )
 

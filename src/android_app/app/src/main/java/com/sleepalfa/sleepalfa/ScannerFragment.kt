@@ -55,7 +55,7 @@ class ScannerFragment : Fragment() {
             startBleScan()
         } else {
             Toast.makeText(
-                requireContext(), "Bluetooth is required to scan for devices", Toast.LENGTH_SHORT
+                requireContext(), getString(R.string.bluetooth_required_for_scan), Toast.LENGTH_SHORT
             ).show()
         }
     }
@@ -107,7 +107,7 @@ class ScannerFragment : Fragment() {
         bluetoothViewModel.connectionState.observe(viewLifecycleOwner) { state ->
             when (state) {
                 BleGattManager.ConnectionState.CONNECTED -> {
-                    Toast.makeText(requireContext(), "Connected!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), getString(R.string.connected_excl), Toast.LENGTH_SHORT).show()
                     // Navigate back to the devices screen
                     findNavController().popBackStack()
                 }
@@ -134,10 +134,8 @@ class ScannerFragment : Fragment() {
         }
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        // Don't stop the scan here — the ViewModel owns it
-    }
+    // Note: onDestroyView() is intentionally not overridden —
+    // the ViewModel owns the scan lifecycle.
 
     // ── RecyclerView ────────────────────────────────────────────────────
 
@@ -202,7 +200,7 @@ class ScannerFragment : Fragment() {
             txtDeviceCount.visibility = View.GONE
         } else {
             txtDeviceCount.visibility = View.VISIBLE
-            txtDeviceCount.text = if (visible == total) "$total devices"
+            txtDeviceCount.text = if (visible == total) getString(R.string.device_count_total, total)
             else getString(R.string.device_count_filtered, visible, total)
         }
     }
@@ -216,7 +214,7 @@ class ScannerFragment : Fragment() {
         ) {
             Toast.makeText(
                 requireContext(),
-                "Already connected to ${device.getDisplayName()}",
+                getString(R.string.already_connected_to, device.getDisplayName()),
                 Toast.LENGTH_SHORT
             ).show()
             return
@@ -237,7 +235,7 @@ class ScannerFragment : Fragment() {
                     if (permanentlyDenied) showPermissionPermanentlyDeniedDialog(deniedPermissions)
                     else Toast.makeText(
                         requireContext(),
-                        "Bluetooth connect permission is required", Toast.LENGTH_SHORT
+                        getString(R.string.bluetooth_connect_permission_required), Toast.LENGTH_SHORT
                     ).show()
                 }
                 override fun onShouldShowRationale(
@@ -253,7 +251,7 @@ class ScannerFragment : Fragment() {
         scanButton.isEnabled = false
 
         if (!bluetoothViewModel.connectDevice(device)) {
-            statusText.text = "Failed to start connection"
+            statusText.text = getString(R.string.connection_failed)
             scanProgress.visibility = View.GONE
             scanButton.isEnabled = true
         }
@@ -262,8 +260,7 @@ class ScannerFragment : Fragment() {
     // ── Scan with precondition checks ───────────────────────────────────
 
     private fun startBleScan() {
-        val systemState = bluetoothViewModel.getCurrentSystemState()
-        if (systemState == null) return
+        val systemState = bluetoothViewModel.getCurrentSystemState() ?: return
 
         if (!systemState.hasBluetoothHardware || !systemState.hasBleSupport) {
             Toast.makeText(requireContext(), getString(R.string.no_ble_support), Toast.LENGTH_LONG).show()
@@ -283,7 +280,7 @@ class ScannerFragment : Fragment() {
                     if (permanentlyDenied) showPermissionPermanentlyDeniedDialog(deniedPermissions)
                     else Toast.makeText(
                         requireContext(),
-                        "Permissions are required to scan for devices", Toast.LENGTH_SHORT
+                        getString(R.string.permissions_required_scan), Toast.LENGTH_SHORT
                     ).show()
                 }
                 override fun onShouldShowRationale(
