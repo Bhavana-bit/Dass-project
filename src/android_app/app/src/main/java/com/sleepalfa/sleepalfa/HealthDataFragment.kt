@@ -10,8 +10,10 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import com.sleepalfa.sleepalfa.extraction.sleepring.RingBleDataExtractor
+import com.sleepalfa.sleepalfa.util.ConnectionPreflight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,6 +30,7 @@ import java.util.Locale
  */
 class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
 
+    private val bluetoothViewModel: BluetoothViewModel by activityViewModels()
     private lateinit var extractor: RingBleDataExtractor
 
     // ── Views ──────────────────────────────────────────
@@ -61,11 +64,28 @@ class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
 
         btnShare.isEnabled = false
         scrollPreview.visibility = View.GONE
+
+        // ── Reactively reflect connection state on the Fetch button ───
+        bluetoothViewModel.connectionState.observe(viewLifecycleOwner) { state ->
+            val connected =
+                state == com.sleepalfa.sleepalfa.bluetooth.BleGattManager.ConnectionState.CONNECTED
+            // Only override if we're not mid-fetch (showLoading disables it too)
+            if (progress.visibility != View.VISIBLE) {
+                btnFetch.isEnabled = connected
+            }
+            btnFetch.alpha = if (connected) 1.0f else 0.5f
+        }
     }
 
     // ── Data fetch ─────────────────────────────────────
 
     private fun fetchRingData() {
+        // ── Pre-flight: ensure the ring is connected ──────────────
+        if (!ConnectionPreflight.requireConnectedRing(
+                this, bluetoothViewModel.connectionState.value
+            )
+        ) return
+
         showLoading()
 
         viewLifecycleOwner.lifecycleScope.launch {

@@ -34,4 +34,9 @@
         android:label="@string/nav_health_data"
         tools:layout="@layout/fragment_health_data" />
 
+    <!-- Global action: navigate to Devices from any fragment (used by pre-flight checks) -->
+    <action
+        android:id="@+id/action_global_devices"
+        app:destination="@id/nav_devices" />
+
 </navigation>

@@ -1,5 +1,7 @@
 package com.sleepalfa.sleepalfa
 
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -12,6 +14,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.sleepalfa.sleepalfa.extraction.sleepring.RingBleDataExtractor
+import com.sleepalfa.sleepalfa.util.ConnectionPreflight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -72,6 +75,19 @@ class HealthDataActivity : AppCompatActivity() {
     // ── Data fetch ─────────────────────────────────────
 
     private fun fetchRingData() {
+        // ── Pre-flight: ensure a BLE device is connected ──────────
+        val btManager = getSystemService(BLUETOOTH_SERVICE) as? BluetoothManager
+        @Suppress("MissingPermission")
+        val hasConnectedGattDevice = try {
+            btManager?.getConnectedDevices(BluetoothProfile.GATT)?.isNotEmpty() == true
+        } catch (_: SecurityException) { false }
+
+        if (!ConnectionPreflight.requireConnectedRing(
+                context = this,
+                isConnected = hasConnectedGattDevice
+            )
+        ) return
+
         showLoading()
 
         lifecycleScope.launch {

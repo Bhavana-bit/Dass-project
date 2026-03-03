@@ -29,6 +29,7 @@ import com.sleepalfa.sleepalfa.bluetooth.BluetoothStateManager
 import com.sleepalfa.sleepalfa.bluetooth.DeviceFilterManager
 import com.sleepalfa.sleepalfa.data.DataLogger
 import com.sleepalfa.sleepalfa.permissions.PermissionManager
+import com.sleepalfa.sleepalfa.util.ConnectionPreflight
 
 class HomeActivity : AppCompatActivity() {
 
@@ -151,6 +152,13 @@ class HomeActivity : AppCompatActivity() {
         scanButton.setOnClickListener    { startBleScan() }
         btnDisconnect.setOnClickListener { gattManager.disconnect() }
         btnFetchRingData.setOnClickListener {
+            // Pre-flight: ensure the ring is connected before opening the data screen
+            if (!ConnectionPreflight.requireConnectedRing(
+                    context = this,
+                    isConnected = gattManager.isConnected()
+                )
+            ) return@setOnClickListener
+
             startActivity(Intent(this, HealthDataActivity::class.java))
         }
 

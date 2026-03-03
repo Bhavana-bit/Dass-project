@@ -129,4 +129,10 @@
     <string name="bluetooth_connect_permission_required">Bluetooth connect permission is required</string>
     <string name="permissions_required_scan">Permissions are required to scan for devices</string>
     <string name="bluetooth_required_for_scan">Bluetooth is required to scan for devices</string>
+
+    <!-- Pre-flight connection check -->
+    <string name="ring_not_connected_title">Ring Not Connected</string>
+    <string name="ring_not_connected_message">Your ring must be connected via Bluetooth to perform this action. Would you like to go to the Devices screen to connect it?</string>
+    <string name="go_to_devices">Go to Devices</string>
+    <string name="not_now">Not Now</string>
 </resources>
