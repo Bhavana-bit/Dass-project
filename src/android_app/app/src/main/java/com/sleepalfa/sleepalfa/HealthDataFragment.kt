@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
-import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -12,6 +11,7 @@ import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
+import com.sleepalfa.sleepalfa.extraction.models.HealthRecord
 import com.sleepalfa.sleepalfa.extraction.sleepring.RingBleDataExtractor
 import com.sleepalfa.sleepalfa.util.ConnectionPreflight
 import kotlinx.coroutines.Dispatchers
@@ -22,12 +22,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * Fragment version of the ring BLE data extraction screen.
- * Used inside the drawer-navigation flow.
- *
- * Replaces the old cloud-based Yucheng API credential flow entirely.
- */
 class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
 
     private val bluetoothViewModel: BluetoothViewModel by activityViewModels()
@@ -35,62 +29,77 @@ class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
 
     // ── Views ──────────────────────────────────────────
     private lateinit var txtSubtitle: TextView
-    private lateinit var progress: ProgressBar
-    private lateinit var txtError: TextView
-    private lateinit var scrollPreview: ScrollView
-    private lateinit var txtJsonPreview: TextView
+    private lateinit var scrollLog: ScrollView
+    private lateinit var txtLog: TextView
     private lateinit var btnFetch: Button
     private lateinit var btnShare: Button
 
     private var lastExportFile: File? = null
+    private var lastExtractedRecords: List<HealthRecord> = emptyList()
+    private var isFetching = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
         extractor = RingBleDataExtractor(requireContext().applicationContext)
-        extractor.initSdk()
 
-        // Bind views
-        txtSubtitle    = view.findViewById(R.id.txtHealthSubtitle)
-        progress       = view.findViewById(R.id.progressHealth)
-        txtError       = view.findViewById(R.id.txtHealthError)
-        scrollPreview  = view.findViewById(R.id.scrollJsonPreview)
-        txtJsonPreview = view.findViewById(R.id.txtJsonPreview)
-        btnFetch       = view.findViewById(R.id.btnFetch)
-        btnShare       = view.findViewById(R.id.btnShare)
+        txtSubtitle = view.findViewById(R.id.txtHealthSubtitle)
+        scrollLog   = view.findViewById(R.id.scrollLog)
+        txtLog      = view.findViewById(R.id.txtLog)
+        btnFetch    = view.findViewById(R.id.btnFetch)
+        btnShare    = view.findViewById(R.id.btnShare)
 
         btnFetch.setOnClickListener { fetchRingData() }
         btnShare.setOnClickListener { shareLastExport() }
 
         btnShare.isEnabled = false
-        scrollPreview.visibility = View.GONE
+        appendLog("Ready. Tap Fetch to begin.")
 
-        // ── Reactively reflect connection state on the Fetch button ───
         bluetoothViewModel.connectionState.observe(viewLifecycleOwner) { state ->
             val connected =
                 state == com.sleepalfa.sleepalfa.bluetooth.BleGattManager.ConnectionState.CONNECTED
-            // Only override if we're not mid-fetch (showLoading disables it too)
-            if (progress.visibility != View.VISIBLE) {
+            if (!isFetching) {
                 btnFetch.isEnabled = connected
             }
             btnFetch.alpha = if (connected) 1.0f else 0.5f
         }
     }
 
+    // ── Logging helper ─────────────────────────────────
+
+    private fun appendLog(line: String) {
+        if (!isAdded) return
+        requireActivity().runOnUiThread {
+            txtLog.append(line + "\n")
+            scrollLog.post { scrollLog.fullScroll(ScrollView.FOCUS_DOWN) }
+        }
+    }
+
     // ── Data fetch ─────────────────────────────────────
 
     private fun fetchRingData() {
-        // ── Pre-flight: ensure the ring is connected ──────────────
         if (!ConnectionPreflight.requireConnectedRing(
                 this, bluetoothViewModel.connectionState.value
             )
         ) return
 
-        showLoading()
+        // Reset log area
+        txtLog.text = ""
+        isFetching = true
+        btnFetch.isEnabled = false
+        btnShare.isEnabled = false
+        txtSubtitle.text = getString(R.string.fetching_ring_data)
+
+        appendLog("Pre-flight passed — ring connected via BleGattManager.")
+        appendLog("Initialising SDK …")
+        extractor.initSdk()
+
+        extractor.onLogMessage = { line -> appendLog(line) }
 
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val json = extractor.extractAllHistoryAsJson()
+                val (json, records) = extractor.extractAllHistory()
+                lastExtractedRecords = records
 
                 val exportDir = File(requireContext().cacheDir, "ring_exports").also { it.mkdirs() }
                 val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
@@ -99,12 +108,23 @@ class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
                 lastExportFile = file
 
                 if (isAdded) {
-                    requireActivity().runOnUiThread { showJsonPreview(json) }
+                    requireActivity().runOnUiThread {
+                        txtLog.text = if (json.length > 16384) json.take(16384) + "\n… (truncated)" else json
+                        scrollLog.post { scrollLog.scrollTo(0, 0) }
+                        isFetching = false
+                        btnFetch.isEnabled = true
+                        btnShare.isEnabled = true
+                        txtSubtitle.text = getString(R.string.fetch_success)
+                    }
                 }
             } catch (e: Exception) {
                 if (isAdded) {
                     requireActivity().runOnUiThread {
-                        showError(e.message ?: "Unknown error during extraction")
+                        appendLog("\n✖ FATAL: ${e.javaClass.simpleName}: ${e.message}")
+                        isFetching = false
+                        btnFetch.isEnabled = true
+                        btnShare.isEnabled = lastExportFile?.exists() == true
+                        txtSubtitle.text = getString(R.string.fetch_failed)
                     }
                 }
             }
@@ -134,36 +154,5 @@ class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
         }
 
         startActivity(Intent.createChooser(shareIntent, getString(R.string.share_ring_data)))
-    }
-
-    // ── UI state helpers ──────────────────────────────
-
-    private fun showLoading() {
-        progress.visibility = View.VISIBLE
-        txtError.visibility = View.GONE
-        scrollPreview.visibility = View.GONE
-        btnFetch.isEnabled = false
-        btnShare.isEnabled = false
-        txtSubtitle.text = getString(R.string.fetching_ring_data)
-    }
-
-    private fun showError(message: String) {
-        progress.visibility = View.GONE
-        txtError.visibility = View.VISIBLE
-        txtError.text = message
-        scrollPreview.visibility = View.GONE
-        btnFetch.isEnabled = true
-        btnShare.isEnabled = lastExportFile?.exists() == true
-        txtSubtitle.text = getString(R.string.fetch_failed)
-    }
-
-    private fun showJsonPreview(json: String) {
-        progress.visibility = View.GONE
-        txtError.visibility = View.GONE
-        scrollPreview.visibility = View.VISIBLE
-        txtJsonPreview.text = if (json.length > 8192) json.take(8192) + "\n… (truncated)" else json
-        btnFetch.isEnabled = true
-        btnShare.isEnabled = true
-        txtSubtitle.text = getString(R.string.fetch_success)
     }
 }

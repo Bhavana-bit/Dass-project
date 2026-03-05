@@ -197,3 +197,91 @@ data class EcgVoltageRecord(
 ) : HealthRecord {
     override val metricType = HealthMetricType.ECG_VOLTAGE
 }
+
+/** Composite data (blood oxygen, temp, HRV, breathing rate, etc. from Health_HistoryAll). */
+data class CompositeRecord(
+    override val recordId: String,
+    override val collectionTime: String,
+    override val userId: String,
+    override val deviceMac: String,
+    override val deviceModel: String,
+    val steps: Int,
+    val heartRate: Int,
+    val diastolic: Int,
+    val systolic: Int,
+    val spo2: Int,
+    val respiratoryRate: Int,
+    val hrv: Int,
+    val cvrr: Int,
+    val temperature: Double,
+    val bodyFat: Double,
+    val bloodSugar: Int
+) : HealthRecord {
+    override val metricType = HealthMetricType.COMPOSITE
+}
+
+/** Comprehensive measurement data (blood sugar, uric acid, blood ketone, blood lipids). */
+data class ComprehensiveMeasureRecord(
+    override val recordId: String,
+    override val collectionTime: String,
+    override val userId: String,
+    override val deviceMac: String,
+    override val deviceModel: String,
+    val bloodSugarModel: Int,
+    val bloodSugar: Double,
+    val uricAcidModel: Int,
+    val uricAcid: Int,
+    val bloodKetoneModel: Int,
+    val bloodKetone: Double,
+    val bloodFatModel: Int,
+    val cholesterol: Double,
+    val hdlCholesterol: Double,
+    val ldlCholesterol: Double,
+    val triglyceride: Double
+) : HealthRecord {
+    override val metricType = HealthMetricType.COMPREHENSIVE_MEASURE
+}
+
+/** Sport mode record (device-initiated sport sessions with detailed metrics). */
+data class SportModeRecord(
+    override val recordId: String,
+    override val collectionTime: String,
+    override val userId: String,
+    override val deviceMac: String,
+    override val deviceModel: String,
+    val startTime: String,
+    val endTime: String,
+    val steps: Int,
+    val distance: Int,
+    val calories: Int,
+    val sportMode: Int,
+    val startMethod: Int,
+    val sportHeartRate: Int,
+    val sportDurationSeconds: Int,
+    val minHeartRate: Int,
+    val maxHeartRate: Int,
+    val sportType: Int,
+    val taskId: Int,
+    val gpsLongitude: Double,
+    val gpsLatitude: Double
+) : HealthRecord {
+    override val metricType = HealthMetricType.SPORT_MODE
+}
+
+/** Body/stress data (load index, HRV, stress, sympathetic activity, VO2max). */
+data class BodyDataRecord(
+    override val recordId: String,
+    override val collectionTime: String,
+    override val userId: String,
+    override val deviceMac: String,
+    override val deviceModel: String,
+    val loadIndex: Double,
+    val hrv: Double,
+    val pressureIndex: Double,
+    val bodyIndex: Double,
+    val sympatheticIndex: Double,
+    val sdnn: Int,
+    val maximalOxygenIntake: Int
+) : HealthRecord {
+    override val metricType = HealthMetricType.BODY_DATA
+}

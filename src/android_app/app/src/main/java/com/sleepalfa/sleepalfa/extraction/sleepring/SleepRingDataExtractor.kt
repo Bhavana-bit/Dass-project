@@ -213,6 +213,7 @@ class SleepRingDataExtractor(
             HealthMetricType.BREATHING_RATE -> SleepRingRecordMapper.parseBreathingRate(json)
             HealthMetricType.ECG            -> SleepRingRecordMapper.parseEcg(json)
             HealthMetricType.ECG_VOLTAGE    -> SleepRingRecordMapper.parseEcgVoltage(json)
+            else -> throw IllegalArgumentException("Cloud API does not support metric: $metric")
         }
 
     /**
@@ -230,6 +231,7 @@ class SleepRingDataExtractor(
         HealthMetricType.BREATHING_RATE -> "breathing_rate"
         HealthMetricType.ECG            -> "ecg"
         HealthMetricType.ECG_VOLTAGE    -> "ecg/mv"
+        else -> throw IllegalArgumentException("Cloud API does not support metric: $metric")
     }
 
     /**

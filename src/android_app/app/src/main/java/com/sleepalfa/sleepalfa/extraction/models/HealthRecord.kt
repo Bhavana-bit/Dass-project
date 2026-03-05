@@ -38,8 +38,12 @@ enum class HealthMetricType {
     HRV,
     SLEEP,
     SPORT,
+    SPORT_MODE,
     TEMPERATURE,
     BREATHING_RATE,
     ECG,
-    ECG_VOLTAGE
+    ECG_VOLTAGE,
+    COMPREHENSIVE_MEASURE,
+    BODY_DATA,
+    COMPOSITE
 }

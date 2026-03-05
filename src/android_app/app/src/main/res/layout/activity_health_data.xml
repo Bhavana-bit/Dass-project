@@ -38,59 +38,31 @@
 
     </LinearLayout>
 
-    <!-- ── Loading indicator ───────────────────────────── -->
-
-    <ProgressBar
-        android:id="@+id/progressHealth"
-        style="?android:attr/progressBarStyleLarge"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/btnFetch"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/headerHealth" />
-
-    <!-- ── Error / empty state ─────────────────────────── -->
-
-    <TextView
-        android:id="@+id/txtHealthError"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:paddingHorizontal="24dp"
-        android:textAppearance="@style/TextAppearance.MaterialComponents.Body1"
-        android:textColor="@android:color/holo_red_dark"
-        android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/btnFetch"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/headerHealth" />
-
-    <!-- ── Scrollable JSON preview ─────────────────────── -->
+    <!-- ── Scrollable log / JSON preview area ──────────── -->
 
     <ScrollView
-        android:id="@+id/scrollJsonPreview"
+        android:id="@+id/scrollLog"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginTop="4dp"
+        android:background="#1A000000"
         android:clipToPadding="false"
         android:paddingHorizontal="12dp"
         android:paddingBottom="8dp"
-        android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@+id/btnFetch"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/headerHealth">
 
         <TextView
-            android:id="@+id/txtJsonPreview"
+            android:id="@+id/txtLog"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
             android:textSize="11sp"
             android:textIsSelectable="true"
-            tools:text="{ ... }" />
+            android:textColor="?android:attr/textColorPrimary"
+            tools:text="Waiting for fetch…" />
 
     </ScrollView>
 
