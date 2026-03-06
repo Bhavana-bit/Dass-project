@@ -91,8 +91,30 @@ class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
         txtSubtitle.text = getString(R.string.fetching_ring_data)
 
         appendLog("Pre-flight passed — ring connected via BleGattManager.")
-        appendLog("Initialising SDK …")
-        extractor.initSdk()
+
+        // Pass the device MAC so the SDK can establish its own BLE link
+        val mac = bluetoothViewModel.connectedDevice.value?.macAddress
+        if (mac.isNullOrBlank()) {
+            appendLog("✖ Cannot determine device MAC address.")
+            isFetching = false
+            btnFetch.isEnabled = true
+            txtSubtitle.text = getString(R.string.fetch_failed)
+            return
+        }
+        extractor.deviceMac = mac
+        appendLog("Device MAC: $mac")
+
+        // ── Disconnect BleGattManager so the SDK has exclusive BLE access ──
+        // The ring firmware may not respond to data commands when two GATT
+        // clients are connected simultaneously.
+        val gattMgr = bluetoothViewModel.gattManager
+        val deviceInfo = bluetoothViewModel.connectedDevice.value
+        if (gattMgr?.isConnected() == true) {
+            appendLog("Disconnecting BleGattManager (exclusive access for SDK)…")
+            gattMgr.disconnect()
+        }
+
+        appendLog("Registering SDK callback + connecting …")
 
         extractor.onLogMessage = { line -> appendLog(line) }
 
@@ -101,11 +123,20 @@ class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
                 val (json, records) = extractor.extractAllHistory()
                 lastExtractedRecords = records
 
+                // Disconnect SDK link so BleGattManager can reclaim the connection
+                extractor.disconnectSdk()
+
                 val exportDir = File(requireContext().cacheDir, "ring_exports").also { it.mkdirs() }
                 val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
                 val file = File(exportDir, "ring_data_$timestamp.json")
                 withContext(Dispatchers.IO) { file.writeText(json) }
                 lastExportFile = file
+
+                // Reconnect BleGattManager so the rest of the app stays functional
+                if (deviceInfo != null && gattMgr != null) {
+                    appendLog("Re-connecting BleGattManager …")
+                    gattMgr.connectDevice(deviceInfo)
+                }
 
                 if (isAdded) {
                     requireActivity().runOnUiThread {

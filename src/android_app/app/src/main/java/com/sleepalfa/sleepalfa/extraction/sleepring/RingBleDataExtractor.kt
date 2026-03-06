@@ -10,6 +10,8 @@ import com.sleepalfa.sleepalfa.extraction.ExtractionQuery
 import com.sleepalfa.sleepalfa.extraction.models.*
 import com.yucheng.ycbtsdk.Constants
 import com.yucheng.ycbtsdk.YCBTClient
+import com.yucheng.ycbtsdk.response.BleConnectResponse
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import java.text.SimpleDateFormat
@@ -21,9 +23,10 @@ import kotlin.coroutines.resume
 /**
  * Extracts health history data from a connected YCBT ring over Bluetooth.
  *
- * Calls YCBTClient.healthHistoryData for each supported data type, parses the
- * returned SDK HashMaps into structured [HealthRecord] objects, and also provides
- * a raw JSON export for the logs screen.
+ * The SDK requires its own BLE connection (separate from any raw GATT connection
+ * managed by [BleGattManager]).  Before fetching history data this class calls
+ * [YCBTClient.reconnectDevice] to establish the SDK-level connection and waits
+ * for [Constants.BLEState.ReadWriteOK].
  *
  * Set [onLogMessage] before calling extraction methods to receive timestamped
  * progress messages suitable for on-screen debugging.
@@ -33,6 +36,7 @@ class RingBleDataExtractor(private val context: Context) : DeviceDataExtractor {
     companion object {
         private const val TAG = "RingBleDataExtractor"
         private const val HISTORY_TIMEOUT_MS = 30_000L
+        private const val SDK_CONNECT_TIMEOUT_MS = 30_000L
         private val TS_FMT = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
         private val ISO_FMT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
     }
@@ -60,13 +64,29 @@ class RingBleDataExtractor(private val context: Context) : DeviceDataExtractor {
     /** Callback invoked on the **calling coroutine's thread** with each log line. */
     var onLogMessage: ((String) -> Unit)? = null
 
-    /** MAC address of the connected device (set externally before extraction). */
+    /** MAC address of the connected device — **must** be set before extraction. */
     var deviceMac: String = "unknown"
 
     /** Model name of the connected device. */
     var deviceModel: String = "YCBT Ring"
 
     private var sdkInitialised = false
+
+    /**
+     * Deferred used by [connectToDevice] to wait for ReadWriteOK (or failure)
+     * from the SDK state-change callback.
+     */
+    @Volatile
+    private var connectionWaiter: CompletableDeferred<Boolean>? = null
+
+    /** Receives SDK-level BLE state transitions (Connecting, ReadWriteOK, …). */
+    private val sdkStateCallback = BleConnectResponse { state ->
+        log("SDK BLE state → ${describeSdkState(state)}")
+        when (state) {
+            Constants.BLEState.ReadWriteOK -> connectionWaiter?.complete(true)
+            Constants.BLEState.Disconnect  -> connectionWaiter?.complete(false)
+        }
+    }
 
     private fun log(msg: String) {
         val ts = TS_FMT.format(Date())
@@ -85,6 +105,11 @@ class RingBleDataExtractor(private val context: Context) : DeviceDataExtractor {
     override fun isAuthenticated(): Boolean = sdkInitialised
 
     override suspend fun extractRecords(query: ExtractionQuery): DataExtractionResult<List<HealthRecord>> {
+        initSdk()
+        if (!connectToDevice()) {
+            return DataExtractionResult.Success(data = emptyList())
+        }
+
         val requestedMetrics = if (query.metricTypes.isEmpty()) supportedMetrics else query.metricTypes
         val allRecords = mutableListOf<HealthRecord>()
 
@@ -106,22 +131,80 @@ class RingBleDataExtractor(private val context: Context) : DeviceDataExtractor {
     // ── SDK initialisation ──────────────────────────────────────
 
     fun initSdk() {
-        log("initSdk() — calling YCBTClient.initClient …")
+        if (sdkInitialised) return
+        log("initSdk() — registering BLE state callback …")
         try {
-            YCBTClient.initClient(context, false)
-            YCBTClient.deviceToApp(null)
+            // initClient is called in SleepAlfaApp.onCreate() (Application level)
+            // as required by the SDK docs.  Here we only register our callback.
+            YCBTClient.registerBleStateChange(sdkStateCallback)
             sdkInitialised = true
-            log("initSdk() — SDK initialised OK")
+            log("initSdk() — SDK callback registered OK")
         } catch (e: Exception) {
             log("initSdk() — EXCEPTION: ${e.javaClass.simpleName}: ${e.message}")
         }
+    }
+
+    // ── SDK connection ──────────────────────────────────────────
+
+    /**
+     * Connects to the ring through the YCBT SDK layer using
+     * [YCBTClient.reconnectDevice] (scan-based, same approach as demo app).
+     *
+     * @return `true` once [Constants.BLEState.ReadWriteOK] is reached.
+     */
+    suspend fun connectToDevice(): Boolean {
+        if (deviceMac == "unknown" || deviceMac.isBlank()) {
+            log("connectToDevice() — no MAC address set, cannot connect")
+            return false
+        }
+
+        // Already connected through the SDK?
+        val currentState = YCBTClient.connectState()
+        if (currentState == Constants.BLEState.ReadWriteOK) {
+            log("connectToDevice() — SDK already connected (ReadWriteOK)")
+            return true
+        }
+
+        log("connectToDevice() — reconnecting via SDK to $deviceMac …")
+        val waiter = CompletableDeferred<Boolean>()
+        connectionWaiter = waiter
+
+        val connected = try {
+            YCBTClient.reconnectDevice(deviceMac) { code ->
+                log("connectToDevice() — reconnectDevice callback code=$code")
+            }
+
+            withTimeout(SDK_CONNECT_TIMEOUT_MS) { waiter.await() }
+        } catch (e: Exception) {
+            log("connectToDevice() — EXCEPTION: ${e.javaClass.simpleName}: ${e.message}")
+            false
+        } finally {
+            connectionWaiter = null
+        }
+
+        if (connected) {
+            // Allow the SDK / ring firmware time to fully settle after ReadWriteOK
+            // before sending data commands. The demo app has inherent human delay
+            // (navigating UI, clicking buttons); we add a short programmatic one.
+            log("connectToDevice() — ReadWriteOK, settling 1.5 s …")
+            kotlinx.coroutines.delay(1500)
+        }
+
+        return connected
+    }
+
+    /** Disconnect the SDK-level BLE link (does not affect BleGattManager). */
+    fun disconnectSdk() {
+        try { YCBTClient.disconnectBle() } catch (_: Exception) { }
     }
 
     // ── Full extraction (JSON export for logs screen) ───────────
 
     /**
      * Extracts all health history and returns a JSON string plus structured records.
-     * Returns a Pair of (json string, list of HealthRecord).
+     *
+     * Automatically initialises the SDK and connects to the ring (via MAC) before
+     * querying data.  The caller must set [deviceMac] beforehand.
      */
     suspend fun extractAllHistory(): Pair<String, List<HealthRecord>> {
         val payload = mutableMapOf<String, Any?>()
@@ -129,8 +212,21 @@ class RingBleDataExtractor(private val context: Context) : DeviceDataExtractor {
         val startMs = System.currentTimeMillis()
 
         log("──── Starting full extraction ────")
+
+        // ── Step 1: Initialise SDK ──────────────────────────────
+        initSdk()
         log("YCBTClient connection state: ${describeConnectionState()}")
 
+        // ── Step 2: Connect to ring through SDK ─────────────────
+        if (!connectToDevice()) {
+            val msg = "Could not establish SDK connection to $deviceMac — aborting extraction"
+            log(msg)
+            payload["error"] = msg
+            return Pair(gson.toJson(payload), emptyList())
+        }
+        log("SDK connected — state: ${describeConnectionState()}")
+
+        // ── Step 3: Fetch history data ─────────────────────────
         payload["extraction_timestamp"] = ISO_FMT.format(Date())
 
         data class HistorySpec(
@@ -651,11 +747,19 @@ class RingBleDataExtractor(private val context: Context) : DeviceDataExtractor {
 
     private fun describeConnectionState(): String {
         return try {
-            val connected = YCBTClient.connectState()
-            "connectState()=$connected"
+            val state = YCBTClient.connectState()
+            "connectState()=$state (${describeSdkState(state)})"
         } catch (e: Exception) {
             "connectState() threw ${e.javaClass.simpleName}: ${e.message}"
         }
+    }
+
+    private fun describeSdkState(state: Int): String = when (state) {
+        Constants.BLEState.Disconnect -> "Disconnected"
+        Constants.BLEState.Disconnecting -> "Disconnecting"
+        Constants.BLEState.Connecting -> "Connecting"
+        Constants.BLEState.ReadWriteOK -> "ReadWriteOK"
+        else -> "Unknown($state)"
     }
 
     private fun describeData(data: HashMap<*, *>?): String {

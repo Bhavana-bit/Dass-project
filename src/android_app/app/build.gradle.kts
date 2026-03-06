@@ -29,6 +29,12 @@ android {
             )
         }
     }
+    sourceSets {
+        getByName("main") {
+            // Load native .so libraries from libs/ (matches demo app config)
+            jniLibs.srcDirs("libs")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -43,8 +49,9 @@ kotlin {
 
 
 dependencies {
-    // ── YCBT SDK (local AAR) ──
-    implementation(files("libs/ycbtsdk-release-4.0.5.aar"))
+    // ── YCBT SDK + all required dependencies (matching demo app) ──
+    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
+    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
 
     // Gson – used to serialise ring data to JSON for sharing
     implementation(libs.gson)
@@ -68,6 +75,12 @@ dependencies {
 
     // Coroutines (used by extraction layer)
     implementation(libs.kotlinx.coroutines.android)
+
+    // MQTT – required transitively by AliAgent AAR (SDK IoT module)
+    implementation("org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.1.0")
+
+    // OkHttp3 – required transitively by SDK networking
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

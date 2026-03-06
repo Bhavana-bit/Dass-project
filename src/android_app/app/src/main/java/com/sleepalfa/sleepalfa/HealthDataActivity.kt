@@ -88,8 +88,23 @@ class HealthDataActivity : AppCompatActivity() {
         txtSubtitle.text = getString(R.string.fetching_ring_data)
 
         appendLog("Pre-flight passed — BLE device connected.")
-        appendLog("Initialising SDK …")
-        extractor.initSdk()
+
+        // Determine the MAC of the connected ring for the SDK connection
+        @Suppress("MissingPermission")
+        val connectedMac = try {
+            btManager?.getConnectedDevices(BluetoothProfile.GATT)
+                ?.firstOrNull()?.address
+        } catch (_: SecurityException) { null }
+
+        if (connectedMac.isNullOrBlank()) {
+            appendLog("✖ Cannot determine device MAC address.")
+            btnFetch.isEnabled = true
+            txtSubtitle.text = getString(R.string.fetch_failed)
+            return
+        }
+        extractor.deviceMac = connectedMac
+        appendLog("Device MAC: $connectedMac")
+        appendLog("Initialising SDK + connecting …")
 
         // Wire live log callback
         extractor.onLogMessage = { line -> appendLog(line) }
