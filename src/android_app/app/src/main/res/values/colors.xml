@@ -7,4 +7,36 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Sleep phases -->
+    <color name="sleep_deep">#FF3F51B5</color>
+    <color name="sleep_light">#FF7986CB</color>
+    <color name="sleep_awake">#FFFFAB40</color>
+
+    <!-- Health metric cards (dark theme) -->
+    <color name="card_heart_rate">#FF3D2030</color>
+    <color name="card_blood_pressure">#FF252545</color>
+    <color name="card_spo2">#FF1A3038</color>
+    <color name="card_stress">#FF3D3520</color>
+    <color name="card_steps">#FF203D25</color>
+
+    <!-- Score colors -->
+    <color name="score_good">#FF4CAF50</color>
+    <color name="score_bg">#FFF5F5F5</color>
+
+    <!-- Destructive action -->
+    <color name="destructive_red">#FFD32F2F</color>
+    <color name="destructive_red_bg">#FFFFEBEE</color>
+
+    <!-- Bottom nav -->
+    <color name="bottom_nav_bg">#FF1E1E1E</color>
+
+    <!-- Dark surfaces -->
+    <color name="surface_dark">#FF121212</color>
+    <color name="surface_card_dark">#FF1E1E1E</color>
+    <color name="sleep_score_bg">#FF303030</color>
+
+    <!-- Text on dark surfaces -->
+    <color name="text_primary_dark">#FFFFFFFF</color>
+    <color name="text_secondary_dark">#FFB0B0B0</color>
 </resources>

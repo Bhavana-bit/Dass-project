@@ -131,6 +131,9 @@ class ScannerFragment : Fragment() {
         // If BT is off, prompt immediately
         if (bluetoothViewModel.bluetoothAdapter?.isEnabled != true) {
             promptEnableBluetooth()
+        } else {
+            // Auto-start scan when navigating to this screen
+            startBleScan()
         }
     }
 

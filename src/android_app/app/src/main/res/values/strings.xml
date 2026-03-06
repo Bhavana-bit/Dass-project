@@ -99,6 +99,54 @@
     <string name="device_category_description">%1$s device</string>
     <string name="device_count_total">%1$d devices</string>
 
+    <!-- Bottom Navigation -->
+    <string name="nav_dashboard">Home</string>
+    <string name="nav_sleep_coach">Coach</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Dashboard / Home -->
+    <string name="sleep_score">Sleep Score</string>
+    <string name="sleep_analytics">Sleep Analytics</string>
+    <string name="deep_sleep">Deep Sleep</string>
+    <string name="light_sleep">Light Sleep</string>
+    <string name="awake">Awake</string>
+    <string name="total_sleep_time_value">7h 11m</string>
+    <string name="sleep_time_start">00:39</string>
+    <string name="sleep_time_end">08:08</string>
+    <string name="deep_sleep_duration">2h 42m</string>
+    <string name="light_sleep_duration">4h 29m</string>
+    <string name="awake_duration">18 min</string>
+    <string name="weekly_trend">Weekly Sleep Score</string>
+    <string name="health_metrics">Health Metrics</string>
+    <string name="heart_rate">Heart Rate</string>
+    <string name="blood_pressure">Blood Pressure</string>
+    <string name="spo2">SpO2</string>
+    <string name="stress">Stress</string>
+    <string name="steps">Steps</string>
+    <string name="bpm">bpm</string>
+    <string name="mmhg">mmHg</string>
+    <string name="percent">%%</string>
+    <string name="dash_value">--</string>
+    <string name="mon">Mon</string>
+    <string name="tue">Tue</string>
+    <string name="wed">Wed</string>
+    <string name="thu">Thu</string>
+    <string name="fri">Fri</string>
+    <string name="sat">Sat</string>
+    <string name="sun">Sun</string>
+
+    <!-- Sleep Coach -->
+    <string name="sleep_coach_title">Sleep Coach</string>
+    <string name="sleep_coach_placeholder">Chat interface coming soon.</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profile</string>
+    <string name="app_settings">App Settings</string>
+    <string name="help_support">Help &amp; Support</string>
+    <string name="change_password">Change Password</string>
+    <string name="log_out">Log Out</string>
+    <string name="delete_account">Delete Account</string>
+
     <!-- Health Record Display -->
     <string name="health_heart_rate_value">%1$d bpm</string>
     <string name="health_spo2_value">SpO₂: %1$d%%</string>

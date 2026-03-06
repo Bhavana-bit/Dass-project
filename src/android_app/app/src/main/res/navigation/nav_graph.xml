@@ -8,8 +8,14 @@
     <fragment
         android:id="@+id/nav_home"
         android:name="com.sleepalfa.sleepalfa.HomeFragment"
-        android:label="@string/nav_home"
+        android:label="@string/nav_dashboard"
         tools:layout="@layout/fragment_home" />
+
+    <fragment
+        android:id="@+id/nav_sleep_coach"
+        android:name="com.sleepalfa.sleepalfa.SleepCoachFragment"
+        android:label="@string/nav_sleep_coach"
+        tools:layout="@layout/fragment_sleep_coach" />
 
     <fragment
         android:id="@+id/nav_devices"
@@ -33,6 +39,17 @@
         android:name="com.sleepalfa.sleepalfa.HealthDataFragment"
         android:label="@string/nav_health_data"
         tools:layout="@layout/fragment_health_data" />
+
+    <fragment
+        android:id="@+id/nav_profile"
+        android:name="com.sleepalfa.sleepalfa.ProfileFragment"
+        android:label="@string/nav_profile"
+        tools:layout="@layout/fragment_profile">
+
+        <action
+            android:id="@+id/action_profile_to_health_data"
+            app:destination="@id/nav_health_data" />
+    </fragment>
 
     <!-- Global action: navigate to Devices from any fragment (used by pre-flight checks) -->
     <action
