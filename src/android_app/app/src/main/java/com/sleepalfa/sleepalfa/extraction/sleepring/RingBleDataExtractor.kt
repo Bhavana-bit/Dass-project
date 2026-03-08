@@ -7,6 +7,7 @@ import com.google.gson.GsonBuilder
 import com.sleepalfa.sleepalfa.extraction.DataExtractionResult
 import com.sleepalfa.sleepalfa.extraction.DeviceDataExtractor
 import com.sleepalfa.sleepalfa.extraction.ExtractionQuery
+import com.sleepalfa.sleepalfa.extraction.HealthRecordTranslator
 import com.sleepalfa.sleepalfa.extraction.models.*
 import com.yucheng.ycbtsdk.Constants
 import com.yucheng.ycbtsdk.YCBTClient
@@ -207,7 +208,6 @@ class RingBleDataExtractor(private val context: Context) : DeviceDataExtractor {
      * querying data.  The caller must set [deviceMac] beforehand.
      */
     suspend fun extractAllHistory(): Pair<String, List<HealthRecord>> {
-        val payload = mutableMapOf<String, Any?>()
         val allRecords = mutableListOf<HealthRecord>()
         val startMs = System.currentTimeMillis()
 
@@ -221,13 +221,11 @@ class RingBleDataExtractor(private val context: Context) : DeviceDataExtractor {
         if (!connectToDevice()) {
             val msg = "Could not establish SDK connection to $deviceMac — aborting extraction"
             log(msg)
-            payload["error"] = msg
-            return Pair(gson.toJson(payload), emptyList())
+            return Pair(gson.toJson(mapOf("error" to msg)), emptyList())
         }
         log("SDK connected — state: ${describeConnectionState()}")
 
         // ── Step 3: Fetch history data ─────────────────────────
-        payload["extraction_timestamp"] = ISO_FMT.format(Date())
 
         data class HistorySpec(
             val key: String,
@@ -254,13 +252,8 @@ class RingBleDataExtractor(private val context: Context) : DeviceDataExtractor {
             val elapsed = System.currentTimeMillis() - t0
 
             if (sdkResult == null) {
-                payload[spec.key] = mapOf("error" to "null_or_failed", "label" to spec.key)
                 log("  ✗ ${spec.key}: returned null (${elapsed} ms)")
             } else {
-                // Produce JSON-safe version for export
-                payload[spec.key] = sanitiseForJson(sdkResult)
-
-                // Parse into structured HealthRecord objects
                 try {
                     val records = spec.parser(sdkResult)
                     allRecords.addAll(records)
@@ -276,7 +269,7 @@ class RingBleDataExtractor(private val context: Context) : DeviceDataExtractor {
         log("Total records parsed: ${allRecords.size}")
         log("Serialising to JSON …")
 
-        val json = gson.toJson(payload)
+        val json = HealthRecordTranslator.toExportJson(allRecords, extractorId)
         log("JSON size: ${json.length} chars / ~${json.toByteArray().size / 1024} KB")
         return Pair(json, allRecords)
     }
