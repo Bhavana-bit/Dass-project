@@ -21,6 +21,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.Chip
+import com.sleepalfa.sleepalfa.AppPreferences
 import com.sleepalfa.sleepalfa.bluetooth.BleDeviceInfo
 import com.sleepalfa.sleepalfa.bluetooth.BleGattManager
 import com.sleepalfa.sleepalfa.bluetooth.DeviceFilterManager
@@ -108,6 +109,9 @@ class ScannerFragment : Fragment() {
             when (state) {
                 BleGattManager.ConnectionState.CONNECTED -> {
                     Toast.makeText(requireContext(), getString(R.string.connected_excl), Toast.LENGTH_SHORT).show()
+                    // Mark device setup as complete (first-run flow)
+                    AppPreferences.setDeviceSetupComplete(requireContext(), true)
+                    AppPreferences.setInitialSetupDone(requireContext(), true)
                     // Navigate back to the devices screen
                     findNavController().popBackStack()
                 }

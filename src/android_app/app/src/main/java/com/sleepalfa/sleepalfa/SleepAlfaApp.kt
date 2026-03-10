@@ -2,6 +2,9 @@ package com.sleepalfa.sleepalfa
 
 import android.app.Application
 import android.util.Log
+import com.google.firebase.firestore.FirebaseFirestoreSettings
+import com.google.firebase.firestore.ktx.firestore
+import com.google.firebase.ktx.Firebase
 import com.yucheng.ycbtsdk.YCBTClient
 
 /**
@@ -21,6 +24,18 @@ class SleepAlfaApp : Application() {
             Log.d(TAG, "YCBT SDK initialised in Application.onCreate()")
         } catch (e: Exception) {
             Log.e(TAG, "YCBT SDK init failed: ${e.message}", e)
+        }
+
+        // Configure Firestore offline persistence (enabled by default, but set explicit cache size)
+        try {
+            val settings = FirebaseFirestoreSettings.Builder()
+                .setPersistenceEnabled(true)
+                .setCacheSizeBytes(50L * 1024 * 1024) // 50 MB — enough for last 10 syncs
+                .build()
+            Firebase.firestore.firestoreSettings = settings
+            Log.d(TAG, "Firestore offline persistence configured (50 MB cache)")
+        } catch (e: Exception) {
+            Log.e(TAG, "Firestore settings configuration failed: ${e.message}", e)
         }
     }
 }

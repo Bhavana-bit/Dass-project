@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/layout_login_root"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fillViewport="true">
+
+<LinearLayout
+    android:id="@+id/layout_login_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="vertical"
     android:padding="32dp">
@@ -16,6 +22,28 @@
         android:textStyle="bold"
         android:paddingBottom="24dp" />
 
+    <!-- Username (sign-up only) -->
+    <EditText
+        android:id="@+id/input_username"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/username"
+        android:inputType="textPersonName"
+        android:autofillHints="username"
+        android:background="@android:drawable/edit_text"
+        android:textColor="@color/black"
+        android:textColorHint="#757575"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/text_username_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@android:color/holo_red_dark"
+        android:textSize="12sp"
+        android:visibility="gone"
+        android:layout_marginTop="4dp" />
+
     <EditText
         android:id="@+id/input_email"
         android:layout_width="match_parent"
@@ -23,6 +51,7 @@
         android:hint="@string/email"
         android:inputType="textEmailAddress"
         android:autofillHints="emailAddress"
+        android:layout_marginTop="8dp"
         android:background="@android:drawable/edit_text"
         android:textColor="@color/black"
         android:textColorHint="#757575" />
@@ -57,6 +86,29 @@
         android:visibility="gone"
         android:layout_marginTop="4dp" />
 
+    <!-- Confirm Password (sign-up only) -->
+    <EditText
+        android:id="@+id/input_confirm_password"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/confirm_password"
+        android:inputType="textPassword"
+        android:autofillHints="password"
+        android:layout_marginTop="16dp"
+        android:background="@android:drawable/edit_text"
+        android:textColor="@color/black"
+        android:textColorHint="#757575"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/text_confirm_password_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@android:color/holo_red_dark"
+        android:textSize="12sp"
+        android:visibility="gone"
+        android:layout_marginTop="4dp" />
+
     <com.google.android.material.button.MaterialButton
         android:id="@+id/button_primary"
         style="@style/Widget.MaterialComponents.Button"
@@ -64,8 +116,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
         android:text="@string/login"
-        app:cornerRadius="8dp"
-        xmlns:app="http://schemas.android.com/apk/res-auto" />
+        app:cornerRadius="8dp" />
 
     <TextView
         android:id="@+id/text_toggle_mode"
@@ -77,3 +128,4 @@
         android:layout_marginTop="16dp"
         android:padding="8dp" />
 </LinearLayout>
+</ScrollView>

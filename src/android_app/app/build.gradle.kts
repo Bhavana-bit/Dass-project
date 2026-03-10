@@ -60,6 +60,7 @@ dependencies {
     implementation(libs.material)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth.ktx)
+    implementation(libs.firebase.firestore.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.livedata.ktx)
@@ -75,6 +76,9 @@ dependencies {
 
     // Coroutines (used by extraction layer)
     implementation(libs.kotlinx.coroutines.android)
+
+    // SwipeRefreshLayout for pull-to-refresh
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
 
     // MQTT – required transitively by AliAgent AAR (SDK IoT module)
     implementation("org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.1.0")

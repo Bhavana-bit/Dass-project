@@ -33,8 +33,19 @@
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginVertical="24dp"
+            android:layout_marginVertical="16dp"
             android:background="?android:attr/listDivider" />
+
+        <!-- Edit Profile button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_edit_profile"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="@string/edit_profile"
+            app:icon="@android:drawable/ic_menu_edit"
+            app:cornerRadius="8dp" />
 
         <!-- Health Data extraction -->
         <com.google.android.material.card.MaterialCardView

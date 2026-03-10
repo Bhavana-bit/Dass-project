@@ -11,6 +11,7 @@
     <!-- Sleep phases -->
     <color name="sleep_deep">#FF3F51B5</color>
     <color name="sleep_light">#FF7986CB</color>
+    <color name="sleep_rem">#FF9C27B0</color>
     <color name="sleep_awake">#FFFFAB40</color>
 
     <!-- Health metric cards (dark theme) -->

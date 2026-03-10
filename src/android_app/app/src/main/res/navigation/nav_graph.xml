@@ -49,7 +49,17 @@
         <action
             android:id="@+id/action_profile_to_health_data"
             app:destination="@id/nav_health_data" />
+
+        <action
+            android:id="@+id/action_profile_to_edit_profile"
+            app:destination="@id/nav_edit_profile" />
     </fragment>
+
+    <fragment
+        android:id="@+id/nav_edit_profile"
+        android:name="com.sleepalfa.sleepalfa.EditProfileFragment"
+        android:label="@string/edit_profile"
+        tools:layout="@layout/fragment_edit_profile" />
 
     <!-- Global action: navigate to Devices from any fragment (used by pre-flight checks) -->
     <action

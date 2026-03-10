@@ -1,0 +1,78 @@
+package com.sleepalfa.sleepalfa.data
+
+import com.google.firebase.auth.ktx.auth
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.ktx.firestore
+import com.google.firebase.ktx.Firebase
+import kotlinx.coroutines.tasks.await
+
+/**
+ * Manages user profile data in Firestore under `users/{uid}`.
+ */
+object FirestoreUserRepository {
+
+    private val db get() = Firebase.firestore
+    private val uid get() = Firebase.auth.currentUser?.uid
+
+    /** User profile as stored in Firestore. */
+    data class UserProfile(
+        val email: String = "",
+        val username: String = "",
+        val age: Int = 0,
+        val weightKg: Double = 0.0,
+        val heightCm: Int = 0,
+        val gender: String = ""
+    )
+
+    /**
+     * Create or update the user profile document (merge so partial updates work).
+     */
+    suspend fun saveProfile(profile: UserProfile) {
+        val id = uid ?: return
+        val data = mapOf(
+            "email" to profile.email,
+            "username" to profile.username,
+            "age" to profile.age,
+            "weightKg" to profile.weightKg,
+            "heightCm" to profile.heightCm,
+            "gender" to profile.gender,
+            "updatedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+        )
+        db.collection("users").document(id)
+            .set(data, SetOptions.merge())
+            .await()
+    }
+
+    /**
+     * Create a minimal profile document on first sign-up.
+     */
+    suspend fun createInitialProfile(email: String, username: String = "") {
+        val id = uid ?: return
+        val data = mutableMapOf<String, Any>(
+            "email" to email,
+            "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+            "updatedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+        )
+        if (username.isNotBlank()) data["username"] = username
+        db.collection("users").document(id)
+            .set(data, SetOptions.merge())
+            .await()
+    }
+
+    /**
+     * Load the user profile from Firestore (returns from cache when offline).
+     */
+    suspend fun loadProfile(): UserProfile? {
+        val id = uid ?: return null
+        val snap = db.collection("users").document(id).get().await()
+        if (!snap.exists()) return null
+        return UserProfile(
+            email = snap.getString("email") ?: "",
+            username = snap.getString("username") ?: "",
+            age = snap.getLong("age")?.toInt() ?: 0,
+            weightKg = snap.getDouble("weightKg") ?: 0.0,
+            heightCm = snap.getLong("heightCm")?.toInt() ?: 0,
+            gender = snap.getString("gender") ?: ""
+        )
+    }
+}

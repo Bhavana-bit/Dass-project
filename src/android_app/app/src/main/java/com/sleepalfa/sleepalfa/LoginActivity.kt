@@ -10,23 +10,22 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.ktx.auth
+import com.google.firebase.auth.userProfileChangeRequest
 import com.google.firebase.ktx.Firebase
+import com.sleepalfa.sleepalfa.data.FirestoreUserRepository
+import kotlinx.coroutines.launch
 
 class LoginActivity : AppCompatActivity() {
 
-    // Firebase Authentication instance
     private lateinit var auth: FirebaseAuth
-
-    // Toggle to track if user is trying to Login or Sign Up
     private var isLoginMode = true
-
-    // Loading dialog
     private var loadingDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,29 +34,41 @@ class LoginActivity : AppCompatActivity() {
 
         auth = Firebase.auth
 
-        // 1. Remove statusText from here
+        val usernameInput = findViewById<EditText>(R.id.input_username)
         val emailInput = findViewById<EditText>(R.id.input_email)
         val passwordInput = findViewById<EditText>(R.id.input_password)
+        val confirmPasswordInput = findViewById<EditText>(R.id.input_confirm_password)
         val actionButton = findViewById<Button>(R.id.button_primary)
         val toggleText = findViewById<TextView>(R.id.text_toggle_mode)
+        val usernameErrorText = findViewById<TextView>(R.id.text_username_error)
         val emailErrorText = findViewById<TextView>(R.id.text_email_error)
         val passwordErrorText = findViewById<TextView>(R.id.text_password_error)
+        val confirmPasswordErrorText = findViewById<TextView>(R.id.text_confirm_password_error)
 
-        updateUi(actionButton, toggleText)
+        updateUi(actionButton, toggleText, usernameInput, confirmPasswordInput)
 
         toggleText.setOnClickListener {
             isLoginMode = !isLoginMode
-            updateUi(actionButton, toggleText)
-            clearFieldErrors(emailErrorText, passwordErrorText)
+            updateUi(actionButton, toggleText, usernameInput, confirmPasswordInput)
+            clearAllErrors(usernameErrorText, emailErrorText, passwordErrorText, confirmPasswordErrorText)
         }
 
         actionButton.setOnClickListener {
+            val username = usernameInput.text.toString().trim()
             val email = emailInput.text.toString().trim()
             val password = passwordInput.text.toString().trim()
+            val confirmPassword = confirmPasswordInput.text.toString().trim()
 
-            clearFieldErrors(emailErrorText, passwordErrorText)
+            clearAllErrors(usernameErrorText, emailErrorText, passwordErrorText, confirmPasswordErrorText)
 
             var hasError = false
+
+            // Username validation (sign-up only)
+            if (!isLoginMode && username.isEmpty()) {
+                showFieldError(usernameErrorText, getString(R.string.error_username_required))
+                hasError = true
+            }
+
             if (email.isEmpty()) {
                 showFieldError(emailErrorText, getString(R.string.error_email_required))
                 hasError = true
@@ -74,74 +85,157 @@ class LoginActivity : AppCompatActivity() {
                 hasError = true
             }
 
-            if (hasError) {
-                return@setOnClickListener
+            // Confirm password validation (sign-up only)
+            if (!isLoginMode) {
+                if (confirmPassword.isEmpty()) {
+                    showFieldError(confirmPasswordErrorText, getString(R.string.error_confirm_password_required))
+                    hasError = true
+                } else if (password != confirmPassword) {
+                    showFieldError(confirmPasswordErrorText, getString(R.string.error_passwords_dont_match))
+                    hasError = true
+                }
             }
 
+            if (hasError) return@setOnClickListener
+
             if (isLoginMode) {
-                showLoadingDialog(getString(R.string.logging_in))
-                auth.signInWithEmailAndPassword(email, password)
-                    .addOnCompleteListener(this) { task ->
-                        dismissLoadingDialog()
-                        if (task.isSuccessful) {
-                            navigateToHome()
-                        } else {
-                              when (val exception = task.exception) {
-                                is FirebaseAuthInvalidUserException -> {
-                                    showFieldError(emailErrorText, getString(R.string.error_no_account))
-                                }
-                                is FirebaseAuthInvalidCredentialsException -> {
-                                    when (exception.errorCode) {
-                                        "ERROR_INVALID_EMAIL" -> showFieldError(
-                                            emailErrorText,
-                                            getString(R.string.error_invalid_email_format)
-                                        )
-                                        "ERROR_WRONG_PASSWORD" -> showFieldError(
-                                            passwordErrorText,
-                                            getString(R.string.error_invalid_credentials)
-                                        )
-                                        else -> showFieldError(
-                                            passwordErrorText,
-                                            getString(R.string.error_invalid_credentials)
-                                        )
-                                    }
-                                }
-                                else -> {
-                                    val message = exception?.localizedMessage ?: "Authentication failed."
-                                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        }
-                    }
+                performLogin(email, password, emailErrorText, passwordErrorText)
             } else {
-                showLoadingDialog(getString(R.string.creating_account))
-                auth.createUserWithEmailAndPassword(email, password)
-                    .addOnCompleteListener(this) { task ->
-                        dismissLoadingDialog()
-                        if (task.isSuccessful) {
-                            navigateToHome()
-                        } else {
-                            when (val exception = task.exception) {
-                                is FirebaseAuthWeakPasswordException -> showFieldError(
-                                    passwordErrorText,
-                                    getString(R.string.error_weak_password)
+                performSignUp(username, email, password, usernameErrorText, emailErrorText, passwordErrorText)
+            }
+        }
+    }
+
+    private fun performLogin(
+        email: String, password: String,
+        emailErrorText: TextView, passwordErrorText: TextView
+    ) {
+        showLoadingDialog(getString(R.string.logging_in))
+        auth.signInWithEmailAndPassword(email, password)
+            .addOnCompleteListener(this) { task ->
+                dismissLoadingDialog()
+                if (task.isSuccessful) {
+                    navigateAfterAuth(isNewUser = false)
+                } else {
+                    when (val exception = task.exception) {
+                        is FirebaseAuthInvalidUserException ->
+                            showFieldError(emailErrorText, getString(R.string.error_no_account))
+                        is FirebaseAuthInvalidCredentialsException -> {
+                            when (exception.errorCode) {
+                                "ERROR_INVALID_EMAIL" -> showFieldError(
+                                    emailErrorText, getString(R.string.error_invalid_email_format)
                                 )
-                                is FirebaseAuthInvalidCredentialsException -> showFieldError(
-                                    emailErrorText,
-                                    getString(R.string.error_invalid_email_format)
+                                else -> showFieldError(
+                                    passwordErrorText, getString(R.string.error_invalid_credentials)
                                 )
-                                is FirebaseAuthUserCollisionException -> showFieldError(
-                                    emailErrorText,
-                                    getString(R.string.error_email_in_use)
-                                )
-                                else -> {
-                                    val message = exception?.localizedMessage ?: "Registration failed."
-                                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-                                }
                             }
                         }
+                        else -> {
+                            val message = exception?.localizedMessage ?: "Authentication failed."
+                            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                        }
                     }
+                }
             }
+    }
+
+    private fun performSignUp(
+        username: String, email: String, password: String,
+        usernameErrorText: TextView, emailErrorText: TextView, passwordErrorText: TextView
+    ) {
+        showLoadingDialog(getString(R.string.creating_account))
+        auth.createUserWithEmailAndPassword(email, password)
+            .addOnCompleteListener(this) { task ->
+                dismissLoadingDialog()
+                if (task.isSuccessful) {
+                    // Set display name on Firebase Auth profile
+                    val profileUpdates = userProfileChangeRequest { displayName = username }
+                    auth.currentUser?.updateProfile(profileUpdates)
+
+                    // Create Firestore profile with username
+                    lifecycleScope.launch {
+                        try {
+                            FirestoreUserRepository.createInitialProfile(email, username)
+                        } catch (_: Exception) { }
+                    }
+
+                    // Mark as needing onboarding
+                    AppPreferences.setOnboardingComplete(this, false)
+                    AppPreferences.setDeviceSetupComplete(this, false)
+
+                    navigateAfterAuth(isNewUser = true)
+                } else {
+                    when (val exception = task.exception) {
+                        is FirebaseAuthWeakPasswordException -> showFieldError(
+                            passwordErrorText, getString(R.string.error_weak_password)
+                        )
+                        is FirebaseAuthInvalidCredentialsException -> showFieldError(
+                            emailErrorText, getString(R.string.error_invalid_email_format)
+                        )
+                        is FirebaseAuthUserCollisionException -> showFieldError(
+                            emailErrorText, getString(R.string.error_email_in_use)
+                        )
+                        else -> {
+                            val message = exception?.localizedMessage ?: "Registration failed."
+                            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+    }
+
+    /**
+     * Routes the user after authentication:
+     *  - Returning user (initial setup already done) → Dashboard
+     *  - New user (sign-up) → Onboarding (collect profile) → connect device
+     *  - Login, first time → connect device (skip onboarding)
+     */
+    private fun navigateAfterAuth(isNewUser: Boolean) {
+        val destination = when {
+            // Already completed initial setup before → straight to dashboard
+            AppPreferences.isInitialSetupDone(this) -> {
+                Intent(this, MainActivity::class.java)
+            }
+            isNewUser -> {
+                // Sign-up: go through onboarding first
+                Intent(this, OnboardingActivity::class.java)
+            }
+            else -> {
+                // Login (first time on this device): skip onboarding, go to device connection
+                AppPreferences.setOnboardingComplete(this, true)
+                AppPreferences.setInitialSetupDone(this, true)
+                Intent(this, MainActivity::class.java).apply {
+                    putExtra(MainActivity.EXTRA_NAVIGATE_TO_SCANNER, true)
+                }
+            }
+        }
+        startActivity(destination)
+        finish()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (auth.currentUser != null) {
+            navigateAfterAuth(isNewUser = false)
+        }
+    }
+
+    // ── UI helpers ───────────────────────────────────────────────────────
+
+    private fun updateUi(
+        actionButton: Button, toggleText: TextView,
+        usernameInput: EditText, confirmPasswordInput: EditText
+    ) {
+        if (isLoginMode) {
+            actionButton.text = getString(R.string.login)
+            toggleText.text = getString(R.string.no_account_sign_up)
+            usernameInput.visibility = View.GONE
+            confirmPasswordInput.visibility = View.GONE
+        } else {
+            actionButton.text = getString(R.string.sign_up)
+            toggleText.text = getString(R.string.have_account_log_in)
+            usernameInput.visibility = View.VISIBLE
+            confirmPasswordInput.visibility = View.VISIBLE
         }
     }
 
@@ -150,15 +244,15 @@ class LoginActivity : AppCompatActivity() {
         textView.visibility = View.VISIBLE
     }
 
-    private fun clearFieldErrors(emailErrorText: TextView, passwordErrorText: TextView) {
-        emailErrorText.text = ""
-        emailErrorText.visibility = View.GONE
-        passwordErrorText.text = ""
-        passwordErrorText.visibility = View.GONE
+    private fun clearAllErrors(vararg errorTexts: TextView) {
+        errorTexts.forEach {
+            it.text = ""
+            it.visibility = View.GONE
+        }
     }
 
     private fun showLoadingDialog(message: String) {
-        dismissLoadingDialog() // Ensure any previous dialog is dismissed
+        dismissLoadingDialog()
         loadingDialog = AlertDialog.Builder(this)
             .setMessage(message)
             .setCancelable(false)
@@ -174,32 +268,5 @@ class LoginActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         dismissLoadingDialog()
-    }
-
-    // Update this helper function to remove statusText argument
-    private fun updateUi(actionButton: Button, toggleText: TextView) {
-        if (isLoginMode) {
-            actionButton.text = getString(R.string.login)
-            toggleText.text = getString(R.string.no_account_sign_up)
-        } else {
-            actionButton.text = getString(R.string.sign_up)
-            toggleText.text = getString(R.string.have_account_log_in)
-        }
-    }
-
-    // 5. Check if user is already logged in when app opens
-    override fun onStart() {
-        super.onStart()
-        val currentUser = auth.currentUser
-        if (currentUser != null) {
-            navigateToHome()
-        }
-    }
-
-
-    // Helper to go to Home Screen
-    private fun navigateToHome() {
-        startActivity(Intent(this, MainActivity::class.java))
-        finish() // Closes LoginActivity so back button doesn't return here
     }
 }

@@ -13,6 +13,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import com.sleepalfa.sleepalfa.extraction.models.HealthRecord
 import com.sleepalfa.sleepalfa.extraction.sleepring.RingBleDataExtractor
+import com.sleepalfa.sleepalfa.data.FirestoreHealthRepository
 import com.sleepalfa.sleepalfa.util.ConnectionPreflight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -131,6 +132,21 @@ class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
                 val file = File(exportDir, "ring_data_$timestamp.json")
                 withContext(Dispatchers.IO) { file.writeText(json) }
                 lastExportFile = file
+
+                // Upload to Firestore
+                if (records.isNotEmpty()) {
+                    try {
+                        appendLog("Uploading ${records.size} records to cloud…")
+                        FirestoreHealthRepository.uploadSyncSession(
+                            records = records,
+                            deviceMac = mac
+                        )
+                        appendLog("✔ Cloud upload complete.")
+                    } catch (e: Exception) {
+                        appendLog("⚠ Cloud upload failed: ${e.message}")
+                        // Data is saved locally — will be in Firestore cache for offline access
+                    }
+                }
 
                 // Reconnect BleGattManager so the rest of the app stays functional
                 if (deviceInfo != null && gattMgr != null) {

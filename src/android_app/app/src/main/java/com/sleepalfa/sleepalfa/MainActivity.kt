@@ -2,6 +2,7 @@ package com.sleepalfa.sleepalfa
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.lifecycle.ViewModelProvider
@@ -17,6 +18,10 @@ import com.google.firebase.ktx.Firebase
 import com.sleepalfa.sleepalfa.permissions.PermissionManager
 
 class MainActivity : AppCompatActivity() {
+
+    companion object {
+        const val EXTRA_NAVIGATE_TO_SCANNER = "navigate_to_scanner"
+    }
 
     private lateinit var appBarConfiguration: AppBarConfiguration
     private lateinit var navController: NavController
@@ -90,6 +95,18 @@ class MainActivity : AppCompatActivity() {
         // ── PermissionManager (shared with fragments) ───────────────────
         permissionManager = PermissionManager(this)
         permissionManager.initialize()
+
+        // ── First-run: auto-navigate to device connection if requested ──
+        if (intent.getBooleanExtra(EXTRA_NAVIGATE_TO_SCANNER, false)) {
+            // Navigate to Devices → Scanner so user can connect their ring
+            navController.navigate(R.id.nav_devices)
+            // Small delay to let the fragment inflate, then push to scanner
+            findViewById<View>(R.id.nav_host_fragment).post {
+                try {
+                    navController.navigate(R.id.action_devices_to_scanner)
+                } catch (_: Exception) { /* already there or nav not ready */ }
+            }
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {
