@@ -138,6 +138,29 @@ object FirestoreHealthRepository {
             .filter { (it["collectionTime"] as? String)?.startsWith(datePrefix) == true }
     }
 
+    /**
+     * Get all sport records from the most recent day that has data.
+     * Falls back to empty list if no sport records exist.
+     */
+    suspend fun getLatestDaySportRecords(): List<Map<String, Any?>> {
+        val id = uid ?: return emptyList()
+        val snaps = db.collection("users").document(id)
+            .collection("healthRecords")
+            .whereEqualTo("metricType", "SPORT")
+            .orderBy("collectionTime", Query.Direction.DESCENDING)
+            .get()
+            .await()
+
+        val all = snaps.documents.mapNotNull { it.data }
+        if (all.isEmpty()) return emptyList()
+
+        // Extract date prefix (yyyy-MM-dd) from the latest record
+        val latestTime = all.first()["collectionTime"] as? String ?: return emptyList()
+        val latestDate = latestTime.substringBefore("T")
+
+        return all.filter { (it["collectionTime"] as? String)?.startsWith(latestDate) == true }
+    }
+
     // ── Mapping helpers ─────────────────────────────────────────
 
     private fun recordToMap(record: HealthRecord, sessionId: String): Map<String, Any?> {

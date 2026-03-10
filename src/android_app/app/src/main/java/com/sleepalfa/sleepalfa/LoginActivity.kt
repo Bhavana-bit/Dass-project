@@ -191,9 +191,10 @@ class LoginActivity : AppCompatActivity() {
      *  - Login, first time → connect device (skip onboarding)
      */
     private fun navigateAfterAuth(isNewUser: Boolean) {
+        val uid = auth.currentUser?.uid ?: ""
         val destination = when {
             // Already completed initial setup before → straight to dashboard
-            AppPreferences.isInitialSetupDone(this) -> {
+            AppPreferences.isInitialSetupDone(this, uid) -> {
                 Intent(this, MainActivity::class.java)
             }
             isNewUser -> {
@@ -203,7 +204,7 @@ class LoginActivity : AppCompatActivity() {
             else -> {
                 // Login (first time on this device): skip onboarding, go to device connection
                 AppPreferences.setOnboardingComplete(this, true)
-                AppPreferences.setInitialSetupDone(this, true)
+                AppPreferences.setInitialSetupDone(this, uid, true)
                 Intent(this, MainActivity::class.java).apply {
                     putExtra(MainActivity.EXTRA_NAVIGATE_TO_SCANNER, true)
                 }

@@ -64,6 +64,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 val hr = (hrData?.get("heartRate") as? Number)?.toInt()
                 view.findViewById<TextView>(R.id.txt_heart_rate).text =
                     hr?.toString() ?: dash
+
+                // Use HR record's collectionTime as the health metrics sync date
+                val metricsTime = hrData?.get("collectionTime") as? String
+                view.findViewById<TextView>(R.id.txt_metrics_sync_date).text =
+                    formatSyncDate(metricsTime) ?: dash
             } catch (_: Exception) { /* leave default */ }
 
             // ── Blood Pressure ──
@@ -96,11 +101,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 }
             } catch (_: Exception) { /* leave default */ }
 
-            // ── Steps (sum of today's sport records) ──
+            // ── Steps (sum of latest day's sport records) ──
             try {
-                val todayPrefix = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-                    .format(Calendar.getInstance().time)
-                val sportRecords = FirestoreHealthRepository.getSportRecordsForDate(todayPrefix)
+                val sportRecords = FirestoreHealthRepository.getLatestDaySportRecords()
                 val totalSteps = sportRecords.sumOf {
                     (it["steps"] as? Number)?.toInt() ?: 0
                 }
@@ -115,6 +118,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             try {
                 val sleepData = FirestoreHealthRepository.getLatestRecord("SLEEP")
                 populateSleepAnalytics(view, sleepData)
+
+                // Show sleep record date
+                val sleepTime = sleepData?.get("collectionTime") as? String
+                view.findViewById<TextView>(R.id.txt_sleep_sync_date).text =
+                    formatSyncDate(sleepTime) ?: dash
             } catch (_: Exception) { /* leave default */ }
         }
     }
@@ -185,6 +193,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val h = min / 60
         val m = min % 60
         return if (h > 0) "${h}h ${m}m" else "${m} min"
+    }
+
+    private fun formatSyncDate(isoTimestamp: String?): String? {
+        if (isoTimestamp == null) return null
+        return try {
+            val isoFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
+            val displayFmt = SimpleDateFormat("dd MMM yyyy", Locale.US)
+            val date = isoFmt.parse(isoTimestamp)
+            if (date != null) displayFmt.format(date) else null
+        } catch (_: Exception) { null }
     }
 
     // ── Pull-to-refresh: manual BLE sync ───────────────────

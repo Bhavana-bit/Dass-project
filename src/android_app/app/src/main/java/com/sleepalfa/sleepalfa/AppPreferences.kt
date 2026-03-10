@@ -30,11 +30,11 @@ object AppPreferences {
         prefs(context).edit().putBoolean(KEY_DEVICE_SETUP_COMPLETE, complete).apply()
     }
 
-    /** True after the user has completed login/signup + initial setup flow at least once. */
-    fun isInitialSetupDone(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_INITIAL_SETUP_DONE, false)
+    /** True after the given user has completed login/signup + initial setup flow at least once. */
+    fun isInitialSetupDone(context: Context, uid: String): Boolean =
+        prefs(context).getBoolean("${KEY_INITIAL_SETUP_DONE}_$uid", false)
 
-    fun setInitialSetupDone(context: Context, done: Boolean) {
-        prefs(context).edit().putBoolean(KEY_INITIAL_SETUP_DONE, done).apply()
+    fun setInitialSetupDone(context: Context, uid: String, done: Boolean) {
+        prefs(context).edit().putBoolean("${KEY_INITIAL_SETUP_DONE}_$uid", done).apply()
     }
 }

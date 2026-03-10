@@ -88,7 +88,8 @@ class OnboardingActivity : AppCompatActivity() {
 
     private fun finishOnboarding() {
         AppPreferences.setOnboardingComplete(this, true)
-        AppPreferences.setInitialSetupDone(this, true)
+        val uid = Firebase.auth.currentUser?.uid ?: ""
+        AppPreferences.setInitialSetupDone(this, uid, true)
         // After onboarding, go to MainActivity with auto-navigate to scanner
         val intent = Intent(this, MainActivity::class.java).apply {
             putExtra(MainActivity.EXTRA_NAVIGATE_TO_SCANNER, true)

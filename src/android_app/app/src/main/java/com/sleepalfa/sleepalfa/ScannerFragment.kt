@@ -21,6 +21,8 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.Chip
+import com.google.firebase.auth.ktx.auth
+import com.google.firebase.ktx.Firebase
 import com.sleepalfa.sleepalfa.AppPreferences
 import com.sleepalfa.sleepalfa.bluetooth.BleDeviceInfo
 import com.sleepalfa.sleepalfa.bluetooth.BleGattManager
@@ -111,7 +113,8 @@ class ScannerFragment : Fragment() {
                     Toast.makeText(requireContext(), getString(R.string.connected_excl), Toast.LENGTH_SHORT).show()
                     // Mark device setup as complete (first-run flow)
                     AppPreferences.setDeviceSetupComplete(requireContext(), true)
-                    AppPreferences.setInitialSetupDone(requireContext(), true)
+                    val uid = Firebase.auth.currentUser?.uid ?: ""
+                    AppPreferences.setInitialSetupDone(requireContext(), uid, true)
                     // Navigate back to the devices screen
                     findNavController().popBackStack()
                 }
