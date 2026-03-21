@@ -78,35 +78,36 @@ def compute_quality_score(
     if T <= 0:                          # if no sleep
         return 0.0
 
-    if TB > 0 and T > TB:              # if total sleep time exceeds time in bed 
-        T = TB                         
+    total_sleep = TB if (TB > 0 and T > TB) else T  # if total sleep time exceeds time in bed
 
     if D + R + L == 0:                 # if no stage data at all but there is sleep time(maybe due to PPG sensor failure)
-        return 15.0                    
+        return 15.0
 
-    # stage totals don't match T 
+    # stage totals don't match T
     stage_total = D + R + L + W
     # if the diff between stage total and T is <10mins it is negligible, otherwise it should be scaled
-    if stage_total > 0 and abs(stage_total - T) > 10: 
-        scale = T / stage_total
+    if stage_total > 0 and abs(stage_total - total_sleep) > 10:
+        scale = total_sleep / stage_total
         D *= scale; R *= scale; L *= scale; W *= scale
 
     # Deep Sleep Score (0–10) — ideal 15–20% (if it's value is beyond the region it should be scaled with the avg of ideal range which is 18%)
-    Deep_pct  = D / T
-    DeepScore = 10.0 if 0.15 <= Deep_pct <= 0.20 else max(0.0, 10.0 * (1.0 - abs(Deep_pct - 0.18)))
+    Deep_pct  = D / total_sleep
+    max_deep_deviation = 0.18 if Deep_pct < 0.18 else 0.82
+    DeepScore = 10.0 if 0.15 <= Deep_pct <= 0.20 else max(0.0, 10.0 * (1.0 - abs(Deep_pct - 0.18) / max_deep_deviation))
 
     # REM Score (0–10) — ideal 20–25% if it's value is beyond the region it should be scaled with the avg of ideal range which is 22%)
-    REM_pct  = R / T
-    RemScore = 10.0 if 0.20 <= REM_pct <= 0.25 else max(0.0, 10.0 * (1.0 - abs(REM_pct - 0.22)))
+    REM_pct  = R / total_sleep
+    max_rem_deviation = 0.22 if REM_pct < 0.22 else 0.78
+    RemScore = 10.0 if 0.20 <= REM_pct <= 0.25 else max(0.0, 10.0 * (1.0 - abs(REM_pct - 0.22) / max_rem_deviation))
 
     # Wake Score (0–5) — exponential decay, gentler for small wake ratios but if wake time increases gives harsh penalty
-    WakeScore = max(0.0, 5.0 * math.exp(-(W / T) * 4.0))
+    WakeScore = max(0.0, 5.0 * math.exp(-(W / total_sleep) * 4.0))
 
-    # Efficiency Score (0–5)  — linear up to 85% efficiency, capped at 5.0 
+    # Efficiency Score (0–5)  — linear up to 85% efficiency, capped at 5.0
     if TB <= 0:                        # if TB <=0
         EfficiencyScore = 0.0
     else:
-        EfficiencyScore = min(5.0, 5.0 * (T / TB))
+        EfficiencyScore = min(5.0, 5.0 * (total_sleep / TB))
 
     return round(min(30.0, DeepScore + RemScore + WakeScore + EfficiencyScore), 2)
 
@@ -137,14 +138,14 @@ def compute_recovery_score(
     elif HRavg < 40:
         HRScore = 10.0 * _exp_decay(HRavg, center=40, spread=10)  #using helper for normalising (as HRavg <40 it is very dangerous so harsh penalty)
     else:
-        HRScore = 10.0 * _exp_decay(HRavg, center=65, spread=20)  #using helper for normalising (as HRavg >65 it is not good so we give just moderate penalty) 
+        HRScore = 10.0 * _exp_decay(HRavg, center=65, spread=20)  #using helper for normalising (as HRavg >65 it is not good so we give just moderate penalty)
     HRScore = max(0.0, HRScore)
 
     # HRV Score (0–10) — ideal 40–80 ms
     if HRV < HRV_LOWER_BOUND or HRV > HRV_UPPER_BOUND:
         HRVScore = 0.0                             # sensor error
-    elif 40 <= HRV <= 80:                           
-        HRVScore = 10.0                        # ideal range = full score            
+    elif 40 <= HRV <= 80:
+        HRVScore = 10.0                        # ideal range = full score
     else:
         HRVScore = max(0.0, 10.0 * _exp_decay(HRV, center=55.0, spread=25.0))   #using helper for normalising (we don't give harsh penalty as it is based on individual variability)
 
@@ -196,7 +197,7 @@ def preprocess_sessions(sessions: list, physio_records: list) -> dict:
     """
     if not sessions:
         return dict(T=0, D=0, R=0, L=0, W=0, TB=0,
-                    HRavg=52.0, HRV=55.0, SpO2=97.0, BR=15.0)  
+                    HRavg=0.0, HRV=0.0, SpO2=0.0, BR=0.0)
 
     sessions = sorted(sessions, key=lambda s: s["startTimeMs"])
 
@@ -218,17 +219,17 @@ def preprocess_sessions(sessions: list, physio_records: list) -> dict:
     def in_session(ts_ms):
         return any(s["startTimeMs"] <= ts_ms <= s["endTimeMs"] for s in sessions)
 
-    def avg(metric, default):                      
+    def avg(metric):
         vals = [r["value"] for r in physio_records
                 if r["metric"] == metric and in_session(r["timestampMs"])]
-        return round(sum(vals) / len(vals), 1) if vals else default  
+        return round(sum(vals) / len(vals), 1) if vals else 0.0
 
     return dict(
         T=T, D=D, R=R, L=L, W=round(W, 1), TB=round(TB, 1),
-        HRavg=avg("heart_rate",     52.0),         
-        HRV  =avg("hrv",            55.0),
-        SpO2 =avg("blood_oxygen",   97.0),
-        BR   =avg("breathing_rate", 15.0),
+        HRavg=avg("heart_rate"),
+        HRV  =avg("hrv"),
+        SpO2 =avg("blood_oxygen"),
+        BR   =avg("breathing_rate"),
     )
 
 
@@ -240,10 +241,10 @@ def compute_sleep_score(
     T: float,
     D: float, R: float, L: float, W: float,
     TB: float,
-    HRavg: float = 52.0,
-    HRV:   float = 55.0,
-    SpO2:  float = 97.0,
-    BR:    float = 15.0,
+    HRavg: float,
+    HRV:   float,
+    SpO2:  float,
+    BR:    float,
     Topt:  float = TOPT_DEFAULT,
 ) -> dict:
     """
@@ -288,20 +289,16 @@ if __name__ == "__main__":
         W  = float(input("Wake time in minutes (include gaps between sessions): "))
         TB = float(input("Time in bed (minutes): "))
 
-        print("\nPhysiological metrics — press Enter to use default:")  
-        hr_in   = input("Avg heart rate during sleep (bpm) [default 52]: ").strip()
-        hrv_in  = input("Avg HRV during sleep (ms) [default 55]: ").strip()
-        spo2_in = input("Avg SpO2 (%) [default 97]: ").strip()
-        br_in   = input("Avg breathing rate (br/min) [default 15]: ").strip()
-        topt_in = input("\nOptimal sleep duration in minutes [default 480]: ").strip()
+        print("\nPhysiological metrics (from ring):")
+        HRavg = float(input("Avg heart rate during sleep (bpm): "))
+        HRV   = float(input("Avg HRV during sleep (ms): "))
+        SpO2  = float(input("Avg SpO2 (%): "))
+        BR    = float(input("Avg breathing rate (br/min): "))
+        Topt  = float(input("\nOptimal sleep duration in minutes [default 480]: ") or 480)
 
         result = compute_sleep_score(
             T=T, D=D, R=R, L=L, W=W, TB=TB,
-            HRavg=float(hr_in)   if hr_in   else 52.0,   
-            HRV  =float(hrv_in)  if hrv_in  else 55.0,
-            SpO2 =float(spo2_in) if spo2_in else 97.0,
-            BR   =float(br_in)   if br_in   else 15.0,
-            Topt =float(topt_in) if topt_in else TOPT_DEFAULT,
+            HRavg=HRavg, HRV=HRV, SpO2=SpO2, BR=BR, Topt=Topt,
         )
 
         print("\n" + "=" * 64)
