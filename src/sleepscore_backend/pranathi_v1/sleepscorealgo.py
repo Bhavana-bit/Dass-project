@@ -161,14 +161,20 @@ def compute_recovery_score(
     else:
         SpO2Score = 1.0                            # 70–91%: clinically concerning
 
-    # Breathing Rate Score (0–5) — ideal 12–18 br/min (midpoint 15)
+    # Breathing Rate Score (0–5) — ideal 12–18 br/min
     if BR < BR_LOWER_BOUND or BR > BR_UPPER_BOUND:
         BRScore = 0.0                              # sensor error
     elif 12 <= BR <= 18:
         BRScore = 5.0                              # ideal range = full score
     else:
-        max_br_deviation = 15.0 - BR_LOWER_BOUND if BR < 15 else BR_UPPER_BOUND - 15.0  # 11 below, 15 above
-        BRScore = max(0.0, 5.0 * (1.0 - abs(BR - 15.0) / max_br_deviation))
+        if BR < 12:
+            deviation     = 12.0 - BR             # distance from lower edge of ideal band
+            max_deviation = 12.0 - BR_LOWER_BOUND # max possible = 12 - 4 = 8
+        else:
+            deviation     = BR - 18.0             # distance from upper edge of ideal band
+            max_deviation = BR_UPPER_BOUND - 18.0 # max possible = 30 - 18 = 12
+        BRScore = max(0.0, 5.0 * (1.0 - deviation / max_deviation))
+
     return round(min(30.0, HRScore + HRVScore + SpO2Score + BRScore), 2)
 
 
