@@ -19,8 +19,8 @@ TOPT_DEFAULT     = 480   # minutes (8 hours) — Sleep Foundation adult recommen
 HR_LOWER_BOUND   = 30    # bpm — below = cardiac emergency / sensor noise
 HR_UPPER_BOUND   = 150   # bpm — above = tachyarrhythmia / sensor noise during sleep
 
-HRV_LOWER_BOUND  = 10    # ms  — below = severe autonomic dysfunction / sensor noise
-HRV_UPPER_BOUND  = 160   # ms  — above = likely atrial fibrillation artefact on PPG
+HRV_LOWER_BOUND  = 20    # ms  — below = severe autonomic dysfunction / sensor noise
+HRV_UPPER_BOUND  = 200   # ms  — above = likely atrial fibrillation artefact on PPG
 
 SPO2_LOWER_BOUND = 70    # %   — below = near cyanosis, almost certainly sensor error
 SPO2_UPPER_BOUND = 100   # %   — above = physically impossible
@@ -147,7 +147,7 @@ def compute_recovery_score(
     elif 40 <= HRV <= 80:
         HRVScore = 10.0                        # ideal range = full score
     else:
-        HRVScore = max(0.0, 10.0 * _exp_decay(HRV, center=55.0, spread=25.0))   #using helper for normalising (we don't give harsh penalty as it is based on individual variability)
+        HRVScore = max(0.0, 10.0 * _exp_decay(HRV, center=60.0, spread=30.0))   #using helper for normalising (we don't give harsh penalty as it is based on individual variability)
 
     # SpO2 Score (0–5)
     if SpO2 > SPO2_UPPER_BOUND or SpO2 < SPO2_LOWER_BOUND:
