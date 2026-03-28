@@ -78,7 +78,7 @@ def compute_quality_score(
     if T <= 0:                          # if no sleep
         return 0.0
 
-    total_sleep = TB if (TB > 0 and T > TB) else T  # if total sleep time exceeds time in bed
+    total_sleep = T if (TB > 0 and T > TB) else T  # if total sleep time exceeds time in bed
 
     if D + R + L == 0:                 # if no stage data at all but there is sleep time(maybe due to PPG sensor failure)
         return 15.0
@@ -107,7 +107,8 @@ def compute_quality_score(
     if TB <= 0:                        # if TB <=0
         EfficiencyScore = 0.0
     else:
-        EfficiencyScore = min(5.0, 5.0 * (total_sleep / TB))
+        efficiency=(total_sleep / TB)
+        EfficiencyScore = min(5.0, 5.0 * efficiency / 0.85)
 
     return round(min(30.0, DeepScore + RemScore + WakeScore + EfficiencyScore), 2)
 
@@ -133,7 +134,7 @@ def compute_recovery_score(
     # Heart Rate Score (0–10)
     if HRavg < HR_LOWER_BOUND or HRavg > HR_UPPER_BOUND:
         HRScore = 0.0                              # sensor error
-    elif 40 <= HRavg <= 65:
+    elif 40 <= HRavg <= 70:
         HRScore = 10.0                             # ideal range = full score
     elif HRavg < 40:
         HRScore = 10.0 * _exp_decay(HRavg, center=40, spread=10)  #using helper for normalising (as HRavg <40 it is very dangerous so harsh penalty)
