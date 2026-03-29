@@ -1,4 +1,4 @@
-zpackage com.sleepalfa.sleepalfa.sleepscore
+package com.sleepalfa.sleepalfa.sleepscore
 
 import com.sleepalfa.sleepalfa.extraction.models.SleepRecord
 fun SleepRecord.calculateSleepScore(
