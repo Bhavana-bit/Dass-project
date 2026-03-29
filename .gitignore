@@ -1,25 +1,34 @@
-# --- General ---
+# OS
+.DS_Store
+Thumbs.db
 *.tmp
 
-# --- Python ---
+# VSCode
+.vscode/
+
+# Android Studio / IntelliJ IDEA
+*.iml
+.idea/
+.gradle/
+src/android_app/local.properties
+
+# Android Build Outputs
+src/android_app/build/
+src/android_app/app/build/
+src/android_app/captures/
+src/android_app/.externalNativeBuild/
+src/android_app/.cxx/
+src/android_app/**/debug/
+src/android_app/**/release/
+*.apk
+*.aab
+output-metadata.json
+
+# Python
 __pycache__/
 *.py[cod]
 venv/
 
-# --- OS Specific ---
-.DS_Store
-Thumbs.db
-
-#  --- Android Studio ---
-/src/.idea/
-/src/.gradle/
-/src/local.properties
-/src/.DS_Store
-/src/build/
-/src/captures/
-/src/.externalNativeBuild/
-/src/.cxx/
-
-# --- Temp Files ---
-/sdk-documentation
-/code-inspect
+# Local-only / Temp Directories
+/sdk-documentation/
+/code-inspect/
