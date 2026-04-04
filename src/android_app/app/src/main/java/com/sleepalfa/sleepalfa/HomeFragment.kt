@@ -35,6 +35,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         super.onViewCreated(view, savedInstanceState)
 
         val swipeRefresh = view.findViewById<SwipeRefreshLayout>(R.id.swipe_refresh)
+        val sleepChart = view.findViewById<SleepPhaseChartView>(R.id.sleep_phase_chart)
+
+        // Disable pull-to-refresh while the user is interacting with the sleep chart
+        sleepChart.onTouchActiveChanged = { active ->
+            swipeRefresh.isEnabled = !active
+        }
 
         // Load dashboard data from Firestore
         loadDashboardData(view)
@@ -134,9 +140,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val txtDeep = view.findViewById<TextView>(R.id.txt_deep_duration)
         val txtLight = view.findViewById<TextView>(R.id.txt_light_duration)
         val txtRem = view.findViewById<TextView>(R.id.txt_rem_duration)
-        val txtAwake = view.findViewById<TextView>(R.id.txt_awake_duration)
-        val txtStart = view.findViewById<TextView>(R.id.txt_sleep_start)
-        val txtEnd = view.findViewById<TextView>(R.id.txt_sleep_end)
         val sleepChart = view.findViewById<SleepPhaseChartView>(R.id.sleep_phase_chart)
 
         if (sleepRecords.isEmpty()) {
@@ -145,12 +148,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             txtDeep.text = dash
             txtLight.text = dash
             txtRem.text = dash
-            txtAwake.text = dash
-            txtStart.text = dash
-            txtEnd.text = dash
             sleepChart.setAggregateData(0, 0, 0, 0)
             return
         }
+
+        val isoFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
 
         // Merge all sleep records from the window
         var totalMin = 0; var deepMin = 0; var lightMin = 0; var remMin = 0; var wakeMin = 0
@@ -170,7 +172,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     val m = item as? Map<*, *> ?: return@mapNotNull null
                     val type = m["type"] as? String ?: return@mapNotNull null
                     val dur = (m["durationMinutes"] as? Number)?.toInt() ?: 0
-                    if (dur > 0) SleepPhaseChartView.Phase(type, dur) else null
+                    val tsStr = m["startTimestamp"] as? String
+                    val tsMs = if (tsStr != null) {
+                        try { isoFmt.parse(tsStr)?.time ?: 0L } catch (_: Exception) { 0L }
+                    } else 0L
+                    if (dur > 0) SleepPhaseChartView.Phase(type, dur, tsMs) else null
                 }.let { allPhases.addAll(it) }
             }
         }
@@ -179,37 +185,55 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         txtDeep.text = formatMinutes(deepMin)
         txtLight.text = formatMinutes(lightMin)
         txtRem.text = if (remMin > 0) formatMinutes(remMin) else "0 min"
-        txtAwake.text = if (wakeMin > 0) formatMinutes(wakeMin) else "0 min"
 
-        // Update the sleep phase chart — prefer detailed phases for chronological view
-        if (allPhases.isNotEmpty()) {
-            sleepChart.setPhaseData(allPhases)
-        } else {
-            sleepChart.setAggregateData(deepMin, lightMin, remMin, wakeMin)
-        }
+        // Build phase list for the chart, filling gaps with explicit awake phases
+        // so the hypnogram line connects through them.
+        val nowMs = System.currentTimeMillis()
+        val windowStartMs = nowMs - 24 * 3600_000L
+        var timestampedSleep = allPhases.filter { it.startTimeMs > 0 && it.type != "awake" }
+            .sortedBy { it.startTimeMs }
 
-        // Start / end time: earliest start, latest end across all records
-        val isoFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
-        val timeFmt = SimpleDateFormat("HH:mm", Locale.US)
-
-        val startTimeStr = sleepRecords.mapNotNull { it["startTime"] as? String }.minOrNull()
-        val endTimeStr = sleepRecords.mapNotNull { it["endTime"] as? String }.maxOrNull()
-
-        if (startTimeStr != null) {
-            try {
-                val startDate = isoFmt.parse(startTimeStr)
-                if (startDate != null) txtStart.text = timeFmt.format(startDate)
-            } catch (_: Exception) {
-                txtStart.text = getString(R.string.dash_value)
+        if (timestampedSleep.isEmpty() && allPhases.isNotEmpty()) {
+            // Phases without timestamps — build synthetic times from record start
+            val startStr = sleepRecords.mapNotNull { it["startTime"] as? String }.minOrNull()
+            val baseMs = if (startStr != null) {
+                try { isoFmt.parse(startStr)?.time ?: nowMs } catch (_: Exception) { nowMs }
+            } else nowMs
+            var cursor = baseMs
+            timestampedSleep = allPhases.filter { it.type != "awake" }.map { p ->
+                val ph = SleepPhaseChartView.Phase(p.type, p.durationMinutes, cursor)
+                cursor += p.durationMinutes * 60_000L
+                ph
             }
         }
-        if (endTimeStr != null) {
-            try {
-                val endDate = isoFmt.parse(endTimeStr)
-                if (endDate != null) txtEnd.text = timeFmt.format(endDate)
-            } catch (_: Exception) {
-                txtEnd.text = getString(R.string.dash_value)
+
+        // Fill gaps between sleep phases with awake phases
+        val filledPhases = mutableListOf<SleepPhaseChartView.Phase>()
+        if (timestampedSleep.isNotEmpty()) {
+            // Awake from window start to first sleep phase
+            val firstStart = timestampedSleep.first().startTimeMs
+            val gapBefore = ((firstStart - windowStartMs) / 60_000L).toInt()
+            if (gapBefore > 0) {
+                filledPhases.add(SleepPhaseChartView.Phase("awake", gapBefore, windowStartMs))
             }
+            for (i in timestampedSleep.indices) {
+                filledPhases.add(timestampedSleep[i])
+                val curEnd = timestampedSleep[i].startTimeMs +
+                    timestampedSleep[i].durationMinutes * 60_000L
+                val nextStart = if (i + 1 < timestampedSleep.size)
+                    timestampedSleep[i + 1].startTimeMs else nowMs
+                val gapMin = ((nextStart - curEnd) / 60_000L).toInt()
+                if (gapMin > 0) {
+                    filledPhases.add(SleepPhaseChartView.Phase("awake", gapMin, curEnd))
+                }
+            }
+        }
+
+        sleepChart.setData(filledPhases, nowMs)
+
+        // Center on the last sleep block after layout
+        sleepChart.post {
+            sleepChart.scrollToFraction(sleepChart.lastSleepBlockCenterFraction)
         }
     }
 

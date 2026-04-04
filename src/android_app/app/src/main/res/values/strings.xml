@@ -122,7 +122,7 @@
     <string name="sleep_analytics">Sleep Analytics</string>
     <string name="deep_sleep">Deep Sleep</string>
     <string name="light_sleep">Light Sleep</string>
-    <string name="rem_sleep">REM</string>
+    <string name="rem_sleep">REM Sleep</string>
     <string name="awake">Awake</string>
     <string name="total_sleep_time_value">7h 11m</string>
     <string name="sleep_time_start">00:39</string>
