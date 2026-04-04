@@ -7,6 +7,7 @@ import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import com.sleepalfa.sleepalfa.extraction.models.*
 import kotlinx.coroutines.tasks.await
+import java.security.MessageDigest
 
 /**
  * Uploads ring health data to Firestore and queries past sync sessions.
@@ -54,7 +55,8 @@ object FirestoreHealthRepository {
         records.chunked(400).forEach { chunk ->
             val batch = db.batch()
             for (record in chunk) {
-                val docRef = userDoc.collection("healthRecords").document(record.recordId)
+                val docId = deterministicDocId(record)
+                val docRef = userDoc.collection("healthRecords").document(docId)
                 batch.set(docRef, recordToMap(record, sessionRef.id))
             }
             batch.commit().await()
@@ -121,6 +123,46 @@ object FirestoreHealthRepository {
     }
 
     /**
+     * Get sleep records from the last 24 hours (based on the latest sleep record's startTime).
+     * Deduplicates by startTime to avoid counting the same session multiple times.
+     */
+    suspend fun getRecentSleepRecords(windowHours: Int = 24): List<Map<String, Any?>> {
+        val id = uid ?: return emptyList()
+        val snaps = db.collection("users").document(id)
+            .collection("healthRecords")
+            .whereEqualTo("metricType", "SLEEP")
+            .orderBy("collectionTime", Query.Direction.DESCENDING)
+            .get()
+            .await()
+
+        val all = snaps.documents.mapNotNull { it.data }
+        if (all.isEmpty()) return emptyList()
+
+        // Deduplicate by startTime — keeps the latest version of each sleep session
+        val deduplicated = all
+            .groupBy { it["startTime"] as? String ?: "" }
+            .filter { it.key.isNotEmpty() }
+            .map { (_, records) -> records.first() } // first = most recent upload
+            .sortedByDescending { it["startTime"] as? String ?: "" }
+
+        if (deduplicated.isEmpty()) return emptyList()
+
+        // Use startTime (actual sleep time) for the window, not collectionTime
+        val isoFmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", java.util.Locale.US)
+        val latestStart = deduplicated.first()["startTime"] as? String
+            ?: return listOf(deduplicated.first())
+        val latestDate = try { isoFmt.parse(latestStart) } catch (_: Exception) { null }
+            ?: return listOf(deduplicated.first())
+
+        val cutoff = latestDate.time - windowHours * 3600_000L
+        return deduplicated.filter { rec ->
+            val t = rec["startTime"] as? String ?: return@filter false
+            val d = try { isoFmt.parse(t) } catch (_: Exception) { null } ?: return@filter false
+            d.time >= cutoff
+        }
+    }
+
+    /**
      * Get all sport records whose collectionTime falls on the given date string prefix
      * (e.g. "2026-03-08") to compute daily step totals.
      */
@@ -163,6 +205,17 @@ object FirestoreHealthRepository {
 
     // ── Mapping helpers ─────────────────────────────────────────
 
+    /**
+     * Produce a deterministic Firestore document ID from a record's key fields.
+     * Same data from the ring always maps to the same doc ID, so re-syncing
+     * overwrites the existing document instead of creating duplicates.
+     */
+    private fun deterministicDocId(record: HealthRecord): String {
+        val raw = "${record.metricType.name}|${record.collectionTime}|${record.deviceMac}"
+        val digest = MessageDigest.getInstance("SHA-256")
+        return digest.digest(raw.toByteArray()).joinToString("") { "%02x".format(it) }.take(20)
+    }
+
     private fun recordToMap(record: HealthRecord, sessionId: String): Map<String, Any?> {
         val base = mutableMapOf<String, Any?>(
             "syncSessionId" to sessionId,
@@ -194,6 +247,13 @@ object FirestoreHealthRepository {
                 base["lightSleepMinutes"] = record.lightSleepMinutes
                 base["remMinutes"] = record.remMinutes
                 base["wakeMinutes"] = record.wakeMinutes
+                base["sleepPhases"] = record.phases.map { phase ->
+                    mapOf(
+                        "type" to phase.sleepTypeLabel.lowercase(),
+                        "durationMinutes" to (phase.durationSeconds / 60),
+                        "startTimestamp" to phase.startTimestamp
+                    )
+                }
             }
             is SportRecord -> {
                 base["steps"] = record.steps

@@ -112,6 +112,7 @@ class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
         val deviceInfo = bluetoothViewModel.connectedDevice.value
         if (gattMgr?.isConnected() == true) {
             appendLog("Disconnecting BleGattManager (exclusive access for SDK)…")
+            bluetoothViewModel.isSyncDisconnect = true
             gattMgr.disconnect()
         }
 
@@ -153,6 +154,7 @@ class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
                     appendLog("Re-connecting BleGattManager …")
                     gattMgr.connectDevice(deviceInfo)
                 }
+                bluetoothViewModel.isSyncDisconnect = false
 
                 if (isAdded) {
                     requireActivity().runOnUiThread {
@@ -165,6 +167,7 @@ class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
                     }
                 }
             } catch (e: Exception) {
+                bluetoothViewModel.isSyncDisconnect = false
                 if (isAdded) {
                     requireActivity().runOnUiThread {
                         appendLog("\n✖ FATAL: ${e.javaClass.simpleName}: ${e.message}")

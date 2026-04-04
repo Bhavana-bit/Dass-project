@@ -73,11 +73,12 @@ class SleepPhaseChartView @JvmOverloads constructor(
         val w = width.toFloat()
         val h = height.toFloat()
         val gap = 1f // 1px gap between bars
+        val totalGap = gap * (phases.size - 1).coerceAtLeast(0)
+        val drawableWidth = w - totalGap
 
         var x = 0f
         for ((i, phase) in phases.withIndex()) {
-            val barWidth = (phase.durationMinutes.toFloat() / totalMinutes) * w -
-                    (if (i < phases.size - 1) gap else 0f)
+            val barWidth = (phase.durationMinutes.toFloat() / totalMinutes) * drawableWidth
             if (barWidth <= 0) continue
 
             val heightFraction = when (phase.type) {
@@ -99,7 +100,7 @@ class SleepPhaseChartView @JvmOverloads constructor(
             val barHeight = h * heightFraction
             val top = h - barHeight
             canvas.drawRect(x, top, x + barWidth, h, paint)
-            x += barWidth + gap
+            x += barWidth + (if (i < phases.size - 1) gap else 0f)
         }
     }
 }

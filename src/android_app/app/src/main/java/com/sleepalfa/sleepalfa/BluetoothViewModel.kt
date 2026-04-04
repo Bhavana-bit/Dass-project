@@ -62,6 +62,10 @@ class BluetoothViewModel(application: Application) : AndroidViewModel(applicatio
     // Raw device list for the adapter
     private val rawDevices = mutableListOf<BleDeviceInfo>()
 
+    /** When true, a BLE disconnect is intentional for data sync; device info is preserved. */
+    @Volatile
+    var isSyncDisconnect = false
+
     private var isInitialized = false
 
     // ── Initialization ──────────────────────────────────────────────────────
@@ -150,7 +154,9 @@ class BluetoothViewModel(application: Application) : AndroidViewModel(applicatio
                     )
                 }
                 BleGattManager.ConnectionState.DISCONNECTED -> {
-                    _connectedDevice.postValue(null)
+                    if (!isSyncDisconnect) {
+                        _connectedDevice.postValue(null)
+                    }
                     dataLogger?.endSession()
                     _statusMessage.postValue(reason ?: "Disconnected")
                 }

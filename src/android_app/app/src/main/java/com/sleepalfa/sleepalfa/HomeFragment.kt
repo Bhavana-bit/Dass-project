@@ -65,7 +65,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 view.findViewById<TextView>(R.id.txt_heart_rate).text =
                     hr?.toString() ?: dash
 
-                // Use HR record's collectionTime as the health metrics sync date
+                // Show the date when the health data was collected
                 val metricsTime = hrData?.get("collectionTime") as? String
                 view.findViewById<TextView>(R.id.txt_metrics_sync_date).text =
                     formatSyncDate(metricsTime) ?: dash
@@ -116,18 +116,20 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
             // ── Sleep Analytics ──
             try {
-                val sleepData = FirestoreHealthRepository.getLatestRecord("SLEEP")
-                populateSleepAnalytics(view, sleepData)
+                val sleepRecords = FirestoreHealthRepository.getRecentSleepRecords(24)
+                populateSleepAnalytics(view, sleepRecords)
 
-                // Show sleep record date
-                val sleepTime = sleepData?.get("collectionTime") as? String
+                // Show the date of the sleep data (startTime of earliest record)
+                val earliestStart = sleepRecords
+                    .mapNotNull { it["startTime"] as? String }
+                    .minOrNull()
                 view.findViewById<TextView>(R.id.txt_sleep_sync_date).text =
-                    formatSyncDate(sleepTime) ?: dash
+                    formatSyncDate(earliestStart) ?: dash
             } catch (_: Exception) { /* leave default */ }
         }
     }
 
-    private fun populateSleepAnalytics(view: View, sleepData: Map<String, Any?>?) {
+    private fun populateSleepAnalytics(view: View, sleepRecords: List<Map<String, Any?>>) {
         val txtTotal = view.findViewById<TextView>(R.id.txt_total_sleep_time)
         val txtDeep = view.findViewById<TextView>(R.id.txt_deep_duration)
         val txtLight = view.findViewById<TextView>(R.id.txt_light_duration)
@@ -137,7 +139,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val txtEnd = view.findViewById<TextView>(R.id.txt_sleep_end)
         val sleepChart = view.findViewById<SleepPhaseChartView>(R.id.sleep_phase_chart)
 
-        if (sleepData == null) {
+        if (sleepRecords.isEmpty()) {
             val dash = getString(R.string.dash_value)
             txtTotal.text = dash
             txtDeep.text = dash
@@ -150,11 +152,28 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             return
         }
 
-        val totalMin = (sleepData["sleepDurationMinutes"] as? Number)?.toInt() ?: 0
-        val deepMin = (sleepData["deepSleepMinutes"] as? Number)?.toInt() ?: 0
-        val lightMin = (sleepData["lightSleepMinutes"] as? Number)?.toInt() ?: 0
-        val remMin = (sleepData["remMinutes"] as? Number)?.toInt() ?: 0
-        val wakeMin = (sleepData["wakeMinutes"] as? Number)?.toInt() ?: 0
+        // Merge all sleep records from the window
+        var totalMin = 0; var deepMin = 0; var lightMin = 0; var remMin = 0; var wakeMin = 0
+        val allPhases = mutableListOf<SleepPhaseChartView.Phase>()
+
+        // Process records oldest-first so phases appear chronologically
+        for (rec in sleepRecords.reversed()) {
+            totalMin += (rec["sleepDurationMinutes"] as? Number)?.toInt() ?: 0
+            deepMin += (rec["deepSleepMinutes"] as? Number)?.toInt() ?: 0
+            lightMin += (rec["lightSleepMinutes"] as? Number)?.toInt() ?: 0
+            remMin += (rec["remMinutes"] as? Number)?.toInt() ?: 0
+            wakeMin += (rec["wakeMinutes"] as? Number)?.toInt() ?: 0
+
+            val rawPhases = rec["sleepPhases"] as? List<*>
+            if (rawPhases != null) {
+                rawPhases.mapNotNull { item ->
+                    val m = item as? Map<*, *> ?: return@mapNotNull null
+                    val type = m["type"] as? String ?: return@mapNotNull null
+                    val dur = (m["durationMinutes"] as? Number)?.toInt() ?: 0
+                    if (dur > 0) SleepPhaseChartView.Phase(type, dur) else null
+                }.let { allPhases.addAll(it) }
+            }
+        }
 
         txtTotal.text = formatMinutes(totalMin)
         txtDeep.text = formatMinutes(deepMin)
@@ -162,14 +181,19 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         txtRem.text = if (remMin > 0) formatMinutes(remMin) else "0 min"
         txtAwake.text = if (wakeMin > 0) formatMinutes(wakeMin) else "0 min"
 
-        // Update the sleep phase chart with actual data
-        sleepChart.setAggregateData(deepMin, lightMin, remMin, wakeMin)
+        // Update the sleep phase chart — prefer detailed phases for chronological view
+        if (allPhases.isNotEmpty()) {
+            sleepChart.setPhaseData(allPhases)
+        } else {
+            sleepChart.setAggregateData(deepMin, lightMin, remMin, wakeMin)
+        }
 
-        // Start / end time from the collectionTime (ISO timestamp) and sleepDuration
-        val startTimeStr = sleepData["startTime"] as? String
-        val endTimeStr = sleepData["endTime"] as? String
-        val timeFmt = SimpleDateFormat("HH:mm", Locale.US)
+        // Start / end time: earliest start, latest end across all records
         val isoFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
+        val timeFmt = SimpleDateFormat("HH:mm", Locale.US)
+
+        val startTimeStr = sleepRecords.mapNotNull { it["startTime"] as? String }.minOrNull()
+        val endTimeStr = sleepRecords.mapNotNull { it["endTime"] as? String }.maxOrNull()
 
         if (startTimeStr != null) {
             try {
@@ -238,6 +262,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val gattMgr = bluetoothViewModel.gattManager
         val deviceInfo = bluetoothViewModel.connectedDevice.value
         if (gattMgr?.isConnected() == true) {
+            bluetoothViewModel.isSyncDisconnect = true
             gattMgr.disconnect()
         }
 
@@ -267,6 +292,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 if (deviceInfo != null && gattMgr != null) {
                     gattMgr.connectDevice(deviceInfo)
                 }
+                bluetoothViewModel.isSyncDisconnect = false
 
                 if (isAdded) {
                     Toast.makeText(requireContext(), R.string.sync_complete, Toast.LENGTH_SHORT).show()
@@ -280,6 +306,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 if (deviceInfo != null && gattMgr != null) {
                     try { gattMgr.connectDevice(deviceInfo) } catch (_: Exception) {}
                 }
+                bluetoothViewModel.isSyncDisconnect = false
             } finally {
                 isSyncing = false
                 if (isAdded) swipeRefresh.isRefreshing = false
