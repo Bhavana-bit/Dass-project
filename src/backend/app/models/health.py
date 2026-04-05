@@ -4,29 +4,30 @@ Field names match the Android app's ``HealthRecords.kt`` data classes and the
 Firestore document layout produced by ``FirestoreHealthRepository.recordToMap``.
 """
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class SleepPhase(BaseModel):
     type: str  # "deep", "light", "rem", "awake"
-    duration_minutes: int
-    start_timestamp: str | None = None
+    duration_minutes: int = Field(alias="durationMinutes")
+    start_timestamp: str | None = Field(None, alias="startTimestamp")
 
-    class Config:
-        populate_by_name = True
+    model_config = {"populate_by_name": True}
 
 
 class SleepRecord(BaseModel):
-    start_time: str
-    end_time: str
-    sleep_duration_minutes: int
-    deep_sleep_minutes: int = 0
-    light_sleep_minutes: int = 0
-    rem_minutes: int = 0
-    wake_minutes: int = 0
-    sleep_phases: list[SleepPhase] = []
-    sync_session_id: str | None = None
-    collection_time: str | None = None
+    start_time: str = Field(alias="startTime")
+    end_time: str = Field(alias="endTime")
+    sleep_duration_minutes: int = Field(alias="sleepDurationMinutes")
+    deep_sleep_minutes: int = Field(0, alias="deepSleepMinutes")
+    light_sleep_minutes: int = Field(0, alias="lightSleepMinutes")
+    rem_minutes: int = Field(0, alias="remMinutes")
+    wake_minutes: int = Field(0, alias="wakeMinutes")
+    sleep_phases: list[SleepPhase] = Field([], alias="sleepPhases")
+    sync_session_id: str | None = Field(None, alias="syncSessionId")
+    collection_time: str | None = Field(None, alias="collectionTime")
+
+    model_config = {"populate_by_name": True}
 
 
 class BiometricReading(BaseModel):

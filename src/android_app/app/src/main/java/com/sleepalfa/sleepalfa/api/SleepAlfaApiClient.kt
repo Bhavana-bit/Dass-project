@@ -5,6 +5,7 @@ import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -60,8 +61,15 @@ class SleepAlfaApiClient(private val baseUrl: String) {
 
     /**
      * List the user's existing reports.
+     * Returns a JSONArray since the backend responds with a list.
      */
-    suspend fun listReports(): JSONObject? = get("/api/v1/reports")
+    suspend fun listReports(): JSONArray? = getArray("/api/v1/reports")
+
+    /**
+     * Fetch a single report by ID.
+     */
+    suspend fun getReport(reportId: String): JSONObject? =
+        get("/api/v1/reports/$reportId")
 
     // ── Internals ───────────────────────────────────────────────
 
@@ -84,6 +92,9 @@ class SleepAlfaApiClient(private val baseUrl: String) {
 
     private suspend fun get(path: String): JSONObject? =
         request("GET", path, null)
+
+    private suspend fun getArray(path: String): JSONArray? =
+        requestArray("GET", path, null)
 
     private suspend fun request(
         method: String,
@@ -109,6 +120,37 @@ class SleepAlfaApiClient(private val baseUrl: String) {
             if (code !in 200..299) return@withContext null
             val text = conn.inputStream.bufferedReader().use { it.readText() }
             JSONObject(text)
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private suspend fun requestArray(
+        method: String,
+        path: String,
+        body: String?
+    ): JSONArray? = withContext(Dispatchers.IO) {
+        val tokens = getTokens() ?: return@withContext null
+        val url = URL("$baseUrl$path")
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            setRequestProperty("Authorization", "Bearer ${tokens.first}")
+            tokens.second?.let { setRequestProperty("X-Firebase-AppCheck", it) }
+            setRequestProperty("Content-Type", "application/json")
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            if (body != null) {
+                doOutput = true
+                outputStream.bufferedWriter().use { it.write(body) }
+            }
+        }
+        try {
+            val code = conn.responseCode
+            if (code !in 200..299) return@withContext null
+            val text = conn.inputStream.bufferedReader().use { it.readText() }
+            JSONArray(text)
         } catch (_: Exception) {
             null
         } finally {

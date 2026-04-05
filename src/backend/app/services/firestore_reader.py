@@ -4,6 +4,7 @@ All collection paths and field names mirror the Android app's
 ``FirestoreHealthRepository``; see that class for the canonical schema.
 """
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 
 from google.cloud.firestore_v1 import FieldFilter
@@ -22,6 +23,16 @@ def _user_ref(uid: str):
 # ── Sleep records ────────────────────────────────────────────────
 
 
+def _fetch_sleep_records_sync(uid: str) -> list[dict]:
+    ref = (
+        _user_ref(uid)
+        .collection(_HEALTH_RECORDS)
+        .where(filter=FieldFilter("metricType", "==", "SLEEP"))
+        .order_by("collectionTime", direction="DESCENDING")
+    )
+    return [d.to_dict() for d in ref.stream()]
+
+
 async def get_sleep_records(uid: str, date: str | None = None) -> list[dict]:
     """Fetch SLEEP health records for *uid*.
 
@@ -30,14 +41,7 @@ async def get_sleep_records(uid: str, date: str | None = None) -> list[dict]:
     When ``None``, records from the most recent 24-hour window are returned
     (matching the Android app's ``getRecentSleepRecords``).
     """
-    ref = (
-        _user_ref(uid)
-        .collection(_HEALTH_RECORDS)
-        .where(filter=FieldFilter("metricType", "==", "SLEEP"))
-        .order_by("collectionTime", direction="DESCENDING")
-    )
-    docs = ref.stream()
-    records = [d.to_dict() for d in docs]
+    records = await asyncio.to_thread(_fetch_sleep_records_sync, uid)
     if not records:
         return []
 
@@ -63,10 +67,7 @@ async def get_sleep_records(uid: str, date: str | None = None) -> list[dict]:
         return deduped[:1]
 
     cutoff = latest_dt - timedelta(hours=24)
-    return [
-        r for r in deduped
-        if _parse_iso(r.get("startTime", ""), cutoff) >= cutoff
-    ]
+    return [r for r in deduped if _parse_iso(r.get("startTime", ""), cutoff) >= cutoff]
 
 
 # ── Biometric records ───────────────────────────────────────────
@@ -75,20 +76,21 @@ async def get_sleep_records(uid: str, date: str | None = None) -> list[dict]:
 _BIOMETRIC_TYPES = {"HEART_RATE", "BLOOD_OXYGEN", "HRV", "BREATHING_RATE"}
 
 
-async def get_biometric_records(
-    uid: str, start: datetime, end: datetime
-) -> list[dict]:
-    """Fetch biometric (HR, SpO2, HRV, BR) records within a time range."""
+def _fetch_biometric_records_sync(uid: str) -> list[dict]:
     ref = (
         _user_ref(uid)
         .collection(_HEALTH_RECORDS)
         .where(filter=FieldFilter("metricType", "in", list(_BIOMETRIC_TYPES)))
         .order_by("collectionTime", direction="DESCENDING")
     )
-    docs = ref.stream()
+    return [d.to_dict() for d in ref.stream()]
+
+
+async def get_biometric_records(uid: str, start: datetime, end: datetime) -> list[dict]:
+    """Fetch biometric (HR, SpO2, HRV, BR) records within a time range."""
+    all_records = await asyncio.to_thread(_fetch_biometric_records_sync, uid)
     results: list[dict] = []
-    for d in docs:
-        r = d.to_dict()
+    for r in all_records:
         ct = _parse_iso(r.get("collectionTime", ""), start)
         if start <= ct <= end:
             results.append(r)
@@ -98,19 +100,22 @@ async def get_biometric_records(
 # ── Sleep history (for personalisation) ─────────────────────────
 
 
-async def get_sleep_history(uid: str, days: int = 30) -> list[dict]:
-    """Return up to *days* worth of SLEEP records for baseline calculation."""
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+def _fetch_sleep_history_sync(uid: str) -> list[dict]:
     ref = (
         _user_ref(uid)
         .collection(_HEALTH_RECORDS)
         .where(filter=FieldFilter("metricType", "==", "SLEEP"))
         .order_by("collectionTime", direction="DESCENDING")
     )
-    docs = ref.stream()
+    return [d.to_dict() for d in ref.stream()]
+
+
+async def get_sleep_history(uid: str, days: int = 30) -> list[dict]:
+    """Return up to *days* worth of SLEEP records for baseline calculation."""
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    all_records = await asyncio.to_thread(_fetch_sleep_history_sync, uid)
     results: list[dict] = []
-    for d in docs:
-        r = d.to_dict()
+    for r in all_records:
         ct = _parse_iso(r.get("collectionTime", ""), cutoff)
         if ct >= cutoff:
             results.append(r)
@@ -120,24 +125,31 @@ async def get_sleep_history(uid: str, days: int = 30) -> list[dict]:
 # ── User profile ────────────────────────────────────────────────
 
 
+def _get_user_profile_sync(uid: str) -> dict | None:
+    doc = _user_ref(uid).get()  # sync client; not awaitable
+    return doc.to_dict() if doc.exists else None  # type: ignore[union-attr]
+
+
 async def get_user_profile(uid: str) -> dict | None:
-    doc = _user_ref(uid).get()
-    return doc.to_dict() if doc.exists else None
+    return await asyncio.to_thread(_get_user_profile_sync, uid)
 
 
 # ── Sync sessions (for data-integrity validation) ───────────────
 
 
-async def get_sync_session(uid: str, session_id: str) -> dict | None:
+def _get_sync_session_sync(uid: str, session_id: str) -> dict | None:
     doc = _user_ref(uid).collection(_SYNC_SESSIONS).document(session_id).get()
     return doc.to_dict() if doc.exists else None
+
+
+async def get_sync_session(uid: str, session_id: str) -> dict | None:
+    return await asyncio.to_thread(_get_sync_session_sync, uid, session_id)
 
 
 # ── Reports ─────────────────────────────────────────────────────
 
 
-async def write_report(uid: str, report_data: dict) -> str:
-    """Write a report document and return its auto-generated ID."""
+def _write_report_sync(uid: str, report_data: dict) -> str:
     from google.cloud.firestore_v1 import SERVER_TIMESTAMP
 
     report_data["generatedAt"] = SERVER_TIMESTAMP
@@ -145,7 +157,12 @@ async def write_report(uid: str, report_data: dict) -> str:
     return doc_ref.id
 
 
-async def list_reports(uid: str, limit: int = 20) -> list[dict]:
+async def write_report(uid: str, report_data: dict) -> str:
+    """Write a report document and return its auto-generated ID."""
+    return await asyncio.to_thread(_write_report_sync, uid, report_data)
+
+
+def _list_reports_sync(uid: str, limit: int) -> list[dict]:
     ref = (
         _user_ref(uid)
         .collection(_REPORTS)
@@ -160,7 +177,11 @@ async def list_reports(uid: str, limit: int = 20) -> list[dict]:
     return results
 
 
-async def get_report(uid: str, report_id: str) -> dict | None:
+async def list_reports(uid: str, limit: int = 20) -> list[dict]:
+    return await asyncio.to_thread(_list_reports_sync, uid, limit)
+
+
+def _get_report_sync(uid: str, report_id: str) -> dict | None:
     doc = _user_ref(uid).collection(_REPORTS).document(report_id).get()
     if not doc.exists:
         return None
@@ -169,16 +190,21 @@ async def get_report(uid: str, report_id: str) -> dict | None:
     return data
 
 
+async def get_report(uid: str, report_id: str) -> dict | None:
+    return await asyncio.to_thread(_get_report_sync, uid, report_id)
+
+
 # ── All active users (for cron) ─────────────────────────────────
+
+
+def _list_all_user_uids_sync() -> list[str]:
+    db = get_firestore_client()
+    return [doc.id for doc in db.collection("users").stream()]
 
 
 async def list_all_user_uids() -> list[str]:
     """Return UIDs of all users who have at least one health record."""
-    db = get_firestore_client()
-    uids: list[str] = []
-    for doc in db.collection("users").stream():
-        uids.append(doc.id)
-    return uids
+    return await asyncio.to_thread(_list_all_user_uids_sync)
 
 
 # ── Helpers ──────────────────────────────────────────────────────
