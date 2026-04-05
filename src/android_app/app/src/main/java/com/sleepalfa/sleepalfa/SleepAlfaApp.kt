@@ -2,6 +2,8 @@ package com.sleepalfa.sleepalfa
 
 import android.app.Application
 import android.util.Log
+import com.google.firebase.appcheck.FirebaseAppCheck
+import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
@@ -24,6 +26,17 @@ class SleepAlfaApp : Application() {
             Log.d(TAG, "YCBT SDK initialised in Application.onCreate()")
         } catch (e: Exception) {
             Log.e(TAG, "YCBT SDK init failed: ${e.message}", e)
+        }
+
+        // Initialise Firebase App Check (Play Integrity attestation)
+        try {
+            val appCheck = FirebaseAppCheck.getInstance()
+            appCheck.installAppCheckProviderFactory(
+                PlayIntegrityAppCheckProviderFactory.getInstance()
+            )
+            Log.d(TAG, "Firebase App Check initialised (Play Integrity)")
+        } catch (e: Exception) {
+            Log.e(TAG, "App Check init failed: ${e.message}", e)
         }
 
         // Configure Firestore offline persistence (enabled by default, but set explicit cache size)

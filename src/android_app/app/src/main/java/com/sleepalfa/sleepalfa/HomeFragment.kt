@@ -8,6 +8,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.sleepalfa.sleepalfa.api.SleepAlfaApiClient
 import com.sleepalfa.sleepalfa.data.FirestoreHealthRepository
 import com.sleepalfa.sleepalfa.extraction.models.HealthRecord
 import com.sleepalfa.sleepalfa.extraction.sleepring.RingBleDataExtractor
@@ -27,6 +28,11 @@ import java.util.Locale
  * Supports pull-to-refresh which triggers a manual BLE data extraction.
  */
 class HomeFragment : Fragment(R.layout.fragment_home) {
+
+    companion object {
+        // TODO: move to BuildConfig / remote config once deployed
+        private const val BACKEND_URL = "http://10.0.2.2:8000"
+    }
 
     private val bluetoothViewModel: BluetoothViewModel by activityViewModels()
     private var isSyncing = false
@@ -117,8 +123,14 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     if (totalSteps > 0) totalSteps.toString() else dash
             } catch (_: Exception) { /* leave default */ }
 
-            // ── Sleep Score — not implemented, show "--" ──
-            view.findViewById<TextView>(R.id.txt_sleep_score).text = dash
+            // ── Sleep Score (from backend) ──
+            try {
+                val result = SleepAlfaApiClient(BACKEND_URL).getSleepScore()
+                view.findViewById<TextView>(R.id.txt_sleep_score).text =
+                    if (result != null) "${result.first}" else dash
+            } catch (_: Exception) {
+                view.findViewById<TextView>(R.id.txt_sleep_score).text = dash
+            }
 
             // ── Sleep Analytics ──
             try {
