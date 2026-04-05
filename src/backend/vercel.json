@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "app/main.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "app/main.py"
+    },
+    {
+      "src": "/healthz",
+      "dest": "app/main.py"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/v1/internal/cron/generate-reports",
+      "schedule": "0 0 1,15 * *"
+    }
+  ]
+}
