@@ -73,6 +73,7 @@ from __future__ import annotations
 
 import math
 import statistics
+from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -140,6 +141,7 @@ class SleepScoreResult:
 
     stage_multiplier: float          # 0.8-1.0
     spo2_multiplier:  float          # 0.5-1.0
+    vitals_confidence_multiplier: float  # 0.6-1.0
     debt_penalty:     int            # 0 to -42
 
     topt_minutes:     float          # personalised target used this night
@@ -242,8 +244,17 @@ def _preprocess_sessions(sessions: list[dict], biometrics: list[dict]) -> dict:
         { startTimeMs, endTimeMs, totalMin, deepMin, remMin, lightMin, wakeMin }
 
     biometrics : list of dicts
-        { timestampMs, metric, value }
-        metric: "heart_rate" | "hrv" | "blood_oxygen" | "breathing_rate"
+        Preferred (backend model, from health.py):
+            { metricType, collectionTime, value }
+            metricType: "HEART_RATE" | "HRV" | "BLOOD_OXYGEN" | "BREATHING_RATE"
+
+        Also accepted (already-normalized shape):
+            { timestampMs, metric, value }
+            metric: "heart_rate" | "hrv" | "blood_oxygen" | "breathing_rate"
+
+        Raw ring payload compatibility (best-effort):
+            value may be nested under data.bpm / data.ms /
+            data.spo2Percent / data.breathsPerMin.
 
     Returns
     -------
@@ -272,12 +283,65 @@ def _preprocess_sessions(sessions: list[dict], biometrics: list[dict]) -> dict:
     def in_session(ts_ms: int) -> bool:
         return any(s["startTimeMs"] <= ts_ms <= s["endTimeMs"] for s in sessions)
 
+    def parse_timestamp_ms(reading: dict) -> int | None:
+        ts = reading.get("timestampMs")
+        if isinstance(ts, (int, float)):
+            return int(ts)
+
+        ct = reading.get("collectionTime")
+        if isinstance(ct, str) and ct.strip():
+            try:
+                dt = datetime.fromisoformat(ct.strip().replace("Z", "+00:00"))
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                return int(dt.timestamp() * 1000)
+            except ValueError:
+                return None
+        return None
+
+    def normalize_metric(reading: dict) -> str | None:
+        metric = reading.get("metric")
+        if isinstance(metric, str):
+            m = metric.strip().lower()
+            if m in {"heart_rate", "hrv", "blood_oxygen", "breathing_rate"}:
+                return m
+
+        metric_type = reading.get("metricType")
+        if isinstance(metric_type, str):
+            mt = metric_type.strip().upper()
+            mapping = {
+                "HEART_RATE": "heart_rate",
+                "HRV": "hrv",
+                "BLOOD_OXYGEN": "blood_oxygen",
+                "BREATHING_RATE": "breathing_rate",
+            }
+            return mapping.get(mt)
+        return None
+
+    def extract_value(reading: dict) -> float | None:
+        value = reading.get("value")
+        if isinstance(value, (int, float)):
+            return float(value)
+
+        data = reading.get("data")
+        if isinstance(data, dict):
+            for key in ("bpm", "ms", "spo2Percent", "breathsPerMin"):
+                nested = data.get(key)
+                if isinstance(nested, (int, float)):
+                    return float(nested)
+        return None
+
     def sensor_avg(metric: str) -> float | None:
-        vals = [
-            r["value"] for r in biometrics
-            if r.get("metric") == metric and in_session(r.get("timestampMs", -1))
-            and isinstance(r.get("value"), (int, float))
-        ]
+        vals: list[float] = []
+        for r in biometrics:
+            if normalize_metric(r) != metric:
+                continue
+            ts_ms = parse_timestamp_ms(r)
+            if ts_ms is None or not in_session(ts_ms):
+                continue
+            val = extract_value(r)
+            if val is not None:
+                vals.append(val)
         return round(sum(vals) / len(vals), 1) if vals else None
 
     return dict(
@@ -612,6 +676,33 @@ def _spo2_collapse_mult(spo2: float | None) -> float:
     return 0.50
 
 
+def _vitals_confidence_mult(
+    hr:   float | None,
+    hrv:  float | None,
+    spo2: float | None,
+    br:   float | None,
+) -> float:
+    """
+    Confidence multiplier based on biometric coverage (0.60-1.00).
+
+    This prevents incomplete biometric nights from scoring unrealistically high.
+    Coverage is weighted by metric clinical value:
+      HR 0.25, HRV 0.25, SpO2 0.30, BR 0.20.
+    """
+    coverage = 0.0
+    if hr is not None:
+        coverage += 0.25
+    if hrv is not None:
+        coverage += 0.25
+    if spo2 is not None:
+        coverage += 0.30
+    if br is not None:
+        coverage += 0.20
+
+    floor = 0.60
+    return round(floor + (1.0 - floor) * coverage, 3)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # SLEEP DEBT PENALTY  (0 to -42)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -769,6 +860,18 @@ def compute_sleep_score(
     if data["BR"] is None:
         warnings.append("Breathing rate unavailable — using partial fallback (2.5/5)")
 
+    vitals_conf_mult = _vitals_confidence_mult(
+        data["HRavg"], data["HRV"], data["SpO2"], data["BR"]
+    )
+    if vitals_conf_mult < 1.0:
+        present = sum(
+            x is not None for x in [data["HRavg"], data["HRV"], data["SpO2"], data["BR"]]
+        )
+        warnings.append(
+            f"Biometric coverage incomplete ({present}/4 present) — "
+            f"confidence multiplier {vitals_conf_mult:.2f} applied"
+        )
+
     # ── Sleep debt ───────────────────────────────────────────────────────────
     history_mins = [
         r["totalMin"] for r in (history or [])
@@ -781,7 +884,8 @@ def compute_sleep_score(
     # ── Final score ──────────────────────────────────────────────────────────
     # Recovery is added OUTSIDE the multipliers so that physiological data
     # is not collapsed by stage-sensor failure.
-    raw        = (dur_score + qual_score) * stage_mult * collapse_mult + rec_score + debt
+    pre_debt   = (dur_score + qual_score) * stage_mult * collapse_mult + rec_score
+    raw        = pre_debt * vitals_conf_mult + debt
     final      = max(0, min(100, round(raw)))
     grade      = _grade(final)
 
@@ -793,6 +897,7 @@ def compute_sleep_score(
         recovery_score   = rec_score,
         stage_multiplier = stage_mult,
         spo2_multiplier  = collapse_mult,
+        vitals_confidence_multiplier = vitals_conf_mult,
         debt_penalty     = debt,
         topt_minutes     = topt,
         algorithm_mode   = mode,
@@ -816,6 +921,7 @@ def _empty_result(mode: str) -> SleepScoreResult:
         total_score=0, grade="Poor",
         duration_score=0.0, quality_score=0.0, recovery_score=0.0,
         stage_multiplier=0.0, spo2_multiplier=1.0,
+        vitals_confidence_multiplier=0.0,
         debt_penalty=0, topt_minutes=480.0,
         algorithm_mode=mode,
         data_warnings=["No sleep data detected"],
@@ -882,6 +988,7 @@ if __name__ == "__main__":
         print(f"  Recovery:   {result.recovery_score}/30")
         print(f"  Stage mult: {result.stage_multiplier:.3f}")
         print(f"  SpO2 mult:  {result.spo2_multiplier:.3f}")
+        print(f"  Vitals conf:{result.vitals_confidence_multiplier:.3f}")
         print(f"  Debt:       {result.debt_penalty}")
         print(f"  Topt:       {result.topt_minutes:.0f} min ({result.algorithm_mode})")
         if result.data_warnings:
