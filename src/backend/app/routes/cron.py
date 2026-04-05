@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends
 
 from app.auth import require_cron_secret
-from app.services import firestore_reader
+from app.services import data_validator, firestore_reader
 from app.services.report_gen import generate_report
 
 router = APIRouter(prefix="/api/v1/internal", tags=["cron"])
@@ -28,6 +28,11 @@ async def cron_generate_reports():
     for uid in uids:
         try:
             sleep_records = await firestore_reader.get_sleep_history(uid, days=15)
+            if not sleep_records:
+                skipped += 1
+                continue
+
+            sleep_records = await data_validator.validate_records(uid, sleep_records)
             if not sleep_records:
                 skipped += 1
                 continue

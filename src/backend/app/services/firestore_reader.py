@@ -101,13 +101,7 @@ async def get_biometric_records(uid: str, start: datetime, end: datetime) -> lis
 
 
 def _fetch_sleep_history_sync(uid: str) -> list[dict]:
-    ref = (
-        _user_ref(uid)
-        .collection(_HEALTH_RECORDS)
-        .where(filter=FieldFilter("metricType", "==", "SLEEP"))
-        .order_by("collectionTime", direction="DESCENDING")
-    )
-    return [d.to_dict() for d in ref.stream()]
+    return _fetch_sleep_records_sync(uid)
 
 
 async def get_sleep_history(uid: str, days: int = 30) -> list[dict]:
@@ -152,8 +146,8 @@ async def get_sync_session(uid: str, session_id: str) -> dict | None:
 def _write_report_sync(uid: str, report_data: dict) -> str:
     from google.cloud.firestore_v1 import SERVER_TIMESTAMP
 
-    report_data["generatedAt"] = SERVER_TIMESTAMP
-    _, doc_ref = _user_ref(uid).collection(_REPORTS).add(report_data)
+    data = {**report_data, "generatedAt": SERVER_TIMESTAMP}
+    _, doc_ref = _user_ref(uid).collection(_REPORTS).add(data)
     return doc_ref.id
 
 
@@ -203,7 +197,7 @@ def _list_all_user_uids_sync() -> list[str]:
 
 
 async def list_all_user_uids() -> list[str]:
-    """Return UIDs of all users who have at least one health record."""
+    """Return UIDs of all registered users."""
     return await asyncio.to_thread(_list_all_user_uids_sync)
 
 
@@ -212,6 +206,10 @@ async def list_all_user_uids() -> list[str]:
 
 def _parse_iso(value: str, fallback: datetime) -> datetime:
     try:
-        return datetime.fromisoformat(value)
+        dt = datetime.fromisoformat(value)
+        # Ensure timezone-aware so comparisons with aware datetimes don't raise
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt
     except (ValueError, TypeError):
         return fallback

@@ -27,7 +27,9 @@ import java.util.Locale
 object HealthRecordTranslator {
 
     private val gson = GsonBuilder().setPrettyPrinting().create()
-    private val ISO_FMT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
+    private val ISO_FMT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US).apply {
+        timeZone = java.util.TimeZone.getTimeZone("UTC")
+    }
 
     // ── Public API ──────────────────────────────────────────────
 

@@ -39,7 +39,9 @@ class RingBleDataExtractor(private val context: Context) : DeviceDataExtractor {
         private const val HISTORY_TIMEOUT_MS = 30_000L
         private const val SDK_CONNECT_TIMEOUT_MS = 30_000L
         private val TS_FMT = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
-        private val ISO_FMT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
+        private val ISO_FMT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+        }
     }
 
     override val extractorId = "ycbt_ring_ble"

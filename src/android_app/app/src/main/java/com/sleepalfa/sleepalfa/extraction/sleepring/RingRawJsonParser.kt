@@ -25,7 +25,9 @@ import java.util.UUID
  */
 object RingRawJsonParser {
 
-    private val ISO_FMT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
+    private val ISO_FMT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US).apply {
+        timeZone = java.util.TimeZone.getTimeZone("UTC")
+    }
 
     /**
      * Parse a raw ring export JSON string into health records.

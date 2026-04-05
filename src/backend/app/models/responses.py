@@ -1,6 +1,11 @@
-"""Response body schemas for the API."""
+"""Response body schemas for the API.
 
-from pydantic import BaseModel
+Field aliases use camelCase to match the Android client's conventions and
+the Firestore document schema.  ``populate_by_name`` lets internal Python
+code use snake_case while FastAPI serialises with the camelCase alias.
+"""
+
+from pydantic import BaseModel, Field
 
 
 class SleepScoreResponse(BaseModel):
@@ -10,8 +15,10 @@ class SleepScoreResponse(BaseModel):
 
 class ScreeningResult(BaseModel):
     disorder: str
-    risk_level: str
+    risk_level: str = Field(alias="riskLevel")
     recommendation: str
+
+    model_config = {"populate_by_name": True}
 
 
 class ScreeningResponse(BaseModel):
@@ -19,9 +26,11 @@ class ScreeningResponse(BaseModel):
 
 
 class ReportSummary(BaseModel):
-    report_id: str
-    generated_at: str | None = None
-    report_type: str  # "scheduled" or "on_demand"
+    report_id: str = Field(alias="reportId")
+    generated_at: str | None = Field(None, alias="generatedAt")
+    report_type: str = Field(alias="reportType")  # "scheduled" or "on_demand"
+
+    model_config = {"populate_by_name": True}
 
 
 class ReportSection(BaseModel):
@@ -30,8 +39,10 @@ class ReportSection(BaseModel):
 
 
 class ReportDetail(BaseModel):
-    report_id: str
-    generated_at: str | None = None
-    report_type: str
+    report_id: str = Field(alias="reportId")
+    generated_at: str | None = Field(None, alias="generatedAt")
+    report_type: str = Field(alias="reportType")
     summary: str
     sections: list[ReportSection]
+
+    model_config = {"populate_by_name": True}

@@ -45,8 +45,8 @@ class SleepAlfaApiClient(private val baseUrl: String) {
         lookbackDays: Int = 14
     ): JSONObject? {
         val body = JSONObject().apply {
-            put("screening_type", type)
-            put("lookback_days", lookbackDays)
+            put("screeningType", type)
+            put("lookbackDays", lookbackDays)
         }
         return post("/api/v1/screening", body)
     }
@@ -55,7 +55,7 @@ class SleepAlfaApiClient(private val baseUrl: String) {
      * Generate an on-demand report.
      */
     suspend fun generateReport(lookbackDays: Int = 14): JSONObject? {
-        val body = JSONObject().put("lookback_days", lookbackDays)
+        val body = JSONObject().put("lookbackDays", lookbackDays)
         return post("/api/v1/reports/generate", body)
     }
 

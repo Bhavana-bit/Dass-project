@@ -20,9 +20,12 @@ class SleepRecord(BaseModel):
     end_time: str = Field(alias="endTime")
     sleep_duration_minutes: int = Field(alias="sleepDurationMinutes")
     deep_sleep_minutes: int = Field(0, alias="deepSleepMinutes")
+    deep_sleep_count: int = Field(0, alias="deepSleepCount")
     light_sleep_minutes: int = Field(0, alias="lightSleepMinutes")
+    light_sleep_count: int = Field(0, alias="lightSleepCount")
     rem_minutes: int = Field(0, alias="remMinutes")
     wake_minutes: int = Field(0, alias="wakeMinutes")
+    wake_count: int = Field(0, alias="wakeCount")
     sleep_phases: list[SleepPhase] = Field([], alias="sleepPhases")
     sync_session_id: str | None = Field(None, alias="syncSessionId")
     collection_time: str | None = Field(None, alias="collectionTime")
@@ -31,9 +34,13 @@ class SleepRecord(BaseModel):
 
 
 class BiometricReading(BaseModel):
-    metric_type: str  # HEART_RATE | BLOOD_OXYGEN | HRV | BREATHING_RATE
-    collection_time: str
+    metric_type: str = Field(
+        alias="metricType"
+    )  # HEART_RATE | BLOOD_OXYGEN | HRV | BREATHING_RATE
+    collection_time: str = Field(alias="collectionTime")
     value: float  # bpm, %, ms, or breaths/min depending on type
+
+    model_config = {"populate_by_name": True}
 
     @classmethod
     def from_firestore(cls, doc: dict) -> "BiometricReading":
@@ -48,8 +55,8 @@ class BiometricReading(BaseModel):
         elif mt == "BREATHING_RATE":
             val = float(doc.get("breathingRate", 0))
         return cls(
-            metric_type=mt,
-            collection_time=doc.get("collectionTime", ""),
+            metricType=mt,
+            collectionTime=doc.get("collectionTime", ""),
             value=val,
         )
 
@@ -58,6 +65,8 @@ class UserProfile(BaseModel):
     email: str | None = None
     username: str | None = None
     age: int | None = None
-    weight_kg: float | None = None
-    height_cm: int | None = None
+    weight_kg: float | None = Field(None, alias="weightKg")
+    height_cm: int | None = Field(None, alias="heightCm")
     gender: str | None = None
+
+    model_config = {"populate_by_name": True}

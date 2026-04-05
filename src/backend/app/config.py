@@ -16,6 +16,7 @@ class Settings(BaseSettings):
 
     # Rate limits
     rate_limit_score_per_hour: int = 10
+    rate_limit_screening_per_hour: int = 10
     rate_limit_report_per_day: int = 3
 
     # App Check enforcement — disabled during development

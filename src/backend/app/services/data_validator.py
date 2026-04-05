@@ -40,9 +40,12 @@ async def validate_records(
 
 
 def _is_legitimate(session: dict) -> bool:
-    """A session is legitimate if it has device provenance fields."""
+    """A session is legitimate if it has device provenance fields.
+
+    ``deviceModel`` may be empty for some devices, so only ``deviceMac``
+    and ``source`` are strictly required.
+    """
     return bool(
         session.get("deviceMac")
-        and session.get("deviceModel")
         and session.get("source")
     )

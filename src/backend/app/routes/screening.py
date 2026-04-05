@@ -14,7 +14,7 @@ from app.services.screening import screen_for_disorders
 
 router = APIRouter(prefix="/api/v1", tags=["screening"])
 _limiter = RateLimiter(
-    max_calls=settings.rate_limit_score_per_hour, window_seconds=3600
+    max_calls=settings.rate_limit_screening_per_hour, window_seconds=3600
 )
 
 

@@ -244,9 +244,12 @@ object FirestoreHealthRepository {
                 base["endTime"] = record.endTime
                 base["sleepDurationMinutes"] = record.sleepDurationMinutes
                 base["deepSleepMinutes"] = record.deepSleepMinutes
+                base["deepSleepCount"] = record.deepSleepCount
                 base["lightSleepMinutes"] = record.lightSleepMinutes
+                base["lightSleepCount"] = record.lightSleepCount
                 base["remMinutes"] = record.remMinutes
                 base["wakeMinutes"] = record.wakeMinutes
+                base["wakeCount"] = record.wakeCount
                 base["sleepPhases"] = record.phases.map { phase ->
                     mapOf(
                         "type" to phase.sleepTypeLabel.lowercase(),
