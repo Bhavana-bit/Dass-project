@@ -23,34 +23,34 @@ Architecture
     ├─ _compute_topt()          Personalised sleep target (4-priority chain)
     ├─ _preprocess_sessions()   Multi-session flattener (preserves gap wake time)
     │
-    ├─ _duration_score()        0–40   Smooth power curve vs personal baseline
-    ├─ _quality_score()         0–30   Stage balance + efficiency + wake fragmentation
-    │   ├─ DeepScore  0–10      Sigmoid ratio (symmetric, vs population baseline)
-    │   ├─ RemScore   0–10      Sigmoid ratio (symmetric, vs population baseline)
-    │   ├─ WakeScore  0–5       Exponential decay (tightened multiplier)
-    │   └─ EffScore   0–5       Smooth power curve (no hard steps)
-    ├─ _recovery_score()        0–30   HR + HRV + SpO2 + BR
-    │   ├─ HRScore    0–10      Exp-decay from band edges (center fixed to 70)
-    │   ├─ HRVScore   0–10      Sigmoid vs personal baseline OR absolute 40–100ms band
-    │   ├─ SpO2Score  0–5       Smooth piecewise (≥95% = full score per research)
-    │   └─ BRScore    0–5       Exp-decay, widened ideal band 12–20 bpm per research
+    ├─ _duration_score()        0-40   Smooth power curve vs personal baseline
+    ├─ _quality_score()         0-30   Stage balance + efficiency + wake fragmentation
+    │   ├─ DeepScore  0-10      Sigmoid ratio (symmetric, vs population baseline)
+    │   ├─ RemScore   0-10      Sigmoid ratio (symmetric, vs population baseline)
+    │   ├─ WakeScore  0-5       Exponential decay (tightened multiplier)
+    │   └─ EffScore   0-5       Smooth power curve (no hard steps)
+    ├─ _recovery_score()        0-30   HR + HRV + SpO2 + BR
+    │   ├─ HRScore    0-10      Exp-decay from band edges (center fixed to 70)
+    │   ├─ HRVScore   0-10      Sigmoid vs personal baseline OR absolute 40-100ms band
+    │   ├─ SpO2Score  0-5       Smooth piecewise (≥95% = full score per research)
+    │   └─ BRScore    0-5       Exp-decay, widened ideal band 12-20 bpm per research
     │
-    ├─ _stage_presence_mult()   0.8–1.0  Sigmoid collapse for absent stages;
+    ├─ _stage_presence_mult()   0.8-1.0  Sigmoid collapse for absent stages;
     │                                    0.80 fixed for PPG sensor failure
-    ├─ _spo2_collapse_mult()    0.5–1.0  Multiplies full score at dangerous SpO2
-    └─ _debt_penalty()          0 to –42 Continuous, 7-night rolling window
+    ├─ _spo2_collapse_mult()    0.5-1.0  Multiplies full score at dangerous SpO2
+    └─ _debt_penalty()          0 to -42 Continuous, 7-night rolling window
 
 Absent sensor handling
 ----------------------
 Pass None for any metric that is unavailable.
-  HR   absent → 5.0 / 10   (mild concern — we lost a signal)
-  HRV  absent → 5.0 / 10
-  SpO2 absent → 2.5 / 5    (steeper — SpO2 is safety-critical)
-  BR   absent → 2.5 / 5
+  HR   absent -> 5.0 / 10   (mild concern — we lost a signal)
+  HRV  absent -> 5.0 / 10
+  SpO2 absent -> 2.5 / 5    (steeper — SpO2 is safety-critical)
+  BR   absent -> 2.5 / 5
 
 Score order of operations
 --------------------------
-  raw = (duration + quality) × stage_mult × spo2_collapse + recovery + debt
+  raw = (duration + quality) * stage_mult * spo2_collapse + recovery + debt
   final = clamp(round(raw), 0, 100)
 
 Recovery is added AFTER the multipliers so that physiological data cannot
@@ -59,12 +59,12 @@ it still measured your heart rate and SpO2.
 
 References
 ----------
-  Sleeping HR:    Sleep Foundation — 40–70 bpm typical nocturnal range
-  HRV (RMSSD):    Oura avg 40–47ms; WHOOP avg 63ms; athletes can exceed 100ms;
-                  nighttime readings are 15–30% higher than morning (HRVZone 2026)
-  SpO2:           ≥95% normal; 90–94% mild hypoxemia; <90% medical attention
+  Sleeping HR:    Sleep Foundation — 40-70 bpm typical nocturnal range
+  HRV (RMSSD):    Oura avg 40-47ms; WHOOP avg 63ms; athletes can exceed 100ms;
+                  nighttime readings are 15-30% higher than morning (HRVZone 2026)
+  SpO2:           ≥95% normal; 90-94% mild hypoxemia; <90% medical attention
                   (Gwinnett Pulmonary / Sleep Foundation)
-  Breathing rate: 12–20 bpm normal for sleeping adults (Sleep Foundation)
+  Breathing rate: 12-20 bpm normal for sleeping adults (Sleep Foundation)
   NSF sleep targets: https://pubmed.ncbi.nlm.nih.gov/29073412/
   SpO2 clamp:     https://pmc.ncbi.nlm.nih.gov/articles/PMC2864873/
 """
@@ -96,13 +96,13 @@ _BASELINE_REM_PCT:  float = 0.22   # 22% of total sleep time
 
 # Sigmoid parameters — stage component scoring
 # ratio = actual_pct / baseline_pct fed through sigmoid(k=6, shift=0.65)
-#   ratio 0.0 → ≈0 pts  |  ratio 0.5 → ≈32% of max  |  ratio 1.0 → full pts
+#   ratio 0.0 -> ≈0 pts  |  ratio 0.5 -> ≈32% of max  |  ratio 1.0 -> full pts
 _STAGE_K:     float = 6.0
 _STAGE_SHIFT: float = 0.65
 
 # Sigmoid parameters — stage presence multiplier
-# Both stages at baseline → 1.0 (no effect)
-# Both stages at zero     → 0.08 (collapses score, but guarded for PPG failure)
+# Both stages at baseline -> 1.0 (no effect)
+# Both stages at zero     -> 0.08 (collapses score, but guarded for PPG failure)
 _PRES_K:     float = 8.0
 _PRES_SHIFT: float = 0.30
 _DEEP_WEIGHT: float = 0.6   # deep weighted higher (physical recovery)
@@ -126,21 +126,21 @@ class SleepScoreResult:
 
     Multipliers
     -----------
-    stage_multiplier  — how complete the sleep stage picture is (0.8–1.0).
+    stage_multiplier  — how complete the sleep stage picture is (0.8-1.0).
                         Reflects PPG coverage quality, not sleep pathology.
-    spo2_multiplier   — safety collapse when SpO2 is dangerously low (0.5–1.0).
+    spo2_multiplier   — safety collapse when SpO2 is dangerously low (0.5-1.0).
                         Applied multiplicatively across the full score.
     """
-    total_score:      int            # 0–100
+    total_score:      int            # 0-100
     grade:            str            # "Excellent" | "Good" | "Average" | "Poor"
 
-    duration_score:   float          # 0–40
-    quality_score:    float          # 0–30
-    recovery_score:   float          # 0–30
+    duration_score:   float          # 0-40
+    quality_score:    float          # 0-30
+    recovery_score:   float          # 0-30
 
-    stage_multiplier: float          # 0.8–1.0
-    spo2_multiplier:  float          # 0.5–1.0
-    debt_penalty:     int            # 0 to –42
+    stage_multiplier: float          # 0.8-1.0
+    spo2_multiplier:  float          # 0.5-1.0
+    debt_penalty:     int            # 0 to -42
 
     topt_minutes:     float          # personalised target used this night
     algorithm_mode:   str            # "Personalised" | "Age-adjusted" | "Standard"
@@ -171,9 +171,9 @@ def _age_based_topt(age: int | None) -> float:
     Reference: https://pubmed.ncbi.nlm.nih.gov/29073412/
 
     NSF ranges:
-        Teens    14–17 yrs: 8–10 h  → midpoint 9.0 h  → 540 min
-        Adults   18–64 yrs: 7–9  h  → midpoint 8.0 h  → 480 min
-        Elderly    65+ yrs: 7–8  h  → midpoint 7.5 h  → 450 min
+        Teens    14-17 yrs: 8-10 h  -> midpoint 9.0 h  -> 540 min
+        Adults   18-64 yrs: 7-9  h  -> midpoint 8.0 h  -> 480 min
+        Elderly    65+ yrs: 7-8  h  -> midpoint 7.5 h  -> 450 min
     """
     if age is None:
         return 480.0
@@ -290,7 +290,7 @@ def _preprocess_sessions(sessions: list[dict], biometrics: list[dict]) -> dict:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# COMPONENT 1 — DURATION SCORE  (0–40)
+# COMPONENT 1 — DURATION SCORE  (0-40)
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _duration_score(T: float, Topt: float) -> float:
@@ -301,15 +301,15 @@ def _duration_score(T: float, Topt: float) -> float:
     Why power curve (exponent 0.7) over linear?
       - More granular at low sleep amounts (2h ≠ 5h, unlike the KT step function)
       - Gentler near the target (the last 30 min matters less than the first 30 min)
-      - Still reaches 0 at 2× Topt (same as linear)
+      - Still reaches 0 at 2* Topt (same as linear)
 
     Score curve:
-      actual = 0.0×Topt →  0.0 pts
-      actual = 0.5×Topt → 24.5 pts
-      actual = 0.8×Topt → 35.2 pts
-      actual = 1.0×Topt → 40.0 pts  (peak)
-      actual = 1.5×Topt → 20.5 pts
-      actual = 2.0×Topt →  0.0 pts
+      actual = 0.0*Topt ->  0.0 pts
+      actual = 0.5*Topt -> 24.5 pts
+      actual = 0.8*Topt -> 35.2 pts
+      actual = 1.0*Topt -> 40.0 pts  (peak)
+      actual = 1.5*Topt -> 20.5 pts
+      actual = 2.0*Topt ->  0.0 pts
     """
     if Topt <= 0 or T < 0:
         return 0.0
@@ -325,7 +325,7 @@ def _duration_score(T: float, Topt: float) -> float:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# COMPONENT 2 — QUALITY SCORE  (0–30)
+# COMPONENT 2 — QUALITY SCORE  (0-30)
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _quality_score(
@@ -343,13 +343,13 @@ def _quality_score(
 
     Sub-components
     --------------
-    DeepScore  0–10  Sigmoid ratio vs 18% population baseline.
+    DeepScore  0-10  Sigmoid ratio vs 18% population baseline.
                      Symmetric penalty: 5% deep hurts more than 30% deep helps,
                      but the curve is continuous and smooth in both directions.
-    RemScore   0–10  Sigmoid ratio vs 22% population baseline.
-    WakeScore  0–5   Exponential decay (multiplier 5.5 — tighter than original 4.0).
-                     10% wake time → 2.9/5.  20% → 1.7/5.
-    EffScore   0–5   Smooth power curve. Full score at ≥90% efficiency.
+    RemScore   0-10  Sigmoid ratio vs 22% population baseline.
+    WakeScore  0-5   Exponential decay (multiplier 5.5 — tighter than original 4.0).
+                     10% wake time -> 2.9/5.  20% -> 1.7/5.
+    EffScore   0-5   Smooth power curve. Full score at ≥90% efficiency.
                      No hard step at 80% or 85% (unlike KT).
 
     Stage scaling
@@ -376,7 +376,7 @@ def _quality_score(
         scale = total_sleep / stage_total
         D *= scale; R *= scale; L *= scale; W *= scale
 
-    # ── Deep Sleep (0–10) — sigmoid ratio ──
+    # ── Deep Sleep (0-10) — sigmoid ratio ──
     def stage_sig(pct: float, baseline: float, max_pts: float) -> float:
         if pct <= 0.0:
             return 0.0
@@ -388,11 +388,11 @@ def _quality_score(
     DeepScore = round(stage_sig(D / total_sleep, _BASELINE_DEEP_PCT, 10.0), 2)
     RemScore  = round(stage_sig(R / total_sleep, _BASELINE_REM_PCT,  10.0), 2)
 
-    # ── Wake fragmentation (0–5) ──
+    # ── Wake fragmentation (0-5) ──
     wake_ratio = W / total_sleep if total_sleep > 0 else 0.0
     WakeScore  = round(max(0.0, 5.0 * math.exp(-wake_ratio * 5.5)), 2)
 
-    # ── Efficiency (0–5) — smooth power curve ──
+    # ── Efficiency (0-5) — smooth power curve ──
     if TB <= 0 or total_sleep > TB:
         EffScore = 0.0
     else:
@@ -402,21 +402,21 @@ def _quality_score(
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# COMPONENT 3 — RECOVERY SCORE  (0–30)
+# COMPONENT 3 — RECOVERY SCORE  (0-30)
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _hr_score(hr: float | None) -> float:
     """
-    Heart rate score (0–10).
+    Heart rate score (0-10).
 
-    Ideal nocturnal band: 40–70 bpm.
-    Reference: Sleep Foundation — typical sleeping HR 40–70 bpm for adults;
+    Ideal nocturnal band: 40-70 bpm.
+    Reference: Sleep Foundation — typical sleeping HR 40-70 bpm for adults;
                athletes can dip into the 30s without concern.
 
     Below 40: exp-decay from center=40 (athletes normal, decay is gentle)
     Above 70: exp-decay from center=70 (FIXED from original center=65,
               which caused a 2.6-point discontinuity at HR=71)
-    Outside validity bounds (30/150): sensor error → 0.0
+    Outside validity bounds (30/150): sensor error -> 0.0
     Absent: 5.0 (mild concern — we lost a signal)
     """
     if hr is None:
@@ -432,23 +432,23 @@ def _hr_score(hr: float | None) -> float:
 
 def _hrv_score(hrv: float | None, hrv_baseline: float | None = None) -> float:
     """
-    HRV score (0–10).
+    HRV score (0-10).
 
     Two modes:
 
     Personalised (hrv_baseline provided):
       Scores tonight's HRV against the user's own baseline via a sigmoid ratio.
-      HRV=120 with baseline=100 → full score (athlete-correct).
-      HRV=120 with baseline=55  → full score (still above pop. median, fine).
+      HRV=120 with baseline=100 -> full score (athlete-correct).
+      HRV=120 with baseline=55  -> full score (still above pop. median, fine).
       This is the preferred mode — pass hrv_baseline whenever history exists.
 
     Absolute (no baseline):
-      Ideal band: 40–100 ms — covers general population AND athletes during sleep.
-      Overnight HRV is 15–30% higher than morning readings (HRVZone 2026),
+      Ideal band: 40-100 ms — covers general population AND athletes during sleep.
+      Overnight HRV is 15-30% higher than morning readings (HRVZone 2026),
       so the upper bound is widened to 100ms vs the original 80ms.
-      Reference: Oura avg 40–47ms; WHOOP avg 63ms; athletes >100ms normal.
+      Reference: Oura avg 40-47ms; WHOOP avg 63ms; athletes >100ms normal.
 
-    Outside validity bounds (20/200): sensor error → 0.0
+    Outside validity bounds (20/200): sensor error -> 0.0
     Absent: 5.0 (mild concern — we lost a signal)
     """
     if hrv is None:
@@ -470,20 +470,20 @@ def _hrv_score(hrv: float | None, hrv_baseline: float | None = None) -> float:
 
 def _spo2_score(spo2: float | None) -> float:
     """
-    SpO2 score (0–5).
+    SpO2 score (0-5).
 
     Smooth piecewise curve — no step function cliffs.
 
-    ≥ 95%       → 5.0   (normal per Sleep Foundation / Gwinnett Pulmonary)
-    90–95%      → 3.0–5.0 linear ramp  (mild hypoxemia zone)
-    88–90%      → 1.0–3.0 linear ramp  (clinically significant)
-    70–88%      → 0.0–1.0 linear ramp  (near cyanosis at lower end)
+    ≥ 95%       -> 5.0   (normal per Sleep Foundation / Gwinnett Pulmonary)
+    90-95%      -> 3.0-5.0 linear ramp  (mild hypoxemia zone)
+    88-90%      -> 1.0-3.0 linear ramp  (clinically significant)
+    70-88%      -> 0.0-1.0 linear ramp  (near cyanosis at lower end)
     Outside bounds or >100%: 0.0 (sensor error)
     Absent: 2.5 (steeper than HR/HRV — SpO2 is safety-critical)
 
     NOTE: The SpO2 collapse multiplier (_spo2_collapse_mult) is applied
     separately and multiplicatively to the whole score. This component only
-    contributes 0–5 pts to recovery; the multiplier is what provides the
+    contributes 0-5 pts to recovery; the multiplier is what provides the
     clinical severity signal.
     """
     if spo2 is None:
@@ -501,17 +501,17 @@ def _spo2_score(spo2: float | None) -> float:
 
 def _br_score(br: float | None) -> float:
     """
-    Breathing rate score (0–5).
+    Breathing rate score (0-5).
 
-    Ideal nocturnal band: 12–20 bpm.
-    Reference: Sleep Foundation — 12–20 bpm normal range for sleeping adults.
-    (Original code used 12–18; widened per research.)
+    Ideal nocturnal band: 12-20 bpm.
+    Reference: Sleep Foundation — 12-20 bpm normal range for sleeping adults.
+    (Original code used 12-18; widened per research.)
 
     Outside ideal: exp-decay from center=16 with spread=8.
     Using exp-decay (consistent with HR and HRV) rather than the original
     linear formula, which was flagged as inconsistent.
 
-    Outside validity bounds (4/30): sensor error → 0.0
+    Outside validity bounds (4/30): sensor error -> 0.0
     Absent: 2.5 (steeper than HR/HRV — BR is safety-critical)
     """
     if br is None:
@@ -531,7 +531,7 @@ def _recovery_score(
     hrv_baseline: float | None = None,
 ) -> float:
     """
-    Recovery score (0–30). Sum of HR + HRV + SpO2 + BR sub-scores.
+    Recovery score (0-30). Sum of HR + HRV + SpO2 + BR sub-scores.
     SpO2 collapse is NOT applied here — it is applied to the full score
     in compute_sleep_score() so that a dangerously low SpO2 dampens
     duration and quality as well, not just recovery.
@@ -558,7 +558,7 @@ def _stage_presence_mult(
     ppg_failed:  bool  = False,
 ) -> float:
     """
-    Stage presence multiplier (0.80–1.0).
+    Stage presence multiplier (0.80-1.0).
 
     Applied to (duration + quality) before recovery is added, so a night with
     absent sleep stages can still be partially rescued by good recovery data.
@@ -570,7 +570,7 @@ def _stage_presence_mult(
 
     Normal operation:
       Sigmoid of deep_ratio and rem_ratio combined (weighted 60/40).
-      Both at baseline → 1.0.  Both at zero → ~0.08 (genuine data, not sensor fail).
+      Both at baseline -> 1.0.  Both at zero -> ~0.08 (genuine data, not sensor fail).
     """
     if ppg_failed:
         return 0.80
@@ -589,17 +589,17 @@ def _stage_presence_mult(
 
 def _spo2_collapse_mult(spo2: float | None) -> float:
     """
-    SpO2 safety multiplier (0.50–1.0).
+    SpO2 safety multiplier (0.50-1.0).
 
     Applied multiplicatively to the FULL pre-debt score (duration + quality
     combined, after stage multiplier) when SpO2 is dangerously low.
     Normal readings (≥94%) have no effect (1.0).
 
-    ≥ 94%       → 1.0   (no effect)
-    90–94%      → 0.70–1.0  (linear ramp)
-    85–90%      → 0.60  (clinically significant — supplemental O2 territory)
-    < 85%       → 0.50  (floor — prevents sensor noise from zeroing the score)
-    Absent      → 1.0   (no collapse — we don't punish for missing data here)
+    ≥ 94%       -> 1.0   (no effect)
+    90-94%      -> 0.70-1.0  (linear ramp)
+    85-90%      -> 0.60  (clinically significant — supplemental O2 territory)
+    < 85%       -> 0.50  (floor — prevents sensor noise from zeroing the score)
+    Absent      -> 1.0   (no collapse — we don't punish for missing data here)
     """
     if spo2 is None:
         return 1.0
@@ -613,7 +613,7 @@ def _spo2_collapse_mult(spo2: float | None) -> float:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# SLEEP DEBT PENALTY  (0 to –42)
+# SLEEP DEBT PENALTY  (0 to -42)
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _debt_penalty(
@@ -622,18 +622,18 @@ def _debt_penalty(
     topt:         float,
 ) -> int:
     """
-    Continuous sleep debt penalty (0 to –42 pts).
+    Continuous sleep debt penalty (0 to -42 pts).
 
     Uses the last 6 nights + tonight (7-night rolling window).
     effectiveBaseline = max(topt, 6.5h) — prevents a degraded personal
     baseline from erasing the debt signal entirely.
 
-    Rate: –6 pts per cumulative hour of debt, capped at –42.
+    Rate: -6 pts per cumulative hour of debt, capped at -42.
 
     Examples:
-      1 night short by 2h → debt=2h → –12 pts
-      6 nights short by 1h each → debt=6h → –36 pts
-      7 nights short by 2h each → debt=14h → –42 pts (capped)
+      1 night short by 2h -> debt=2h -> -12 pts
+      6 nights short by 1h each -> debt=6h -> -36 pts
+      7 nights short by 2h each -> debt=14h -> -42 pts (capped)
     """
     effective_base = max(topt, _MIN_HEALTHY_MIN)
     recent_nights  = list(history_mins[-6:]) + [tonight_min]
@@ -695,7 +695,7 @@ def compute_sleep_score(
     hrv_baseline : float | None
         Personal HRV baseline in ms (e.g. 90-day rolling average from history).
         When provided, HRV is scored relative to this baseline rather than
-        the absolute 40–100ms population band. Pass None to use absolute scoring.
+        the absolute 40-100ms population band. Pass None to use absolute scoring.
 
     Returns
     -------
@@ -704,7 +704,7 @@ def compute_sleep_score(
 
     Score order of operations
     -------------------------
-        raw = (duration + quality) × stage_mult × spo2_collapse + recovery + debt
+        raw = (duration + quality) * stage_mult * spo2_collapse + recovery + debt
         final = clamp(round(raw), 0, 100)
 
     For single-session data, wrap in a list:
