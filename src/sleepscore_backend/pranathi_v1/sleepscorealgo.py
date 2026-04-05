@@ -53,7 +53,12 @@ def compute_duration_score(T: float, Topt: float = TOPT_DEFAULT) -> float:
     """
     if Topt <= 0:
         return 0.0
-    return round(min(40.0, (T / Topt) * 40.0), 2)
+    if T <= Topt:
+        # Undersleeping — linear ramp up to 40
+        return round((T / Topt) * 40.0, 2)
+    else:
+        # Oversleeping — linear ramp down from 40
+        return round(max(0.0, 40.0 - ((T - Topt) / Topt) * 40.0), 2)
 
 
 # ─────────────────────────────────────────────
@@ -78,7 +83,7 @@ def compute_quality_score(
     if T <= 0:                          # if no sleep
         return 0.0
 
-    total_sleep = T if (TB > 0 and T > TB) else T  # if total sleep time exceeds time in bed
+    total_sleep = min(T, TB) if TB > 0 else T  # caps T at TB if T is impossibly large
 
     if D + R + L == 0:                 # if no stage data at all but there is sleep time(maybe due to PPG sensor failure)
         return 15.0
