@@ -1,23 +1,6 @@
 """
-sleep_score.py
-==============
-Merged sleep scoring algorithm.
+Architecture:
 
-Lineage
--------
-This module synthesises the best elements of two prior implementations:
-
-  pranathi_v1  (Python)  — session preprocessor, HR scoring, 3-component
-                           structure, smooth continuous curves
-  parth_v1     (Kotlin)  — sleep debt, stage-presence sigmoid multiplier,
-                           SpO2 collapse multiplier, nullable sensor API,
-                           history-based personalisation
-
-All metric bounds are calibrated against peer-reviewed sleep research
-(Sleep Foundation, NSF, Oura/WHOOP/Fitbit population datasets, PMC).
-
-Architecture
-------------
   compute_sleep_score()
     │
     ├─ _compute_topt()          Personalised sleep target (4-priority chain)
@@ -40,16 +23,16 @@ Architecture
     ├─ _spo2_collapse_mult()    0.5-1.0  Multiplies full score at dangerous SpO2
     └─ _debt_penalty()          0 to -42 Continuous, 7-night rolling window
 
-Absent sensor handling
-----------------------
+Absent sensor handling:
+
 Pass None for any metric that is unavailable.
   HR   absent -> 5.0 / 10   (mild concern — we lost a signal)
   HRV  absent -> 5.0 / 10
   SpO2 absent -> 2.5 / 5    (steeper — SpO2 is safety-critical)
   BR   absent -> 2.5 / 5
 
-Score order of operations
---------------------------
+Score order of operations:
+
   raw = (duration + quality) * stage_mult * spo2_collapse + recovery + debt
   final = clamp(round(raw), 0, 100)
 
@@ -57,8 +40,8 @@ Recovery is added AFTER the multipliers so that physiological data cannot
 be collapsed by a PPG stage failure — the ring may miss sleep stages but
 it still measured your heart rate and SpO2.
 
-References
-----------
+References:
+
   Sleeping HR:    Sleep Foundation — 40-70 bpm typical nocturnal range
   HRV (RMSSD):    Oura avg 40-47ms; WHOOP avg 63ms; athletes can exceed 100ms;
                   nighttime readings are 15-30% higher than morning (HRVZone 2026)
@@ -232,7 +215,7 @@ def _preprocess_sessions(sessions: list[dict], biometrics: list[dict]) -> dict:
     """
     Flattens multiple sleep sessions into a single input dict.
 
-    Handles split sessions (e.g. YCBT Ring separating sleep into segments):
+    Handles split sessions (e.g.Ring separating sleep into segments):
       - Sums stage minutes across all sessions
       - TB = full clock window from first start to last end
       - Inter-session gaps are added to W (wake time)
@@ -926,78 +909,3 @@ def _empty_result(mode: str) -> SleepScoreResult:
         algorithm_mode=mode,
         data_warnings=["No sleep data detected"],
     )
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# INTERACTIVE ENTRY POINT
-# ─────────────────────────────────────────────────────────────────────────────
-
-if __name__ == "__main__":
-    print("\n" + "=" * 64)
-    print("SLEEP SCORE CALCULATOR")
-    print("=" * 64)
-
-    try:
-        T  = float(input("\nTotal sleep time (minutes): "))
-        D  = float(input("Deep sleep (minutes): "))
-        R  = float(input("REM sleep (minutes): "))
-        L  = float(input("Light sleep (minutes): "))
-        W  = float(input("Wake time (minutes, include inter-session gaps): "))
-        TB = float(input("Time in bed (minutes): "))
-
-        print("\nPhysiological metrics (press Enter to skip if unavailable):")
-        def _opt(prompt: str) -> float | None:
-            v = input(prompt).strip()
-            return float(v) if v else None
-
-        HR   = _opt("Avg heart rate during sleep (bpm): ")
-        HRV  = _opt("Avg HRV during sleep (ms): ")
-        SpO2 = _opt("Avg SpO2 (%): ")
-        BR   = _opt("Avg breathing rate (br/min): ")
-
-        age_in = input("\nAge (press Enter to skip): ").strip()
-        age    = int(age_in) if age_in else None
-        topt_in = input("Custom sleep goal in minutes (press Enter for auto): ").strip()
-        topt_ov = float(topt_in) if topt_in else None
-
-        profile = {}
-        if age:       profile["age"] = age
-        if topt_ov:   profile["topt_override"] = topt_ov
-
-        now_ms   = 0
-        end_ms   = int(TB * 60_000)
-        record   = {
-            "startTimeMs": now_ms, "endTimeMs": end_ms,
-            "totalMin": T, "deepMin": D, "remMin": R,
-            "lightMin": L, "wakeMin": W,
-        }
-
-        bios = []
-        mid  = int(TB * 30_000)
-        for metric, val in [("heart_rate", HR), ("hrv", HRV),
-                             ("blood_oxygen", SpO2), ("breathing_rate", BR)]:
-            if val is not None:
-                bios.append({"timestampMs": mid, "metric": metric, "value": val})
-
-        result = compute_sleep_score([record], bios, profile=profile or None)
-
-        print("\n" + "=" * 64)
-        print(f"Sleep Score:  {result.total_score}/100  ({result.grade})")
-        print(f"  Duration:   {result.duration_score}/40")
-        print(f"  Quality:    {result.quality_score}/30")
-        print(f"  Recovery:   {result.recovery_score}/30")
-        print(f"  Stage mult: {result.stage_multiplier:.3f}")
-        print(f"  SpO2 mult:  {result.spo2_multiplier:.3f}")
-        print(f"  Vitals conf:{result.vitals_confidence_multiplier:.3f}")
-        print(f"  Debt:       {result.debt_penalty}")
-        print(f"  Topt:       {result.topt_minutes:.0f} min ({result.algorithm_mode})")
-        if result.data_warnings:
-            print("\nWarnings:")
-            for w in result.data_warnings:
-                print(f"  ⚠  {w}")
-        print("=" * 64 + "\n")
-
-    except ValueError:
-        print("\nError: please enter numeric values.")
-    except KeyboardInterrupt:
-        print("\nExited.")
