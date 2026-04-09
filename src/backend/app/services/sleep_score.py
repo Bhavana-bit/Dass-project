@@ -1,116 +1,217 @@
-"""Sleep score computation — STUB.
-
-This module will eventually host the full algorithm (adapted from
-``sleepscore_backend/pranathi_v1/sleepscorealgo.py`` and the personalised
-variant in ``parth_v1/SleepScoreCalculator.kt``).
-
-For now it returns hardcoded values so the API framework can be tested
-end-to-end without coupling to the real algorithm.
 """
+Architecture:
+
+  compute_sleep_score()
+    │
+    ├─ _compute_topt()          Personalised sleep target (4-priority chain)
+    ├─ _preprocess_sessions()   Multi-session flattener (preserves gap wake time)
+    │
+    ├─ _duration_score()        0-40   Smooth power curve vs personal baseline
+    ├─ _quality_score()         0-30   Stage balance + efficiency + wake fragmentation
+    │   ├─ DeepScore  0-10      Sigmoid ratio (symmetric, vs population baseline)
+    │   ├─ RemScore   0-10      Sigmoid ratio (symmetric, vs population baseline)
+    │   ├─ WakeScore  0-5       Exponential decay (tightened multiplier)
+    │   └─ EffScore   0-5       Smooth power curve (no hard steps)
+    ├─ _recovery_score()        0-30   HR + HRV + SpO2 + BR
+    │   ├─ HRScore    0-10      Exp-decay from band edges (center fixed to 70)
+    │   ├─ HRVScore   0-10      Sigmoid vs personal baseline OR absolute 40-100ms band
+    │   ├─ SpO2Score  0-5       Smooth piecewise (≥95% = full score per research)
+    │   └─ BRScore    0-5       Exp-decay, widened ideal band 12-20 bpm per research
+    │
+    ├─ _stage_presence_mult()   0.8-1.0  Sigmoid collapse for absent stages;
+    │                                    0.80 fixed for PPG sensor failure
+    ├─ _spo2_collapse_mult()    0.5-1.0  Multiplies full score at dangerous SpO2
+    └─ _debt_penalty()          0 to -42 Continuous, 7-night rolling window
+
+Absent sensor handling:
+
+Pass None for any metric that is unavailable.
+  HR   absent -> 5.0 / 10   (mild concern — we lost a signal)
+  HRV  absent -> 5.0 / 10
+  SpO2 absent -> 2.5 / 5    (steeper — SpO2 is safety-critical)
+  BR   absent -> 2.5 / 5
+
+Score order of operations:
+
+  raw = (duration + quality) * stage_mult * spo2_collapse + recovery + debt
+  final = clamp(round(raw), 0, 100)
+
+Recovery is added AFTER the multipliers so that physiological data cannot
+be collapsed by a PPG stage failure — the ring may miss sleep stages but
+it still measured your heart rate and SpO2.
+
+References:
+
+  Sleeping HR:    Sleep Foundation — 40-70 bpm typical nocturnal range
+  HRV (RMSSD):    Oura avg 40-47ms; WHOOP avg 63ms; athletes can exceed 100ms;
+                  nighttime readings are 15-30% higher than morning (HRVZone 2026)
+  SpO2:           ≥95% normal; 90-94% mild hypoxemia; <90% medical attention
+                  (Gwinnett Pulmonary / Sleep Foundation)
+  Breathing rate: 12-20 bpm normal for sleeping adults (Sleep Foundation)
+  NSF sleep targets: https://pubmed.ncbi.nlm.nih.gov/29073412/
+  SpO2 clamp:     https://pmc.ncbi.nlm.nih.gov/articles/PMC2864873/
+"""
+
+from __future__ import annotations
 
 import math
 import statistics
+from datetime import datetime, timezone
 
-# ─────────────────────────────────────────────
+
+# ─────────────────────────────────────────────────────────────────────────────
 # SENSOR VALIDITY BOUNDS
-# ─────────────────────────────────────────────
-TOPT_DEFAULT     = 480 
-HR_LOWER_BOUND   = 30;  HR_UPPER_BOUND   = 150
-HRV_LOWER_BOUND  = 20;  HRV_UPPER_BOUND  = 200
-SPO2_LOWER_BOUND = 70;  SPO2_UPPER_BOUND = 100
-BR_LOWER_BOUND   = 4;   BR_UPPER_BOUND   = 30
+# ─────────────────────────────────────────────────────────────────────────────
+
+HR_LO:   float = 30.0   # bpm  — below = cardiac emergency / sensor noise
+HR_HI:   float = 150.0  # bpm  — above = tachyarrhythmia / sensor noise
+HRV_LO:  float = 20.0   # ms   — below = severe autonomic dysfunction / noise
+HRV_HI:  float = 200.0  # ms   — above = likely AFib artefact on PPG
+SPO2_LO: float = 70.0   # %    — below = near cyanosis, almost certainly noise
+SPO2_HI: float = 100.0  # %
+BR_LO:   float = 4.0    # br/m — below = sensor failure
+BR_HI:   float = 30.0   # br/m — above = sensor artefact / severe pathology
+
+# Population-level stage baselines (used when <7 nights of history exist)
+_BASELINE_DEEP_PCT: float = 0.18   # 18% of total sleep time
+_BASELINE_REM_PCT:  float = 0.22   # 22% of total sleep time
+
+# Sigmoid parameters — stage component scoring
+# ratio = actual_pct / baseline_pct fed through sigmoid(k=6, shift=0.65)
+#   ratio 0.0 -> ≈0 pts  |  ratio 0.5 -> ≈32% of max  |  ratio 1.0 -> full pts
+_STAGE_K:     float = 6.0
+_STAGE_SHIFT: float = 0.65
+
+# Sigmoid parameters — stage presence multiplier
+# Both stages at baseline -> 1.0 (no effect)
+# Both stages at zero     -> 0.08 (collapses score, but guarded for PPG failure)
+_PRES_K:     float = 8.0
+_PRES_SHIFT: float = 0.30
+_DEEP_WEIGHT: float = 0.6   # deep weighted higher (physical recovery)
+_REM_WEIGHT:  float = 0.4
+
+# Sleep debt
+_MIN_HEALTHY_MIN: float = 390.0   # 6.5 h floor — prevents degraded baseline
+                                   # from erasing debt signal
+_DEBT_RATE:       float = 6.0     # points lost per hour of cumulative debt
+_DEBT_MAX:        float = 42.0    # hard cap
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# INTERNAL MATH HELPERS
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _sigmoid(x: float, k: float, shift: float) -> float:
+    return 1.0 / (1.0 + math.exp(-k * (x - shift)))
 
 
 def _exp_decay(value: float, center: float, spread: float) -> float:
+    """Returns 1.0 when value == center, decays exponentially away from it."""
     return math.exp(-abs(value - center) / spread)
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# OPTIMAL SLEEP TARGET  (Topt)
+# ─────────────────────────────────────────────────────────────────────────────
+
 def _age_based_topt(age: int | None) -> float:
     """
-    Returns the MIDPOINT of NSF's recommended sleep duration range per age group.
+    Returns the midpoint of NSF's recommended sleep duration range per age group.
 
-    reference: https://pubmed.ncbi.nlm.nih.gov/29073412/
+    Reference: https://pubmed.ncbi.nlm.nih.gov/29073412/
 
-    NSF Recommended Ranges:
-        Teenagers  (14–17 yrs): 8–10 h  → midpoint = 9.0 h  → 540 min
-        Young adults (18–25):   7–9 h   → midpoint = 8.0 h  → 480 min
-        Adults     (26–64 yrs): 7–9 h   → midpoint = 8.0 h  → 480 min
-        Older adults (65+ yrs): 7–8 h   → midpoint = 7.5 h  → 450 min
-
-    Why midpoint?
-        The NSF gives ranges, not a single "correct" value, because sleep
-        needs vary person to person. The midpoint is the most defensible
-        This value is then overridden by history-based personalisation
-        when ≥7 nights of data exist, making the midpoint just a fallback.
-        
-        Why not average?
-        Normal nights:  450, 460, 455, 448, 452, 458  (6 nights ~7.5h)
-        Sick night:     660 min (11h)
-        Average = (450+460+455+448+452+458+660) / 7 = 483 min  ← pulled up by sickness
-        Median  = 455 min  ← ignores the outlier, reflects true pattern
+    NSF ranges:
+        Teens    14-17 yrs: 8-10 h  -> midpoint 9.0 h  -> 540 min
+        Adults   18-64 yrs: 7-9  h  -> midpoint 8.0 h  -> 480 min
+        Elderly    65+ yrs: 7-8  h  -> midpoint 7.5 h  -> 450 min
     """
     if age is None:
-        return 480.0  # default adult midpoint
-
-    if age < 14:
-        # Below 14 not relevant for this app (wearable for adults/teens)
-        return 540.0  # use teen value as fallback
-    elif age <= 17:
-        # Teens 14–17: NSF range 8–10h → midpoint = 9h
-        return 540.0
-    elif age <= 64:
-        # Adults 18–64: NSF range 7–9h → midpoint = 8h
         return 480.0
-    else:
-        # Older adults 65+: NSF range 7–8h → midpoint = 7.5h
-        return 450.0
+    if age <= 17:
+        return 540.0
+    if age <= 64:
+        return 480.0
+    return 450.0
 
 
-def _compute_topt(profile: dict | None, history: list[dict]) -> float:
+def _compute_topt(profile: dict | None, history: list[dict]) -> tuple[float, str]:
     """
-    Decides the optimal sleep target (Topt) using this priority:
+    Chooses the optimal sleep target via a 4-level priority chain.
 
-    1. profile["topt_override"]  — user explicitly set their own goal
-    2. median of last 30 days    — personalised to their actual pattern
-       (only used when ≥7 valid history nights exist)
-    3. age-adjusted default      — from Sleep Foundation guidelines
-    4. hard default 480 min      — if nothing else is available
+    Priority
+    --------
+    1. profile["topt_override"]     — user explicitly set their own goal
+    2. Median of ≥7 nights history  — personalised to actual sleep pattern
+       (median preferred over mean: a sick 11-hour night does not inflate baseline)
+       Clamped to [300, 600] min per: https://pmc.ncbi.nlm.nih.gov/articles/PMC2864873/
+    3. Age-adjusted NSF guideline   — demographic baseline
+    4. 480 min hard default         — adult population fallback
 
-    Why median and not average?
-      Average gets pulled by outlier nights (illness, travel).
-      Median gives the "typical" night for that person.
-      
-    why clamp median to [300, 600]?
-    https://pmc.ncbi.nlm.nih.gov/articles/PMC2864873/  
+    Returns
+    -------
+    (topt_minutes, mode_label)
     """
     if profile:
         override = profile.get("topt_override")
-        if override and override > 0:
-            return float(override)
+        if override and float(override) > 0:
+            return float(override), "Personalised"
 
-    if history and len(history) >= 7:
-        totals = [r["totalMin"] for r in history if r.get("totalMin", 0) > 0]
-        if totals:
-            median_sleep = statistics.median(totals)
-            median_sleep = max(300.0, min(600.0, median_sleep))  # clamp
-            return round(median_sleep, 1)
+    if history:
+        valid_totals = [
+            r["totalMin"] for r in history
+            if isinstance(r.get("totalMin"), (int, float)) and r["totalMin"] > 60
+        ]
+        if len(valid_totals) >= 7:
+            median_min = statistics.median(valid_totals)
+            clamped    = max(300.0, min(600.0, median_min))
+            return round(clamped, 1), "Personalised"
 
-    age = profile.get("age") if profile else None
-    return _age_based_topt(age)
+    age  = profile.get("age") if profile else None
+    topt = _age_based_topt(age)
+    mode = "Age-adjusted" if age is not None else "Standard"
+    return topt, mode
 
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SESSION PREPROCESSOR
+# ─────────────────────────────────────────────────────────────────────────────
 
 def _preprocess_sessions(sessions: list[dict], biometrics: list[dict]) -> dict:
     """
-    Converts raw sleep_records + biometrics into flat T/D/R/L/W/TB/HR/HRV/SpO2/BR.
+    Flattens multiple sleep sessions into a single input dict.
 
-    Key things it handles:
-    - Multiple sessions in one night (YCBT Ring splits sessions)
-    - Inter-session gaps counted as wake time
-    - Biometric readings inside awake gaps are excluded from averages
+    Handles split sessions (e.g.Ring separating sleep into segments):
+      - Sums stage minutes across all sessions
+      - TB = full clock window from first start to last end
+      - Inter-session gaps are added to W (wake time)
+      - Biometric readings that fall in gaps (awake) are excluded from averages
+
+    Parameters
+    ----------
+    sessions : list of dicts
+        { startTimeMs, endTimeMs, totalMin, deepMin, remMin, lightMin, wakeMin }
+
+    biometrics : list of dicts
+        Preferred (backend model, from health.py):
+            { metricType, collectionTime, value }
+            metricType: "HEART_RATE" | "HRV" | "BLOOD_OXYGEN" | "BREATHING_RATE"
+
+        Also accepted (already-normalized shape):
+            { timestampMs, metric, value }
+            metric: "heart_rate" | "hrv" | "blood_oxygen" | "breathing_rate"
+
+        Raw ring payload compatibility (best-effort):
+            value may be nested under data.bpm / data.ms /
+            data.spo2Percent / data.breathsPerMin.
+
+    Returns
+    -------
+    dict with keys: T, D, R, L, W, TB, HRavg, HRV, SpO2, BR
+    None values in biometrics indicate the sensor was not available.
     """
     if not sessions:
         return dict(T=0, D=0, R=0, L=0, W=0, TB=0,
-                    HRavg=0.0, HRV=0.0, SpO2=0.0, BR=0.0)
+                    HRavg=None, HRV=None, SpO2=None, BR=None)
 
     sessions = sorted(sessions, key=lambda s: s["startTimeMs"])
 
@@ -120,194 +221,637 @@ def _preprocess_sessions(sessions: list[dict], biometrics: list[dict]) -> dict:
     L = sum(s.get("lightMin", 0) for s in sessions)
     W = sum(s.get("wakeMin",  0) for s in sessions)
 
-    # TB = full clock window from first sleep start to last sleep end
-    TB = (sessions[-1]["endTimeMs"] - sessions[0]["startTimeMs"]) / 60000.0
+    TB = (sessions[-1]["endTimeMs"] - sessions[0]["startTimeMs"]) / 60_000.0
 
-    # add gaps between sessions into wake time
     for i in range(len(sessions) - 1):
-        gap_min = (sessions[i+1]["startTimeMs"] - sessions[i]["endTimeMs"]) / 60000.0
+        gap_min = (sessions[i+1]["startTimeMs"] - sessions[i]["endTimeMs"]) / 60_000.0
         if gap_min > 0:
             W += gap_min
 
-    # only average biometrics that fall inside actual sleep windows
     def in_session(ts_ms: int) -> bool:
         return any(s["startTimeMs"] <= ts_ms <= s["endTimeMs"] for s in sessions)
 
-    def avg(metric: str) -> float:
-        vals = [r["value"] for r in biometrics
-                if r.get("metric") == metric and in_session(r.get("timestampMs", -1))]
-        return round(sum(vals) / len(vals), 1) if vals else 0.0
+    def parse_timestamp_ms(reading: dict) -> int | None:
+        ts = reading.get("timestampMs")
+        if isinstance(ts, (int, float)):
+            return int(ts)
+
+        ct = reading.get("collectionTime")
+        if isinstance(ct, str) and ct.strip():
+            try:
+                dt = datetime.fromisoformat(ct.strip().replace("Z", "+00:00"))
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                return int(dt.timestamp() * 1000)
+            except ValueError:
+                return None
+        return None
+
+    def normalize_metric(reading: dict) -> str | None:
+        metric = reading.get("metric")
+        if isinstance(metric, str):
+            m = metric.strip().lower()
+            if m in {"heart_rate", "hrv", "blood_oxygen", "breathing_rate"}:
+                return m
+
+        metric_type = reading.get("metricType")
+        if isinstance(metric_type, str):
+            mt = metric_type.strip().upper()
+            mapping = {
+                "HEART_RATE": "heart_rate",
+                "HRV": "hrv",
+                "BLOOD_OXYGEN": "blood_oxygen",
+                "BREATHING_RATE": "breathing_rate",
+            }
+            return mapping.get(mt)
+        return None
+
+    def extract_value(reading: dict) -> float | None:
+        value = reading.get("value")
+        if isinstance(value, (int, float)):
+            return float(value)
+
+        data = reading.get("data")
+        if isinstance(data, dict):
+            for key in ("bpm", "ms", "spo2Percent", "breathsPerMin"):
+                nested = data.get(key)
+                if isinstance(nested, (int, float)):
+                    return float(nested)
+        return None
+
+    def sensor_avg(metric: str) -> float | None:
+        vals: list[float] = []
+        for r in biometrics:
+            if normalize_metric(r) != metric:
+                continue
+            ts_ms = parse_timestamp_ms(r)
+            if ts_ms is None or not in_session(ts_ms):
+                continue
+            val = extract_value(r)
+            if val is not None:
+                vals.append(val)
+        return round(sum(vals) / len(vals), 1) if vals else None
 
     return dict(
         T=T, D=D, R=R, L=L, W=round(W, 1), TB=round(TB, 1),
-        HRavg=avg("heart_rate"),
-        HRV  =avg("hrv"),
-        SpO2 =avg("blood_oxygen"),
-        BR   =avg("breathing_rate"),
+        HRavg=sensor_avg("heart_rate"),
+        HRV  =sensor_avg("hrv"),
+        SpO2 =sensor_avg("blood_oxygen"),
+        BR   =sensor_avg("breathing_rate"),
     )
 
 
-def _compute_duration_score(T: float, Topt: float) -> float:
+# ─────────────────────────────────────────────────────────────────────────────
+# COMPONENT 1 — DURATION SCORE  (0-40)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _duration_score(T: float, Topt: float) -> float:
     """
-    0–40 points. Symmetric: both undersleeping and oversleeping are penalised.
+    Smooth power curve centred on Topt. Both undersleeping and oversleeping
+    are penalised symmetrically.
+
+    Why power curve (exponent 0.7) over linear?
+      - More granular at low sleep amounts (2h ≠ 5h, unlike the KT step function)
+      - Gentler near the target (the last 30 min matters less than the first 30 min)
+      - Still reaches 0 at 2* Topt (same as linear)
+
+    Score curve:
+      actual = 0.0*Topt ->  0.0 pts
+      actual = 0.5*Topt -> 24.5 pts
+      actual = 0.8*Topt -> 35.2 pts
+      actual = 1.0*Topt -> 40.0 pts  (peak)
+      actual = 1.5*Topt -> 20.5 pts
+      actual = 2.0*Topt ->  0.0 pts
     """
-    if Topt <= 0:
+    if Topt <= 0 or T < 0:
         return 0.0
-    if T <= Topt:
-        return round((T / Topt) * 40.0, 2)
+
+    base_h   = Topt / 60.0
+    actual_h = T    / 60.0
+
+    if actual_h <= base_h:
+        return round(40.0 * (actual_h / base_h) ** 0.7, 2)
     else:
-        return round(max(0.0, 40.0 - ((T - Topt) / Topt) * 40.0), 2)
+        over_ratio = (actual_h - base_h) / base_h
+        return round(max(0.0, 40.0 - 40.0 * (over_ratio ** 0.7)), 2)
 
 
-def _compute_quality_score(T, D, R, L, W, TB) -> float:
+# ─────────────────────────────────────────────────────────────────────────────
+# COMPONENT 2 — QUALITY SCORE  (0-30)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _quality_score(
+    T: float, D: float, R: float, L: float, W: float, TB: float
+) -> tuple[float, bool]:
     """
-    0–30 points. Evaluates sleep stage balance + efficiency.
-    """
-    if T <= 0:
-        return 0.0
-
-    # T can never exceed TB
-    total_sleep = min(T, TB) if TB > 0 else T
-
-    if D + R + L == 0:
-        return 15.0  # sensor failure — give partial credit
-
-    # scale stages if they don't add up to total_sleep
-    stage_total = D + R + L + W
-    if stage_total > 0 and abs(stage_total - total_sleep) > 10:
-        scale = total_sleep / stage_total
-        D *= scale; R *= scale; L *= scale; W *= scale
-
-    # Deep Sleep (0–10) — ideal 15–20%
-    Deep_pct = D / total_sleep
-    max_deep_deviation = 0.18 if Deep_pct < 0.18 else 0.82
-    DeepScore = (10.0 if 0.15 <= Deep_pct <= 0.20
-                 else max(0.0, 10.0 * (1.0 - abs(Deep_pct - 0.18) / max_deep_deviation)))
-
-    # REM Sleep (0–10) — ideal 20–25%
-    REM_pct = R / total_sleep
-    max_rem_deviation = 0.22 if REM_pct < 0.22 else 0.78
-    RemScore = (10.0 if 0.20 <= REM_pct <= 0.25
-                else max(0.0, 10.0 * (1.0 - abs(REM_pct - 0.22) / max_rem_deviation)))
-
-    # Wake Score (0–5) — exponential decay
-    WakeScore = max(0.0, 5.0 * math.exp(-(W / total_sleep) * 4.0))
-
-    # Efficiency Score (0–5) 
-    if TB <= 0 or total_sleep > TB:
-        EfficiencyScore = 0.0
-    else:
-        EfficiencyScore = min(5.0, 5.0 * (total_sleep / TB) / 0.85)
-
-    return round(min(30.0, DeepScore + RemScore + WakeScore + EfficiencyScore), 2)
-
-
-def _compute_recovery_score(HRavg, HRV, SpO2, BR) -> float:
-    """
-    0–30 points. Physiological recovery via HR, HRV, SpO2, BR.
-    """
-    # HR Score (0–10)
-    if HRavg < HR_LOWER_BOUND or HRavg > HR_UPPER_BOUND:
-        HRScore = 0.0
-    elif 40 <= HRavg <= 70:
-        HRScore = 10.0
-    elif HRavg < 40:
-        HRScore = 10.0 * _exp_decay(HRavg, center=40, spread=10)
-    else:
-        HRScore = 10.0 * _exp_decay(HRavg, center=65, spread=20)
-    HRScore = max(0.0, HRScore)
-
-    # HRV Score (0–10)
-    if HRV < HRV_LOWER_BOUND or HRV > HRV_UPPER_BOUND:
-        HRVScore = 0.0
-    elif 40 <= HRV <= 80:
-        HRVScore = 10.0
-    else:
-        HRVScore = max(0.0, 10.0 * _exp_decay(HRV, center=60.0, spread=30.0))
-
-    # SpO2 Score (0–5)
-    if SpO2 > SPO2_UPPER_BOUND or SpO2 < SPO2_LOWER_BOUND:
-        SpO2Score = 0.0
-    elif SpO2 >= 96: SpO2Score = 5.0
-    elif SpO2 >= 94: SpO2Score = 4.0
-    elif SpO2 >= 92: SpO2Score = 3.0
-    else:            SpO2Score = 1.0
-
-    # BR Score (0–5)
-    if BR < BR_LOWER_BOUND or BR > BR_UPPER_BOUND:
-        BRScore = 0.0
-    elif 12 <= BR <= 18:
-        BRScore = 5.0
-    else:
-        if BR < 12:
-            deviation = 12.0 - BR
-            max_deviation = 12.0 - BR_LOWER_BOUND   # = 8
-        else:
-            deviation = BR - 18.0
-            max_deviation = BR_UPPER_BOUND - 18.0   # = 12
-        BRScore = max(0.0, 5.0 * (1.0 - deviation / max_deviation))
-
-    return round(min(30.0, HRScore + HRVScore + SpO2Score + BRScore), 2)
-
-def compute_sleep_score(
-    sleep_records: list[dict],
-    biometrics:    list[dict],
-    history:       list[dict],
-    profile:       dict | None,
-) -> tuple[int, str]:
-    """
-    Compute a sleep score and grade label.
-
-    Parameters
-    ----------
-    sleep_records : SLEEP health records for the target date.
-        Each record: { startTimeMs, endTimeMs, totalMin,
-                       deepMin, remMin, lightMin, wakeMin }
-
-    biometrics : HR/HRV/SpO2/BR readings overlapping the sleep window.
-        Each record: { timestampMs, metric, value }
-        metric values: "heart_rate" | "hrv" | "blood_oxygen" | "breathing_rate"
-
-    history : Past ~30 days of SLEEP records for personalised Topt.
-        Same structure as sleep_records.
-
-    profile : User profile for personalisation. May contain:
-        { "age": int, "topt_override": float | None }
+    Evaluates sleep stage balance, wake fragmentation, and sleep efficiency.
 
     Returns
     -------
-    (score, grade)
-        score ∈ [0, 100]
-        grade ∈ "Excellent" | "Good" | "Average" | "Poor"
-    """
+    (quality_score, ppg_failed)
+        ppg_failed is True when D+R+L=0, signalling the stage presence
+        multiplier should use its fixed PPG-failure path (0.80) rather than
+        the sigmoid collapse (which would destroy the score on a data gap).
 
-    # ── Step 1: guard — nothing to score ──
+    Sub-components
+    --------------
+    DeepScore  0-10  Sigmoid ratio vs 18% population baseline.
+                     Symmetric penalty: 5% deep hurts more than 30% deep helps,
+                     but the curve is continuous and smooth in both directions.
+    RemScore   0-10  Sigmoid ratio vs 22% population baseline.
+    WakeScore  0-5   Exponential decay (multiplier 5.5 — tighter than original 4.0).
+                     10% wake time -> 2.9/5.  20% -> 1.7/5.
+    EffScore   0-5   Smooth power curve. Full score at ≥90% efficiency.
+                     No hard step at 80% or 85% (unlike KT).
+
+    Stage scaling
+    -------------
+    Only applies when stage_total > T + 30 (gross inflation, likely sensor error).
+    When stage_total < T (common for consumer rings), the deficit is treated as
+    unclassified light sleep — NOT rescaled, because that would distort percentages.
+    """
+    if T <= 0:
+        return 0.0, False
+
+    total_sleep = min(T, TB) if TB > 0 else T
+
+    # ── PPG sensor failure ──
+    if D + R + L == 0:
+        eff_s  = min(10.0, 10.0 * ((total_sleep / TB) / 0.90) ** 2.0) if TB > 0 else 5.0
+        wake_r = W / total_sleep if total_sleep > 0 else 0.0
+        wake_s = max(0.0, 5.0 * math.exp(-wake_r * 5.5))
+        return round(min(15.0, eff_s + wake_s), 2), True
+
+    # ── Stage inflation guard (corrupt data only) ──
+    stage_total = D + R + L + W
+    if stage_total > total_sleep + 30:
+        scale = total_sleep / stage_total
+        D *= scale; R *= scale; L *= scale; W *= scale
+
+    # ── Deep Sleep (0-10) — sigmoid ratio ──
+    def stage_sig(pct: float, baseline: float, max_pts: float) -> float:
+        if pct <= 0.0:
+            return 0.0
+        ratio      = pct / max(baseline, 0.01)
+        norm_at_1  = _sigmoid(1.0, _STAGE_K, _STAGE_SHIFT)
+        raw        = _sigmoid(ratio, _STAGE_K, _STAGE_SHIFT)
+        return min(max_pts, max(0.0, raw / norm_at_1 * max_pts))
+
+    DeepScore = round(stage_sig(D / total_sleep, _BASELINE_DEEP_PCT, 10.0), 2)
+    RemScore  = round(stage_sig(R / total_sleep, _BASELINE_REM_PCT,  10.0), 2)
+
+    # ── Wake fragmentation (0-5) ──
+    wake_ratio = W / total_sleep if total_sleep > 0 else 0.0
+    WakeScore  = round(max(0.0, 5.0 * math.exp(-wake_ratio * 5.5)), 2)
+
+    # ── Efficiency (0-5) — smooth power curve ──
+    if TB <= 0 or total_sleep > TB:
+        EffScore = 0.0
+    else:
+        EffScore = round(min(5.0, 5.0 * (total_sleep / TB / 0.90) ** 2.0), 2)
+
+    return round(min(30.0, DeepScore + RemScore + WakeScore + EffScore), 2), False
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# COMPONENT 3 — RECOVERY SCORE  (0-30)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _hr_score(hr: float | None) -> float:
+    """
+    Heart rate score (0-10).
+
+    Ideal nocturnal band: 40-70 bpm.
+    Reference: Sleep Foundation — typical sleeping HR 40-70 bpm for adults;
+               athletes can dip into the 30s without concern.
+
+    Below 40: exp-decay from center=40 (athletes normal, decay is gentle)
+    Above 70: exp-decay from center=70 (FIXED from original center=65,
+              which caused a 2.6-point discontinuity at HR=71)
+    Outside validity bounds (30/150): sensor error -> 0.0
+    Absent: 5.0 (mild concern — we lost a signal)
+    """
+    if hr is None:
+        return 5.0
+    if hr < HR_LO or hr > HR_HI:
+        return 0.0
+    if 40.0 <= hr <= 70.0:
+        return 10.0
+    if hr < 40.0:
+        return round(max(0.0, 10.0 * _exp_decay(hr, center=40.0, spread=10.0)), 2)
+    return round(max(0.0, 10.0 * _exp_decay(hr, center=70.0, spread=20.0)), 2)
+
+
+def _hrv_score(hrv: float | None, hrv_baseline: float | None = None) -> float:
+    """
+    HRV score (0-10).
+
+    Two modes:
+
+    Personalised (hrv_baseline provided):
+      Scores tonight's HRV against the user's own baseline via a sigmoid ratio.
+      HRV=120 with baseline=100 -> full score (athlete-correct).
+      HRV=120 with baseline=55  -> full score (still above pop. median, fine).
+      This is the preferred mode — pass hrv_baseline whenever history exists.
+
+    Absolute (no baseline):
+      Ideal band: 40-100 ms — covers general population AND athletes during sleep.
+      Overnight HRV is 15-30% higher than morning readings (HRVZone 2026),
+      so the upper bound is widened to 100ms vs the original 80ms.
+      Reference: Oura avg 40-47ms; WHOOP avg 63ms; athletes >100ms normal.
+
+    Outside validity bounds (20/200): sensor error -> 0.0
+    Absent: 5.0 (mild concern — we lost a signal)
+    """
+    if hrv is None:
+        return 5.0
+    if hrv < HRV_LO or hrv > HRV_HI:
+        return 0.0
+
+    if hrv_baseline is not None and hrv_baseline > 0:
+        ratio     = hrv / hrv_baseline
+        norm_at_1 = _sigmoid(1.0, _STAGE_K, _STAGE_SHIFT)
+        raw       = _sigmoid(ratio, _STAGE_K, _STAGE_SHIFT)
+        return round(min(10.0, max(0.0, raw / norm_at_1 * 10.0)), 2)
+
+    # Absolute mode
+    if 40.0 <= hrv <= 100.0:
+        return 10.0
+    return round(max(0.0, 10.0 * _exp_decay(hrv, center=70.0, spread=35.0)), 2)
+
+
+def _spo2_score(spo2: float | None) -> float:
+    """
+    SpO2 score (0-5).
+
+    Smooth piecewise curve — no step function cliffs.
+
+    ≥ 95%       -> 5.0   (normal per Sleep Foundation / Gwinnett Pulmonary)
+    90-95%      -> 3.0-5.0 linear ramp  (mild hypoxemia zone)
+    88-90%      -> 1.0-3.0 linear ramp  (clinically significant)
+    70-88%      -> 0.0-1.0 linear ramp  (near cyanosis at lower end)
+    Outside bounds or >100%: 0.0 (sensor error)
+    Absent: 2.5 (steeper than HR/HRV — SpO2 is safety-critical)
+
+    NOTE: The SpO2 collapse multiplier (_spo2_collapse_mult) is applied
+    separately and multiplicatively to the whole score. This component only
+    contributes 0-5 pts to recovery; the multiplier is what provides the
+    clinical severity signal.
+    """
+    if spo2 is None:
+        return 2.5
+    if spo2 > SPO2_HI or spo2 < SPO2_LO:
+        return 0.0
+    if spo2 >= 95.0:
+        return 5.0
+    if spo2 >= 90.0:
+        return round(3.0 + 2.0 * (spo2 - 90.0) / 5.0, 2)
+    if spo2 >= 88.0:
+        return round(1.0 + 2.0 * (spo2 - 88.0) / 2.0, 2)
+    return round(max(0.0, (spo2 - SPO2_LO) / (88.0 - SPO2_LO), 0.0), 2)
+
+
+def _br_score(br: float | None) -> float:
+    """
+    Breathing rate score (0-5).
+
+    Ideal nocturnal band: 12-20 bpm.
+    Reference: Sleep Foundation — 12-20 bpm normal range for sleeping adults.
+    (Original code used 12-18; widened per research.)
+
+    Outside ideal: exp-decay from center=16 with spread=8.
+    Using exp-decay (consistent with HR and HRV) rather than the original
+    linear formula, which was flagged as inconsistent.
+
+    Outside validity bounds (4/30): sensor error -> 0.0
+    Absent: 2.5 (steeper than HR/HRV — BR is safety-critical)
+    """
+    if br is None:
+        return 2.5
+    if br < BR_LO or br > BR_HI:
+        return 0.0
+    if 12.0 <= br <= 20.0:
+        return 5.0
+    return round(max(0.0, 5.0 * _exp_decay(br, center=16.0, spread=8.0)), 2)
+
+
+def _recovery_score(
+    hr:           float | None,
+    hrv:          float | None,
+    spo2:         float | None,
+    br:           float | None,
+    hrv_baseline: float | None = None,
+) -> float:
+    """
+    Recovery score (0-30). Sum of HR + HRV + SpO2 + BR sub-scores.
+    SpO2 collapse is NOT applied here — it is applied to the full score
+    in compute_sleep_score() so that a dangerously low SpO2 dampens
+    duration and quality as well, not just recovery.
+    """
+    return round(
+        min(30.0,
+            _hr_score(hr)
+            + _hrv_score(hrv, hrv_baseline)
+            + _spo2_score(spo2)
+            + _br_score(br)),
+        2,
+    )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# MULTIPLIERS
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _stage_presence_mult(
+    deep_pct:    float,
+    rem_pct:     float,
+    base_deep:   float = _BASELINE_DEEP_PCT,
+    base_rem:    float = _BASELINE_REM_PCT,
+    ppg_failed:  bool  = False,
+) -> float:
+    """
+    Stage presence multiplier (0.80-1.0).
+
+    Applied to (duration + quality) before recovery is added, so a night with
+    absent sleep stages can still be partially rescued by good recovery data.
+
+    PPG sensor failure (D=R=L=0 with no ring sensor):
+      Returns 0.80 (fixed) — a 20% penalty for data loss, NOT a full collapse.
+      This is critical: without this guard, the sigmoid would produce ~0.08,
+      collapsing a healthy 8-hour night to a score of ~6.
+
+    Normal operation:
+      Sigmoid of deep_ratio and rem_ratio combined (weighted 60/40).
+      Both at baseline -> 1.0.  Both at zero -> ~0.08 (genuine data, not sensor fail).
+    """
+    if ppg_failed:
+        return 0.80
+
+    # If both are zero but ppg_failed was not set, treat as sensor failure
+    if deep_pct <= 0.0 and rem_pct <= 0.0:
+        return 0.80
+
+    deep_r   = deep_pct / max(base_deep, 0.01)
+    rem_r    = rem_pct  / max(base_rem,  0.01)
+    combined = (_DEEP_WEIGHT * _sigmoid(deep_r, _PRES_K, _PRES_SHIFT)
+                + _REM_WEIGHT  * _sigmoid(rem_r,  _PRES_K, _PRES_SHIFT))
+    norm_full = (_DEEP_WEIGHT + _REM_WEIGHT) * _sigmoid(1.0, _PRES_K, _PRES_SHIFT)
+    return round(min(1.0, max(0.0, combined / norm_full)), 3)
+
+
+def _spo2_collapse_mult(spo2: float | None) -> float:
+    """
+    SpO2 safety multiplier (0.50-1.0).
+
+    Applied multiplicatively to the FULL pre-debt score (duration + quality
+    combined, after stage multiplier) when SpO2 is dangerously low.
+    Normal readings (≥94%) have no effect (1.0).
+
+    ≥ 94%       -> 1.0   (no effect)
+    90-94%      -> 0.70-1.0  (linear ramp)
+    85-90%      -> 0.60  (clinically significant — supplemental O2 territory)
+    < 85%       -> 0.50  (floor — prevents sensor noise from zeroing the score)
+    Absent      -> 1.0   (no collapse — we don't punish for missing data here)
+    """
+    if spo2 is None:
+        return 1.0
+    if spo2 >= 94.0:
+        return 1.0
+    if spo2 >= 90.0:
+        return round(0.70 + (spo2 - 90.0) / 4.0 * 0.30, 3)
+    if spo2 >= 85.0:
+        return 0.60
+    return 0.50
+
+
+def _vitals_confidence_mult(
+    hr:   float | None,
+    hrv:  float | None,
+    spo2: float | None,
+    br:   float | None,
+) -> float:
+    """
+    Confidence multiplier based on biometric coverage (0.60-1.00).
+
+    This prevents incomplete biometric nights from scoring unrealistically high.
+    Coverage is weighted by metric clinical value:
+      HR 0.25, HRV 0.25, SpO2 0.30, BR 0.20.
+    """
+    coverage = 0.0
+    if hr is not None:
+        coverage += 0.25
+    if hrv is not None:
+        coverage += 0.25
+    if spo2 is not None:
+        coverage += 0.30
+    if br is not None:
+        coverage += 0.20
+
+    floor = 0.60
+    return round(floor + (1.0 - floor) * coverage, 3)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SLEEP DEBT PENALTY  (0 to -42)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _debt_penalty(
+    tonight_min:  float,
+    history_mins: list[float],
+    topt:         float,
+) -> int:
+    """
+    Continuous sleep debt penalty (0 to -42 pts).
+
+    Uses the last 6 nights + tonight (7-night rolling window).
+    effectiveBaseline = max(topt, 6.5h) — prevents a degraded personal
+    baseline from erasing the debt signal entirely.
+
+    Rate: -6 pts per cumulative hour of debt, capped at -42.
+
+    Examples:
+      1 night short by 2h -> debt=2h -> -12 pts
+      6 nights short by 1h each -> debt=6h -> -36 pts
+      7 nights short by 2h each -> debt=14h -> -42 pts (capped)
+    """
+    effective_base = max(topt, _MIN_HEALTHY_MIN)
+    recent_nights  = list(history_mins[-6:]) + [tonight_min]
+    debt_hours     = sum(
+        (effective_base - m) / 60.0
+        for m in recent_nights
+    )
+    if debt_hours <= 0:
+        return 0
+    return max(-int(_DEBT_MAX), round(-_DEBT_RATE * debt_hours))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# PUBLIC API
+# ─────────────────────────────────────────────────────────────────────────────
+
+def compute_sleep_score(
+    sleep_records: list[dict],
+    biometrics:    list[dict]       | None = None,
+    history:       list[dict]       | None = None,
+    profile:       dict             | None = None,
+    hrv_baseline:  float            | None = None,
+) -> tuple[int, str]:
+    """
+    Compute the sleep score for a single night.
+
+    Parameters
+    ----------
+    sleep_records : list[dict]
+        SLEEP health records for the target date.
+        Each record must contain:
+            startTimeMs : int    — epoch ms
+            endTimeMs   : int    — epoch ms
+            totalMin    : float  — total minutes asleep
+            deepMin     : float  — deep sleep minutes
+            remMin      : float  — REM sleep minutes
+            lightMin    : float  — light sleep minutes
+            wakeMin     : float  — wake minutes inside session
+
+    biometrics : list[dict] | None
+        HR/HRV/SpO2/BR readings that overlap the sleep window.
+        Each record must contain:
+            timestampMs : int    — epoch ms
+            metric      : str    — "heart_rate" | "hrv" |
+                                   "blood_oxygen" | "breathing_rate"
+            value       : float
+        Pass None or [] if no biometric data is available — all metrics
+        will use their absent-sensor fallback values.
+
+    history : list[dict] | None
+        Past ~30 days of sleep records in the same format as sleep_records.
+        Used for Topt personalisation (≥7 nights) and debt calculation.
+
+    profile : dict | None
+        User profile for personalisation:
+            age           : int   — used for NSF age-adjusted Topt
+            topt_override : float — explicit sleep goal in minutes (highest priority)
+
+    hrv_baseline : float | None
+        Personal HRV baseline in ms (e.g. 90-day rolling average from history).
+        When provided, HRV is scored relative to this baseline rather than
+        the absolute 40-100ms population band. Pass None to use absolute scoring.
+
+    Returns
+    -------
+    SleepScoreResult
+        Full breakdown including sub-scores, multipliers, debt, and warnings.
+
+    Score order of operations
+    -------------------------
+        raw = (duration + quality) * stage_mult * spo2_collapse + recovery + debt
+        final = clamp(round(raw), 0, 100)
+
+    For single-session data, wrap in a list:
+        compute_sleep_score([{"startTimeMs": ..., ...}], ...)
+
+    For multi-session data (split nights), pass all sessions:
+        compute_sleep_score([session_1, session_2], ...)
+    """
+    warnings: list[str] = []
+
+    # ── Guard: nothing to score ──────────────────────────────────────────────
     if not sleep_records:
         return 0, "Poor"
 
-    # ── Step 2: decide optimal sleep target ──
-    Topt = _compute_topt(profile, history or [])
+    # ── Personalised sleep target ────────────────────────────────────────────
+    topt, mode = _compute_topt(profile, history or [])
 
-    # ── Step 3: flatten multi-session data ──
+    # ── Flatten multi-session data ───────────────────────────────────────────
     data = _preprocess_sessions(sleep_records, biometrics or [])
 
-    # ── Step 4: guard — T=0 means no actual sleep ──
     if data["T"] <= 0:
         return 0, "Poor"
 
-    # ── Step 5: compute the 3 sub-scores ──
-    d = _compute_duration_score(data["T"], Topt)
-    q = _compute_quality_score(
-            data["T"], data["D"], data["R"],
-            data["L"], data["W"], data["TB"])
-    r = _compute_recovery_score(
-            data["HRavg"], data["HRV"],
-            data["SpO2"],  data["BR"])
+    # ── Warn on suspicious data ──────────────────────────────────────────────
+    if data["T"] > data["TB"] + 5:
+        warnings.append("totalMin exceeds time-in-bed — possible record corruption")
+    if data["D"] + data["R"] + data["L"] > data["T"] + 30:
+        warnings.append("Stage minutes sum exceeds total sleep — stages were rescaled")
 
-    # ── Step 6: combine and grade ──
-    total = round(min(100.0, d + q + r), 2)
-    grade = ("Excellent" if total >= 90 else
-             "Good"      if total >= 75 else
-             "Average"   if total >= 60 else "Poor")
+    # ── Derived ratios ───────────────────────────────────────────────────────
+    total_sleep = min(data["T"], data["TB"]) if data["TB"] > 0 else data["T"]
+    deep_pct    = data["D"] / total_sleep if total_sleep > 0 else 0.0
+    rem_pct     = data["R"] / total_sleep if total_sleep > 0 else 0.0
 
-    return int(total), grade
+    # ── Component scores ─────────────────────────────────────────────────────
+    dur_score           = _duration_score(data["T"], topt)
+    qual_score, ppg_fail = _quality_score(
+        data["T"], data["D"], data["R"],
+        data["L"], data["W"], data["TB"]
+    )
+    rec_score = _recovery_score(
+        data["HRavg"], data["HRV"],
+        data["SpO2"],  data["BR"],
+        hrv_baseline,
+    )
+
+    if ppg_fail:
+        warnings.append("Sleep stage data absent — PPG sensor may have failed; "
+                        "stage multiplier set to 0.80")
+
+    # ── Multipliers ──────────────────────────────────────────────────────────
+    stage_mult   = _stage_presence_mult(deep_pct, rem_pct, ppg_failed=ppg_fail)
+    collapse_mult = _spo2_collapse_mult(data["SpO2"])
+
+    # ── Absent sensor warnings ───────────────────────────────────────────────
+    if data["HRavg"] is None:
+        warnings.append("Heart rate unavailable — using partial fallback (5/10)")
+    if data["HRV"] is None:
+        warnings.append("HRV unavailable — using partial fallback (5/10)")
+    if data["SpO2"] is None:
+        warnings.append("SpO2 unavailable — using partial fallback (2.5/5)")
+    if data["BR"] is None:
+        warnings.append("Breathing rate unavailable — using partial fallback (2.5/5)")
+
+    vitals_conf_mult = _vitals_confidence_mult(
+        data["HRavg"], data["HRV"], data["SpO2"], data["BR"]
+    )
+    if vitals_conf_mult < 1.0:
+        present = sum(
+            x is not None for x in [data["HRavg"], data["HRV"], data["SpO2"], data["BR"]]
+        )
+        warnings.append(
+            f"Biometric coverage incomplete ({present}/4 present) — "
+            f"confidence multiplier {vitals_conf_mult:.2f} applied"
+        )
+
+    # ── Sleep debt ───────────────────────────────────────────────────────────
+    history_mins = [
+        r["totalMin"] for r in (history or [])
+        if isinstance(r.get("totalMin"), (int, float)) and r["totalMin"] > 0
+    ]
+    debt = _debt_penalty(data["T"], history_mins, topt)
+    if debt <= -27:
+        warnings.append(f"Significant sleep debt detected — {abs(debt)} pt penalty applied")
+
+    # ── Final score ──────────────────────────────────────────────────────────
+    # Order of operations:
+    #   1. Sleep structure (duration + quality) is scaled by stage and SpO2 multipliers.
+    #      These come from the sleep record itself, not biometric sensors — they are
+    #      unaffected by whether the ring recorded HR/HRV/SpO2/BR tonight.
+    #   2. Recovery is scaled by vitals_conf_mult ONLY. A user who forgot their ring
+    #      still slept for a measurable duration and stage structure; only the recovery
+    #      assessment is uncertain, so only recovery takes the confidence penalty.
+    #   3. Debt is added last, outside all multipliers.
+    structure  = (dur_score + qual_score) * stage_mult * collapse_mult
+    raw        = structure + rec_score * vitals_conf_mult + debt
+    final      = max(0, min(100, round(raw)))
+    grade      = _grade(final)
+
+    return int(final), grade
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# UTILITIES
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _grade(score: int) -> str:
+    if score >= 90: return "Excellent"
+    if score >= 75: return "Good"
+    if score >= 60: return "Average"
+    return "Poor"

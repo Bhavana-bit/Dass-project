@@ -57,8 +57,6 @@ from __future__ import annotations
 import math
 import statistics
 from datetime import datetime, timezone
-from dataclasses import dataclass, field
-from typing import Optional
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -97,39 +95,6 @@ _MIN_HEALTHY_MIN: float = 390.0   # 6.5 h floor — prevents degraded baseline
                                    # from erasing debt signal
 _DEBT_RATE:       float = 6.0     # points lost per hour of cumulative debt
 _DEBT_MAX:        float = 42.0    # hard cap
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# PUBLIC DATA CLASSES
-# ─────────────────────────────────────────────────────────────────────────────
-
-@dataclass
-class SleepScoreResult:
-    """
-    Full breakdown of the sleep score for UI display.
-
-    Multipliers
-    -----------
-    stage_multiplier  — how complete the sleep stage picture is (0.8-1.0).
-                        Reflects PPG coverage quality, not sleep pathology.
-    spo2_multiplier   — safety collapse when SpO2 is dangerously low (0.5-1.0).
-                        Applied multiplicatively across the full score.
-    """
-    total_score:      int            # 0-100
-    grade:            str            # "Excellent" | "Good" | "Average" | "Poor"
-
-    duration_score:   float          # 0-40
-    quality_score:    float          # 0-30
-    recovery_score:   float          # 0-30
-
-    stage_multiplier: float          # 0.8-1.0
-    spo2_multiplier:  float          # 0.5-1.0
-    vitals_confidence_multiplier: float  # 0.6-1.0
-    debt_penalty:     int            # 0 to -42
-
-    topt_minutes:     float          # personalised target used this night
-    algorithm_mode:   str            # "Personalised" | "Age-adjusted" | "Standard"
-    data_warnings:    list[str] = field(default_factory=list)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -730,7 +695,7 @@ def compute_sleep_score(
     history:       list[dict]       | None = None,
     profile:       dict             | None = None,
     hrv_baseline:  float            | None = None,
-) -> SleepScoreResult:
+) -> tuple[int, str]:
     """
     Compute the sleep score for a single night.
 
@@ -791,7 +756,7 @@ def compute_sleep_score(
 
     # ── Guard: nothing to score ──────────────────────────────────────────────
     if not sleep_records:
-        return _empty_result("Standard")
+        return 0, "Poor"
 
     # ── Personalised sleep target ────────────────────────────────────────────
     topt, mode = _compute_topt(profile, history or [])
@@ -800,7 +765,7 @@ def compute_sleep_score(
     data = _preprocess_sessions(sleep_records, biometrics or [])
 
     if data["T"] <= 0:
-        return _empty_result(mode)
+        return 0, "Poor"
 
     # ── Warn on suspicious data ──────────────────────────────────────────────
     if data["T"] > data["TB"] + 5:
@@ -865,27 +830,20 @@ def compute_sleep_score(
         warnings.append(f"Significant sleep debt detected — {abs(debt)} pt penalty applied")
 
     # ── Final score ──────────────────────────────────────────────────────────
-    # Recovery is added OUTSIDE the multipliers so that physiological data
-    # is not collapsed by stage-sensor failure.
-    pre_debt   = (dur_score + qual_score) * stage_mult * collapse_mult + rec_score
-    raw        = pre_debt * vitals_conf_mult + debt
+    # Order of operations:
+    #   1. Sleep structure (duration + quality) is scaled by stage and SpO2 multipliers.
+    #      These come from the sleep record itself, not biometric sensors — they are
+    #      unaffected by whether the ring recorded HR/HRV/SpO2/BR tonight.
+    #   2. Recovery is scaled by vitals_conf_mult ONLY. A user who forgot their ring
+    #      still slept for a measurable duration and stage structure; only the recovery
+    #      assessment is uncertain, so only recovery takes the confidence penalty.
+    #   3. Debt is added last, outside all multipliers.
+    structure  = (dur_score + qual_score) * stage_mult * collapse_mult
+    raw        = structure + rec_score * vitals_conf_mult + debt
     final      = max(0, min(100, round(raw)))
     grade      = _grade(final)
 
-    return SleepScoreResult(
-        total_score      = final,
-        grade            = grade,
-        duration_score   = dur_score,
-        quality_score    = qual_score,
-        recovery_score   = rec_score,
-        stage_multiplier = stage_mult,
-        spo2_multiplier  = collapse_mult,
-        vitals_confidence_multiplier = vitals_conf_mult,
-        debt_penalty     = debt,
-        topt_minutes     = topt,
-        algorithm_mode   = mode,
-        data_warnings    = warnings,
-    )
+    return int(final), grade
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -897,15 +855,3 @@ def _grade(score: int) -> str:
     if score >= 75: return "Good"
     if score >= 60: return "Average"
     return "Poor"
-
-
-def _empty_result(mode: str) -> SleepScoreResult:
-    return SleepScoreResult(
-        total_score=0, grade="Poor",
-        duration_score=0.0, quality_score=0.0, recovery_score=0.0,
-        stage_multiplier=0.0, spo2_multiplier=1.0,
-        vitals_confidence_multiplier=0.0,
-        debt_penalty=0, topt_minutes=480.0,
-        algorithm_mode=mode,
-        data_warnings=["No sleep data detected"],
-    )
