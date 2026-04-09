@@ -110,6 +110,73 @@ def _exp_decay(value: float, center: float, spread: float) -> float:
     return math.exp(-abs(value - center) / spread)
 
 
+def _parse_datetime_ms(value: object) -> int | None:
+    if isinstance(value, (int, float)):
+        return int(value)
+    if isinstance(value, datetime):
+        dt = value
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return int(dt.timestamp() * 1000)
+    if isinstance(value, str) and value.strip():
+        try:
+            dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return int(dt.timestamp() * 1000)
+        except ValueError:
+            return None
+    return None
+
+
+def _first_numeric(record: dict, *keys: str) -> float | None:
+    for key in keys:
+        value = record.get(key)
+        if isinstance(value, (int, float)):
+            return float(value)
+    return None
+
+
+def _sleep_total_minutes(record: dict) -> float | None:
+    total = _first_numeric(record, "totalMin", "sleepDurationMinutes", "sleep_duration_minutes")
+    if total is not None:
+        return total
+
+    stages = [
+        _first_numeric(record, "deepMin", "deepSleepMinutes", "deep_sleep_minutes") or 0.0,
+        _first_numeric(record, "remMin", "remMinutes", "rem_minutes") or 0.0,
+        _first_numeric(record, "lightMin", "lightSleepMinutes", "light_sleep_minutes") or 0.0,
+    ]
+    stage_total = sum(stages)
+    return stage_total if stage_total > 0 else None
+
+
+def _normalize_sleep_session(record: dict) -> dict | None:
+    start_ms = _parse_datetime_ms(record.get("startTimeMs", record.get("startTime")))
+    end_ms = _parse_datetime_ms(record.get("endTimeMs", record.get("endTime")))
+    if start_ms is None or end_ms is None or end_ms <= start_ms:
+        return None
+
+    total_min = _sleep_total_minutes(record)
+    deep_min = _first_numeric(record, "deepMin", "deepSleepMinutes", "deep_sleep_minutes") or 0.0
+    rem_min = _first_numeric(record, "remMin", "remMinutes", "rem_minutes") or 0.0
+    light_min = _first_numeric(record, "lightMin", "lightSleepMinutes", "light_sleep_minutes") or 0.0
+    wake_min = _first_numeric(record, "wakeMin", "wakeMinutes", "wake_minutes") or 0.0
+
+    if total_min is None:
+        total_min = deep_min + rem_min + light_min
+
+    return dict(
+        startTimeMs=start_ms,
+        endTimeMs=end_ms,
+        totalMin=total_min,
+        deepMin=deep_min,
+        remMin=rem_min,
+        lightMin=light_min,
+        wakeMin=wake_min,
+    )
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # OPTIMAL SLEEP TARGET  (Topt)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -158,8 +225,8 @@ def _compute_topt(profile: dict | None, history: list[dict]) -> tuple[float, str
 
     if history:
         valid_totals = [
-            r["totalMin"] for r in history
-            if isinstance(r.get("totalMin"), (int, float)) and r["totalMin"] > 60
+            total for r in history
+            if (total := _sleep_total_minutes(r)) is not None and total > 60
         ]
         if len(valid_totals) >= 7:
             median_min = statistics.median(valid_totals)
@@ -189,26 +256,33 @@ def _preprocess_sessions(sessions: list[dict], biometrics: list[dict]) -> dict:
     Parameters
     ----------
     sessions : list of dicts
-        { startTimeMs, endTimeMs, totalMin, deepMin, remMin, lightMin, wakeMin }
+        Accepted sleep-session shapes:
+          - Normalized internal form: startTimeMs/endTimeMs/totalMin/deepMin/remMin/lightMin/wakeMin
+          - Firestore form returned by the backend readers: startTime/endTime/sleepDurationMinutes/
+            deepSleepMinutes/remMinutes/lightSleepMinutes/wakeMinutes
 
     biometrics : list of dicts
-        Preferred (backend model, from health.py):
-            { metricType, collectionTime, value }
-            metricType: "HEART_RATE" | "HRV" | "BLOOD_OXYGEN" | "BREATHING_RATE"
-
-        Also accepted (already-normalized shape):
-            { timestampMs, metric, value }
-            metric: "heart_rate" | "hrv" | "blood_oxygen" | "breathing_rate"
-
-        Raw ring payload compatibility (best-effort):
-            value may be nested under data.bpm / data.ms /
-            data.spo2Percent / data.breathsPerMin.
+        Accepted forms include:
+          - { timestampMs, metric, value }
+          - { collectionTime, metricType, heartRate | hrv | spo2 | breathingRate }
+        Raw ring payload compatibility (best-effort) is still supported when
+        values are nested under data.bpm / data.ms / data.spo2Percent /
+        data.breathsPerMin.
 
     Returns
     -------
     dict with keys: T, D, R, L, W, TB, HRavg, HRV, SpO2, BR
     None values in biometrics indicate the sensor was not available.
     """
+    if not sessions:
+        return dict(T=0, D=0, R=0, L=0, W=0, TB=0,
+                    HRavg=None, HRV=None, SpO2=None, BR=None)
+
+    sessions = [
+        session for session in (
+            _normalize_sleep_session(s) for s in sessions
+        ) if session is not None
+    ]
     if not sessions:
         return dict(T=0, D=0, R=0, L=0, W=0, TB=0,
                     HRavg=None, HRV=None, SpO2=None, BR=None)
@@ -232,20 +306,7 @@ def _preprocess_sessions(sessions: list[dict], biometrics: list[dict]) -> dict:
         return any(s["startTimeMs"] <= ts_ms <= s["endTimeMs"] for s in sessions)
 
     def parse_timestamp_ms(reading: dict) -> int | None:
-        ts = reading.get("timestampMs")
-        if isinstance(ts, (int, float)):
-            return int(ts)
-
-        ct = reading.get("collectionTime")
-        if isinstance(ct, str) and ct.strip():
-            try:
-                dt = datetime.fromisoformat(ct.strip().replace("Z", "+00:00"))
-                if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=timezone.utc)
-                return int(dt.timestamp() * 1000)
-            except ValueError:
-                return None
-        return None
+        return _parse_datetime_ms(reading.get("timestampMs", reading.get("collectionTime")))
 
     def normalize_metric(reading: dict) -> str | None:
         metric = reading.get("metric")
@@ -268,6 +329,18 @@ def _preprocess_sessions(sessions: list[dict], biometrics: list[dict]) -> dict:
 
     def extract_value(reading: dict) -> float | None:
         value = reading.get("value")
+        if isinstance(value, (int, float)):
+            return float(value)
+
+        metric = normalize_metric(reading)
+        if metric == "heart_rate":
+            value = reading.get("heartRate")
+        elif metric == "hrv":
+            value = reading.get("hrv")
+        elif metric == "blood_oxygen":
+            value = reading.get("spo2")
+        elif metric == "breathing_rate":
+            value = reading.get("breathingRate")
         if isinstance(value, (int, float)):
             return float(value)
 
@@ -715,10 +788,9 @@ def compute_sleep_score(
     biometrics : list[dict] | None
         HR/HRV/SpO2/BR readings that overlap the sleep window.
         Each record must contain:
-            timestampMs : int    — epoch ms
-            metric      : str    — "heart_rate" | "hrv" |
-                                   "blood_oxygen" | "breathing_rate"
-            value       : float
+            Accepted forms include:
+                { timestampMs, metric, value }
+                { collectionTime, metricType, heartRate | hrv | spo2 | breathingRate }
         Pass None or [] if no biometric data is available — all metrics
         will use their absent-sensor fallback values.
 
@@ -822,8 +894,8 @@ def compute_sleep_score(
 
     # ── Sleep debt ───────────────────────────────────────────────────────────
     history_mins = [
-        r["totalMin"] for r in (history or [])
-        if isinstance(r.get("totalMin"), (int, float)) and r["totalMin"] > 0
+        total for r in (history or [])
+        if (total := _sleep_total_minutes(r)) is not None and total > 0
     ]
     debt = _debt_penalty(data["T"], history_mins, topt)
     if debt <= -27:
