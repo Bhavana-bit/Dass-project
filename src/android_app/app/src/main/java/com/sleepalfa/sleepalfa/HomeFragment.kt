@@ -30,8 +30,9 @@ import java.util.Locale
 class HomeFragment : Fragment(R.layout.fragment_home) {
 
     companion object {
-        // TODO: move to BuildConfig / remote config once deployed
-        private const val BACKEND_URL = "http://10.0.2.2:8000"
+        // Now pulled from BuildConfig so it changes based on debug/release builds.
+        // See app/build.gradle.kts to update the Vercel URL.
+        private val BACKEND_URL = BuildConfig.BACKEND_URL
     }
 
     private val bluetoothViewModel: BluetoothViewModel by activityViewModels()

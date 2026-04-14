@@ -20,13 +20,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
+        debug {
+            buildConfigField("String", "BACKEND_URL", "\"http://10.0.2.2:8000\"")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // TODO: Update this URL after deploying the backend to Vercel
+            buildConfigField("String", "BACKEND_URL", "\"https://YOUR-BACKEND.vercel.app\"")
         }
     }
     sourceSets {
