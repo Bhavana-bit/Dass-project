@@ -1,117 +1,128 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:background="@color/deep_navy"
+    android:orientation="vertical">
 
+    <!-- Top bar with step indicator and skip -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="32dp"
-        android:gravity="center_horizontal">
-
-        <!-- Header -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/onboarding_title"
-            android:textAppearance="@style/TextAppearance.MaterialComponents.Headline5"
-            android:textStyle="bold" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="@dimen/spacing_lg"
+        android:paddingTop="@dimen/spacing_lg"
+        android:paddingBottom="@dimen/spacing_md">
 
         <TextView
-            android:layout_width="match_parent"
+            android:id="@+id/text_step_indicator"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="24dp"
-            android:text="@string/onboarding_subtitle"
-            android:textAppearance="@style/TextAppearance.MaterialComponents.Body1"
-            android:textColor="?android:attr/textColorSecondary" />
+            android:layout_weight="1"
+            android:text="Step 1 of 4"
+            android:textAppearance="@style/TextAppearance.SleepAlfa.Caption"
+            android:textColor="@color/text_secondary_dark" />
 
-        <!-- Age -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:hint="@string/age">
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/edit_onboard_age"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="number" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <!-- Weight -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:hint="@string/weight_kg">
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/edit_onboard_weight"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="numberDecimal" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <!-- Height -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:hint="@string/height_cm">
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/edit_onboard_height"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="number" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <!-- Gender -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/gender"
-            android:textAppearance="@style/TextAppearance.MaterialComponents.Body2"
-            android:layout_marginBottom="4dp" />
-
-        <Spinner
-            android:id="@+id/spinner_onboard_gender"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginBottom="24dp"
-            android:background="@android:drawable/btn_dropdown" />
-
-        <!-- Error text -->
-        <TextView
-            android:id="@+id/text_onboard_error"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="@android:color/holo_red_dark"
-            android:textSize="12sp"
-            android:visibility="gone"
-            android:layout_marginBottom="8dp" />
-
-        <!-- Continue button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_onboard_continue"
-            style="@style/Widget.MaterialComponents.Button"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/onboarding_continue"
-            app:cornerRadius="8dp" />
-
-        <!-- Skip link -->
         <TextView
             android:id="@+id/text_onboard_skip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:padding="8dp"
             android:text="@string/onboarding_skip"
-            android:textColor="@color/purple_500" />
+            android:textColor="@color/brand_purple_light"
+            android:textSize="14sp"
+            android:padding="@dimen/spacing_sm" />
+    </LinearLayout>
+
+    <!-- Progress bar -->
+    <ProgressBar
+        android:id="@+id/progress_onboarding"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_marginHorizontal="@dimen/spacing_lg"
+        android:max="4"
+        android:progress="1"
+        android:progressDrawable="@android:drawable/progress_horizontal"
+        android:progressTint="@color/brand_purple"
+        android:progressBackgroundTint="@color/border_dark" />
+
+    <!-- Scrollable content area -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="@dimen/spacing_lg"
+            android:paddingTop="@dimen/spacing_lg">
+
+            <!-- Step 1: Basic Info (age, weight, height, gender) -->
+            <include
+                android:id="@+id/step1_basic_info"
+                layout="@layout/onboarding_step1_basic" />
+
+            <!-- Step 2: Sleep Goals -->
+            <include
+                android:id="@+id/step2_sleep_goals"
+                layout="@layout/onboarding_step2_goals" />
+
+            <!-- Step 3: Occupation / Lifestyle -->
+            <include
+                android:id="@+id/step3_occupation"
+                layout="@layout/onboarding_step3_occupation" />
+
+            <!-- Step 4: Health Conditions -->
+            <include
+                android:id="@+id/step4_conditions"
+                layout="@layout/onboarding_step4_conditions" />
+
+        </FrameLayout>
+    </ScrollView>
+
+    <!-- Error text -->
+    <TextView
+        android:id="@+id/text_onboard_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/coral_red"
+        android:textSize="12sp"
+        android:visibility="gone"
+        android:paddingHorizontal="@dimen/spacing_lg"
+        android:layout_marginBottom="@dimen/spacing_sm" />
+
+    <!-- Bottom buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/spacing_lg"
+        android:paddingBottom="@dimen/spacing_lg"
+        android:paddingTop="@dimen/spacing_sm">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_onboard_back"
+            style="@style/Widget.SleepAlfa.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/button_height_primary"
+            android:layout_weight="1"
+            android:text="@string/onboarding_back"
+            android:visibility="gone"
+            android:layout_marginEnd="@dimen/spacing_sm" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_onboard_continue"
+            style="@style/Widget.SleepAlfa.Button.Primary"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/button_height_primary"
+            android:layout_weight="1"
+            android:text="@string/onboarding_continue" />
 
     </LinearLayout>
-</ScrollView>
+
+</LinearLayout>

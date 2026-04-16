@@ -4,7 +4,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/deep_navy">
 
     <!-- ── Filter chip bar ──────────────────────────── -->
     <HorizontalScrollView
@@ -14,7 +15,7 @@
         android:clipToPadding="false"
         android:fadingEdge="horizontal"
         android:fadingEdgeLength="16dp"
-        android:paddingHorizontal="12dp"
+        android:paddingHorizontal="@dimen/spacing_sm"
         android:requiresFadingEdge="horizontal"
         android:scrollbars="none"
         app:layout_constraintEnd_toEndOf="parent"
@@ -25,13 +26,13 @@
             android:id="@+id/chipGroupFilters"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingVertical="4dp"
+            android:paddingVertical="@dimen/spacing_xs"
             app:chipSpacingHorizontal="6dp"
             app:singleLine="true">
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipBleOnly"
-                style="@style/Widget.MaterialComponents.Chip.Filter"
+                style="@style/Widget.SleepAlfa.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
@@ -39,7 +40,7 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipHideUnnamed"
-                style="@style/Widget.MaterialComponents.Chip.Filter"
+                style="@style/Widget.SleepAlfa.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
@@ -55,7 +56,7 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="@dimen/spacing_md"
         android:paddingVertical="6dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -67,16 +68,18 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/no_devices_found"
-            android:textAppearance="@style/TextAppearance.MaterialComponents.Caption"
-            android:textColor="?android:attr/textColorSecondary" />
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:fontFamily="@font/inter" />
 
         <TextView
             android:id="@+id/txtDeviceCount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:textAppearance="@style/TextAppearance.MaterialComponents.Caption"
-            android:textColor="?android:attr/textColorSecondary"
+            android:layout_marginEnd="@dimen/spacing_sm"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:fontFamily="@font/inter"
             android:visibility="gone"
             tools:text="4 / 12 devices"
             tools:visibility="visible" />
@@ -85,7 +88,7 @@
             android:id="@+id/txtSortSelector"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="@dimen/spacing_sm"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
             app:drawableEndCompat="@android:drawable/arrow_down_float"
@@ -94,8 +97,9 @@
             android:paddingHorizontal="4dp"
             android:paddingVertical="2dp"
             android:text="@string/sort_signal"
-            android:textAppearance="@style/TextAppearance.MaterialComponents.Caption"
-            android:textColor="?attr/colorPrimary"
+            android:textColor="@color/brand_purple_light"
+            android:textSize="12sp"
+            android:fontFamily="@font/inter"
             android:textStyle="bold" />
 
         <ProgressBar
@@ -113,7 +117,7 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="8dp"
+        android:paddingBottom="@dimen/spacing_sm"
         app:layout_constraintBottom_toTopOf="@+id/btnScan"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -123,13 +127,12 @@
     <!-- ── Scan button ────────────────────────────── -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnScan"
-        style="@style/Widget.MaterialComponents.Button"
+        style="@style/Widget.SleepAlfa.Button.Primary"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginHorizontal="@dimen/spacing_md"
+        android:layout_marginBottom="@dimen/spacing_sm"
         android:text="@string/scan_bluetooth_devices"
-        app:cornerRadius="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />

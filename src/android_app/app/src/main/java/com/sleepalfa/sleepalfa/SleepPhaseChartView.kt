@@ -5,10 +5,9 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.util.AttributeSet
-import android.view.GestureDetector
 import android.view.MotionEvent
-import android.view.ScaleGestureDetector
 import android.view.View
 import androidx.core.content.ContextCompat
 import java.text.SimpleDateFormat
@@ -16,12 +15,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Hypnogram-style sleep stage chart showing a fixed 24-hour window.
+ * Hypnogram-style sleep stage chart.
  *
  * Y-axis bands (top → bottom): Awake, REM, Light, Deep.
- * X-axis: real clock time spanning exactly 24 hours.
- * Supports pinch-to-zoom, scroll/pan, and double-tap to reset.
- * Default zoom: 8 hours fits one screen width.
+ * X-axis: auto-fitted to the actual sleep window (first sleep phase → last sleep phase).
+ * Touch to reveal a vertical indicator with time and sleep stage tooltip.
  */
 @SuppressLint("ClickableViewAccessibility")
 class SleepPhaseChartView @JvmOverloads constructor(
@@ -41,33 +39,32 @@ class SleepPhaseChartView @JvmOverloads constructor(
     // ── Constants ────────────────────────────────────────
 
     companion object {
-        private const val WINDOW_HOURS = 24
-        /** Default: 8 hours visible per screen width. */
-        private const val DEFAULT_VISIBLE_HOURS = 8f
-        private const val MIN_VISIBLE_HOURS = 2f
-        private const val MAX_VISIBLE_HOURS = 24f
         private const val TIME_LABEL_HEIGHT_DP = 18f
+        /** Margin in minutes added before first and after last sleep phase. */
+        private const val MARGIN_MINUTES = 15
     }
 
     // ── State ────────────────────────────────────────────
 
     private var sleepPhases: List<Phase> = emptyList()
-    private var windowStartMs: Long = 0L
-    private var windowEndMs: Long = 0L
+    /** Visible time window — auto-fitted to actual sleep data. */
+    private var visStartMs: Long = 0L
+    private var visEndMs: Long = 0L
 
-    /** How many hours are currently visible in one screen width. */
-    private var visibleHours: Float = DEFAULT_VISIBLE_HOURS
-    /** Scroll offset in "hours from windowStart". */
-    private var scrollHoursOffset: Float = 0f
-
-    /** Fraction [0..1] of the last sleep block center within the 24-hour window. */
-    var lastSleepBlockCenterFraction: Float = 0.5f
-        private set
+    /** Touch indicator position; null when not touching. */
+    private var touchX: Float? = null
 
     /** Callback to enable/disable parent SwipeRefreshLayout. */
     var onTouchActiveChanged: ((active: Boolean) -> Unit)? = null
 
+    // kept for backward compat (HomeFragment references it, but no longer needed)
+    @Suppress("unused")
+    var lastSleepBlockCenterFraction: Float = 0.5f
+        private set
+
     // ── Paints ───────────────────────────────────────────
+
+    private val density = resources.displayMetrics.density
 
     private val paintDeep = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.sleep_deep); style = Paint.Style.FILL
@@ -86,96 +83,99 @@ class SleepPhaseChartView @JvmOverloads constructor(
     }
     private val paintTimeText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFB0B0B0.toInt()
-        textSize = 10f * resources.displayMetrics.density
+        textSize = 10f * density
+        textAlign = Paint.Align.CENTER
+    }
+    private val paintIndicator = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xCCFFFFFF.toInt(); strokeWidth = 1.5f * density
+    }
+    private val paintTooltipBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xDD1E2840.toInt(); style = Paint.Style.FILL
+    }
+    private val paintTooltipText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFFFFFFF.toInt()
+        textSize = 11f * density
         textAlign = Paint.Align.CENTER
     }
 
-    // ── Gesture detectors ─────────────────────────────────
+    // ── Touch handling ────────────────────────────────────
+    // Long-press activates the tooltip indicator; normal vertical drags
+    // pass through to the parent ScrollView so the page can scroll.
 
-    private val scaleDetector = ScaleGestureDetector(context,
-        object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
-            override fun onScale(detector: ScaleGestureDetector): Boolean {
-                // Pinch-in → zoom in (fewer visible hours), pinch-out → zoom out
-                val focusFrac = detector.focusX / width.toFloat()
-                val oldHours = visibleHours
-                visibleHours = (visibleHours / detector.scaleFactor)
-                    .coerceIn(MIN_VISIBLE_HOURS, MAX_VISIBLE_HOURS)
-                // Keep the focal point stable
-                scrollHoursOffset += (oldHours - visibleHours) * focusFrac
-                clampScroll()
-                invalidate()
-                return true
-            }
-        })
-
-    private val gestureDetector = GestureDetector(context,
-        object : GestureDetector.SimpleOnGestureListener() {
-            override fun onScroll(
-                e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float
-            ): Boolean {
-                // distanceX > 0 = finger moved left = scroll right
-                val hoursPerPx = visibleHours / width.toFloat()
-                scrollHoursOffset += distanceX * hoursPerPx
-                clampScroll()
-                invalidate()
-                return true
-            }
-
-            override fun onDoubleTap(e: MotionEvent): Boolean {
-                resetToDefault()
-                return true
-            }
-        })
+    private var touchDownX = 0f
+    private var touchDownY = 0f
+    private var tooltipActive = false
+    private val longPressRunnable = Runnable {
+        tooltipActive = true
+        parent?.requestDisallowInterceptTouchEvent(true)
+        onTouchActiveChanged?.invoke(true)
+        invalidate()
+    }
+    private val longPressTimeoutMs = 300L
+    private val touchSlop = android.view.ViewConfiguration.get(context).scaledTouchSlop
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                parent?.requestDisallowInterceptTouchEvent(true)
-                onTouchActiveChanged?.invoke(true)
+                touchDownX = event.x
+                touchDownY = event.y
+                touchX = event.x
+                tooltipActive = false
+                handler.postDelayed(longPressRunnable, longPressTimeoutMs)
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (tooltipActive) {
+                    touchX = event.x
+                    invalidate()
+                } else {
+                    val dx = event.x - touchDownX
+                    val dy = event.y - touchDownY
+                    if (Math.abs(dy) > touchSlop || Math.abs(dx) > touchSlop) {
+                        // User is scrolling — cancel long-press, let parent handle it
+                        handler.removeCallbacks(longPressRunnable)
+                        touchX = null
+                        invalidate()
+                        parent?.requestDisallowInterceptTouchEvent(false)
+                        return false
+                    }
+                }
+                return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                handler.removeCallbacks(longPressRunnable)
+                tooltipActive = false
                 parent?.requestDisallowInterceptTouchEvent(false)
                 onTouchActiveChanged?.invoke(false)
+                touchX = null
+                invalidate()
+                return true
             }
         }
-        var handled = scaleDetector.onTouchEvent(event)
-        handled = gestureDetector.onTouchEvent(event) || handled
-        return handled || super.onTouchEvent(event)
-    }
-
-    private fun clampScroll() {
-        scrollHoursOffset = scrollHoursOffset.coerceIn(
-            0f, (WINDOW_HOURS - visibleHours).coerceAtLeast(0f)
-        )
+        return super.onTouchEvent(event)
     }
 
     // ── Data setters ─────────────────────────────────────
 
-    fun setData(phases: List<Phase>, windowEnd: Long) {
-        windowEndMs = windowEnd
-        windowStartMs = windowEnd - WINDOW_HOURS * 3600_000L
+    fun setData(phases: List<Phase>, @Suppress("UNUSED_PARAMETER") windowEnd: Long) {
         sleepPhases = phases
             .filter { it.durationMinutes > 0 && it.startTimeMs > 0 }
             .sortedBy { it.startTimeMs }
 
-        // Compute center of last contiguous sleep block (non-awake) for scroll positioning
+        // Auto-fit visible window to actual sleep data
         val realSleep = sleepPhases.filter { it.type != "awake" }
         if (realSleep.isNotEmpty()) {
-            val lastPhase = realSleep.last()
-            var blockStart = lastPhase.startTimeMs
-            for (i in realSleep.size - 2 downTo 0) {
-                val prev = realSleep[i]
-                val prevEnd = prev.startTimeMs + prev.durationMinutes * 60_000L
-                if (realSleep[i + 1].startTimeMs - prevEnd > 5 * 60_000L) break
-                blockStart = prev.startTimeMs
-            }
-            val blockEnd = lastPhase.startTimeMs + lastPhase.durationMinutes * 60_000L
-            val blockCenterMs = (blockStart + blockEnd) / 2
-            lastSleepBlockCenterFraction =
-                ((blockCenterMs - windowStartMs).toFloat() / (windowEndMs - windowStartMs).toFloat())
-                    .coerceIn(0f, 1f)
+            val firstSleepStart = realSleep.first().startTimeMs
+            val lastSleepEnd = realSleep.last().let { it.startTimeMs + it.durationMinutes * 60_000L }
+            visStartMs = firstSleepStart - MARGIN_MINUTES * 60_000L
+            visEndMs = lastSleepEnd + MARGIN_MINUTES * 60_000L
+        } else if (sleepPhases.isNotEmpty()) {
+            visStartMs = sleepPhases.first().startTimeMs
+            visEndMs = sleepPhases.last().let { it.startTimeMs + it.durationMinutes * 60_000L }
         } else {
-            lastSleepBlockCenterFraction = 0.5f
+            val now = System.currentTimeMillis()
+            visStartMs = now - 8 * 3600_000L
+            visEndMs = now
         }
 
         invalidate()
@@ -188,7 +188,13 @@ class SleepPhaseChartView @JvmOverloads constructor(
     fun setAggregateData(deepMin: Int, lightMin: Int, remMin: Int, wakeMin: Int) {
         val now = System.currentTimeMillis()
         val total = deepMin + lightMin + remMin + wakeMin
-        if (total <= 0) { sleepPhases = emptyList(); windowStartMs = now - WINDOW_HOURS * 3600_000L; windowEndMs = now; invalidate(); return }
+        if (total <= 0) {
+            sleepPhases = emptyList()
+            visStartMs = now - 8 * 3600_000L
+            visEndMs = now
+            invalidate()
+            return
+        }
         var cursor = now - total * 60_000L
         val list = mutableListOf<Phase>()
         fun add(t: String, m: Int) { if (m > 0) { list.add(Phase(t, m, cursor)); cursor += m * 60_000L } }
@@ -196,29 +202,21 @@ class SleepPhaseChartView @JvmOverloads constructor(
         setData(list, now)
     }
 
-    /** Scroll so the given fraction [0..1] of the 24h window is centered. */
-    fun scrollToFraction(fraction: Float) {
-        val centerHour = fraction * WINDOW_HOURS
-        scrollHoursOffset = (centerHour - visibleHours / 2f).coerceIn(
-            0f, (WINDOW_HOURS - visibleHours).coerceAtLeast(0f)
-        )
-        invalidate()
-    }
+    /** No-op kept for backward compat. */
+    @Suppress("unused")
+    fun scrollToFraction(@Suppress("UNUSED_PARAMETER") fraction: Float) { /* no-op */ }
 
-    /** Reset zoom and scroll to default (8h visible, centered on last sleep). */
-    fun resetToDefault() {
-        visibleHours = DEFAULT_VISIBLE_HOURS
-        scrollToFraction(lastSleepBlockCenterFraction)
-    }
+    /** No-op kept for backward compat. */
+    @Suppress("unused")
+    fun resetToDefault() { /* no-op */ }
 
     // ── Drawing ──────────────────────────────────────────
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (windowEndMs <= windowStartMs) return
+        if (visEndMs <= visStartMs) return
 
         val w = width.toFloat()
-        val density = resources.displayMetrics.density
         val timeLabelH = TIME_LABEL_HEIGHT_DP * density
         val chartTop = 0f
         val chartBottom = height.toFloat() - timeLabelH
@@ -232,10 +230,6 @@ class SleepPhaseChartView @JvmOverloads constructor(
             "light" to chartTop + 2 * bandH,
             "deep"  to chartTop + 3 * bandH
         )
-
-        // The visible window in milliseconds
-        val visStartMs = windowStartMs + (scrollHoursOffset * 3600_000L).toLong()
-        val visEndMs = visStartMs + (visibleHours * 3600_000L).toLong()
 
         // Draw phases
         for (phase in sleepPhases) {
@@ -272,7 +266,7 @@ class SleepPhaseChartView @JvmOverloads constructor(
 
         // Hourly grid + labels
         val timeFmt = SimpleDateFormat("HH:mm", Locale.getDefault())
-        var tickMs = (visStartMs / 3600_000L) * 3600_000L
+        var tickMs = ((visStartMs / 3600_000L) + 1) * 3600_000L
         while (tickMs <= visEndMs) {
             val x = timeToX(tickMs, visStartMs, visEndMs, w)
             if (x in 0f..w) {
@@ -284,9 +278,66 @@ class SleepPhaseChartView @JvmOverloads constructor(
             }
             tickMs += 3600_000L
         }
+
+        // First and last time labels at edges
+        val firstLabel = timeFmt.format(Date(visStartMs))
+        val lastLabel = timeFmt.format(Date(visEndMs))
+        paintTimeText.textAlign = Paint.Align.LEFT
+        canvas.drawText(firstLabel, 0f, height.toFloat() - 2f * density, paintTimeText)
+        paintTimeText.textAlign = Paint.Align.RIGHT
+        canvas.drawText(lastLabel, w, height.toFloat() - 2f * density, paintTimeText)
+        paintTimeText.textAlign = Paint.Align.CENTER
+
+        // ── Touch indicator + tooltip ──
+        val tx = touchX
+        if (tx != null && tx in 0f..w) {
+            // Vertical line
+            canvas.drawLine(tx, chartTop, tx, chartBottom, paintIndicator)
+
+            // Find which phase is at this X position
+            val touchTimeMs = xToTime(tx, visStartMs, visEndMs, w)
+            val hitPhase = sleepPhases.firstOrNull { p ->
+                val pEnd = p.startTimeMs + p.durationMinutes * 60_000L
+                touchTimeMs in p.startTimeMs..pEnd
+            }
+
+            val timeStr = timeFmt.format(Date(touchTimeMs))
+            val typeStr = when (hitPhase?.type) {
+                "deep" -> "Deep Sleep"
+                "light" -> "Light Sleep"
+                "rem" -> "REM Sleep"
+                "awake" -> "Awake"
+                else -> "—"
+            }
+            val label = "$timeStr · $typeStr"
+
+            // Tooltip bubble
+            val textW = paintTooltipText.measureText(label)
+            val padH = 8f * density
+            val padV = 4f * density
+            val bubbleW = textW + padH * 2
+            val bubbleH = paintTooltipText.textSize + padV * 2
+            val bubbleX = (tx - bubbleW / 2f).coerceIn(0f, w - bubbleW)
+            val bubbleY = chartTop + 4f * density
+
+            canvas.drawRoundRect(
+                RectF(bubbleX, bubbleY, bubbleX + bubbleW, bubbleY + bubbleH),
+                6f * density, 6f * density, paintTooltipBg
+            )
+            canvas.drawText(
+                label,
+                bubbleX + bubbleW / 2f,
+                bubbleY + padV + paintTooltipText.textSize * 0.85f,
+                paintTooltipText
+            )
+        }
     }
 
     private fun timeToX(timeMs: Long, visStart: Long, visEnd: Long, totalWidth: Float): Float {
         return ((timeMs - visStart).toFloat() / (visEnd - visStart).toFloat()) * totalWidth
+    }
+
+    private fun xToTime(x: Float, visStart: Long, visEnd: Long, totalWidth: Float): Long {
+        return visStart + ((x / totalWidth) * (visEnd - visStart)).toLong()
     }
 }

@@ -4,14 +4,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.Toolbar
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavController
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.ui.AppBarConfiguration
-import androidx.navigation.ui.navigateUp
-import androidx.navigation.ui.setupActionBarWithNavController
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.ktx.Firebase
@@ -23,7 +19,6 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_NAVIGATE_TO_SCANNER = "navigate_to_scanner"
     }
 
-    private lateinit var appBarConfiguration: AppBarConfiguration
     private lateinit var navController: NavController
     lateinit var bluetoothViewModel: BluetoothViewModel
         private set
@@ -42,22 +37,12 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_main)
 
-        // ── Toolbar ─────────────────────────────────────────────────────────
-        val toolbar = findViewById<Toolbar>(R.id.toolbar)
-        setSupportActionBar(toolbar)
-
         // ── Bottom Navigation + NavController ───────────────────────────────
         val bottomNav = findViewById<BottomNavigationView>(R.id.bottom_nav)
 
         val navHostFragment = supportFragmentManager
             .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         navController = navHostFragment.navController
-
-        // Top-level destinations (show title, no back arrow)
-        appBarConfiguration = AppBarConfiguration(
-            setOf(R.id.nav_home, R.id.nav_sleep_coach, R.id.nav_devices, R.id.nav_profile)
-        )
-        setupActionBarWithNavController(navController, appBarConfiguration)
 
         // Custom bottom nav handling — avoids state saving so Scanner doesn't
         // persist across tab switches.
@@ -78,14 +63,21 @@ class MainActivity : AppCompatActivity() {
             navController.popBackStack(item.itemId, inclusive = false)
         }
 
-        // Keep bottom nav highlight in sync (Scanner → Devices, HealthData → Profile)
+        // Keep bottom nav highlight in sync (secondary destinations → parent tab)
         navController.addOnDestinationChangedListener { _, destination, _ ->
             val tabId = when (destination.id) {
-                R.id.nav_scanner -> R.id.nav_devices
-                R.id.nav_health_data -> R.id.nav_profile
+                R.id.nav_devices, R.id.nav_scanner, R.id.nav_health_data,
+                R.id.nav_edit_profile -> R.id.nav_profile
                 else -> destination.id
             }
             bottomNav.menu.findItem(tabId)?.isChecked = true
+
+            // Hide bottom nav on secondary destinations
+            val isTopLevel = destination.id in setOf(
+                R.id.nav_home, R.id.nav_goals, R.id.nav_sleep_coach,
+                R.id.nav_trends, R.id.nav_profile
+            )
+            bottomNav.visibility = if (isTopLevel) View.VISIBLE else View.GONE
         }
 
         // ── BluetoothViewModel (shared with all fragments) ─────────────────
@@ -110,7 +102,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onSupportNavigateUp(): Boolean {
-        return navController.navigateUp(appBarConfiguration) || super.onSupportNavigateUp()
+        return navController.navigateUp() || super.onSupportNavigateUp()
     }
 
     private fun navigateToLogin() {

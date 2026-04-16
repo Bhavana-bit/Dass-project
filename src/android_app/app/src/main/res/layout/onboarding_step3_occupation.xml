@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/onboarding_step3_title"
+        android:textAppearance="@style/TextAppearance.SleepAlfa.H2"
+        android:layout_marginBottom="@dimen/spacing_xs" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/onboarding_step3_subtitle"
+        android:textAppearance="@style/TextAppearance.SleepAlfa.Body"
+        android:textColor="@color/text_secondary_dark"
+        android:layout_marginBottom="@dimen/spacing_lg" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/occupation"
+        android:textAppearance="@style/TextAppearance.SleepAlfa.Caption"
+        android:textColor="@color/text_secondary_dark"
+        android:layout_marginBottom="@dimen/spacing_sm" />
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/chip_group_occupation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:singleSelection="true"
+        android:layout_marginBottom="@dimen/spacing_lg">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_occ_student"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/occupation_student" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_occ_office"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/occupation_office" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_occ_shift"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/occupation_shift" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_occ_remote"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/occupation_remote" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_occ_healthcare"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/occupation_healthcare" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_occ_other"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/occupation_other" />
+
+    </com.google.android.material.chip.ChipGroup>
+
+</LinearLayout>

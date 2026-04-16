@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/onboarding_step4_title"
+        android:textAppearance="@style/TextAppearance.SleepAlfa.H2"
+        android:layout_marginBottom="@dimen/spacing_xs" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/onboarding_step4_subtitle"
+        android:textAppearance="@style/TextAppearance.SleepAlfa.Body"
+        android:textColor="@color/text_secondary_dark"
+        android:layout_marginBottom="@dimen/spacing_lg" />
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/chip_group_conditions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:singleSelection="false">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_cond_apnea"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/condition_sleep_apnea" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_cond_insomnia"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/condition_insomnia" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_cond_restless"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/condition_restless_legs" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_cond_narcolepsy"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/condition_narcolepsy" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_cond_anxiety"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/condition_anxiety" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_cond_none"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/condition_none" />
+
+    </com.google.android.material.chip.ChipGroup>
+
+</LinearLayout>

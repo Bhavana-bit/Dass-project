@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ── Spacing (8dp grid) ── -->
+    <dimen name="spacing_xs">4dp</dimen>
+    <dimen name="spacing_sm">8dp</dimen>
+    <dimen name="spacing_md">16dp</dimen>
+    <dimen name="spacing_lg">24dp</dimen>
+    <dimen name="spacing_xl">32dp</dimen>
+
+    <!-- ── Corner Radius ── -->
+    <dimen name="radius_small">8dp</dimen>
+    <dimen name="radius_medium">12dp</dimen>
+    <dimen name="radius_large">16dp</dimen>
+    <dimen name="radius_pill">9999dp</dimen>
+
+    <!-- ── Button Heights ── -->
+    <dimen name="button_height_primary">48dp</dimen>
+    <dimen name="button_height_secondary">40dp</dimen>
+
+    <!-- ── Card ── -->
+    <dimen name="card_padding">16dp</dimen>
+    <dimen name="card_elevation">2dp</dimen>
+    <dimen name="card_accent_border_width">4dp</dimen>
+    <dimen name="card_accent_border_wide">6dp</dimen>
+
+    <!-- ── Icon Sizes ── -->
+    <dimen name="icon_sm">24dp</dimen>
+    <dimen name="icon_md">32dp</dimen>
+    <dimen name="icon_lg">48dp</dimen>
+    <dimen name="icon_xl">80dp</dimen>
+
+    <!-- ── Bottom Nav ── -->
+    <dimen name="bottom_nav_height">56dp</dimen>
+    <dimen name="bottom_nav_icon">24dp</dimen>
+
+    <!-- ── Profile Header ── -->
+    <dimen name="profile_avatar_size">80dp</dimen>
+    <dimen name="profile_header_height">180dp</dimen>
+
+    <!-- ── Chart Heights ── -->
+    <dimen name="chart_height_small">60dp</dimen>
+    <dimen name="chart_height_medium">140dp</dimen>
+    <dimen name="chart_height_large">200dp</dimen>
+
+    <!-- ── List Items ── -->
+    <dimen name="list_item_height">56dp</dimen>
+    <dimen name="list_item_padding_horizontal">16dp</dimen>
+
+    <!-- ── Progress Bar ── -->
+    <dimen name="progress_bar_height">8dp</dimen>
+
+    <!-- ── Aliases (used by layouts) ── -->
+    <dimen name="card_radius">12dp</dimen>
+    <dimen name="chart_height_sleep_phase">200dp</dimen>
+    <dimen name="chart_height_weekly">140dp</dimen>
+    <dimen name="progress_bar_height_large">12dp</dimen>
+</resources>

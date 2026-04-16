@@ -75,4 +75,16 @@ object FirestoreUserRepository {
             gender = snap.getString("gender") ?: ""
         )
     }
+
+    /**
+     * Save additional onboarding data (sleep goals, occupation, conditions).
+     */
+    suspend fun saveOnboardingExtras(extras: Map<String, Any>) {
+        val id = uid ?: return
+        val data = extras.toMutableMap()
+        data["updatedAt"] = com.google.firebase.firestore.FieldValue.serverTimestamp()
+        db.collection("users").document(id)
+            .set(data, SetOptions.merge())
+            .await()
+    }
 }

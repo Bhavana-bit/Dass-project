@@ -5,12 +5,13 @@ import android.os.Bundle
 import android.util.Patterns
 import android.view.View
 import android.widget.Button
-import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
@@ -34,10 +35,12 @@ class LoginActivity : AppCompatActivity() {
 
         auth = Firebase.auth
 
-        val usernameInput = findViewById<EditText>(R.id.input_username)
-        val emailInput = findViewById<EditText>(R.id.input_email)
-        val passwordInput = findViewById<EditText>(R.id.input_password)
-        val confirmPasswordInput = findViewById<EditText>(R.id.input_confirm_password)
+        val usernameLayout = findViewById<TextInputLayout>(R.id.layout_username)
+        val usernameInput = findViewById<TextInputEditText>(R.id.input_username)
+        val emailInput = findViewById<TextInputEditText>(R.id.input_email)
+        val passwordInput = findViewById<TextInputEditText>(R.id.input_password)
+        val confirmPasswordLayout = findViewById<TextInputLayout>(R.id.layout_confirm_password)
+        val confirmPasswordInput = findViewById<TextInputEditText>(R.id.input_confirm_password)
         val actionButton = findViewById<Button>(R.id.button_primary)
         val toggleText = findViewById<TextView>(R.id.text_toggle_mode)
         val usernameErrorText = findViewById<TextView>(R.id.text_username_error)
@@ -45,11 +48,11 @@ class LoginActivity : AppCompatActivity() {
         val passwordErrorText = findViewById<TextView>(R.id.text_password_error)
         val confirmPasswordErrorText = findViewById<TextView>(R.id.text_confirm_password_error)
 
-        updateUi(actionButton, toggleText, usernameInput, confirmPasswordInput)
+        updateUi(actionButton, toggleText, usernameLayout, confirmPasswordLayout)
 
         toggleText.setOnClickListener {
             isLoginMode = !isLoginMode
-            updateUi(actionButton, toggleText, usernameInput, confirmPasswordInput)
+            updateUi(actionButton, toggleText, usernameLayout, confirmPasswordLayout)
             clearAllErrors(usernameErrorText, emailErrorText, passwordErrorText, confirmPasswordErrorText)
         }
 
@@ -225,18 +228,18 @@ class LoginActivity : AppCompatActivity() {
 
     private fun updateUi(
         actionButton: Button, toggleText: TextView,
-        usernameInput: EditText, confirmPasswordInput: EditText
+        usernameLayout: TextInputLayout, confirmPasswordLayout: TextInputLayout
     ) {
         if (isLoginMode) {
             actionButton.text = getString(R.string.login)
             toggleText.text = getString(R.string.no_account_sign_up)
-            usernameInput.visibility = View.GONE
-            confirmPasswordInput.visibility = View.GONE
+            usernameLayout.visibility = View.GONE
+            confirmPasswordLayout.visibility = View.GONE
         } else {
             actionButton.text = getString(R.string.sign_up)
             toggleText.text = getString(R.string.have_account_log_in)
-            usernameInput.visibility = View.VISIBLE
-            confirmPasswordInput.visibility = View.VISIBLE
+            usernameLayout.visibility = View.VISIBLE
+            confirmPasswordLayout.visibility = View.VISIBLE
         }
     }
 

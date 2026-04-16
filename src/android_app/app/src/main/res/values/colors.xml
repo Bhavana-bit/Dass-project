@@ -1,43 +1,152 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
+    <!--
+         Figma Token Source: Mode 1.tokens.json
+         All hex values derived from the Figma design-token file.
+    -->
+
+    <!-- ── Legacy aliases (kept for compatibility) ── -->
+    <color name="purple_200">#FF6090E0</color>   <!-- blue.600 -->
+    <color name="purple_500">#FF3860C8</color>   <!-- brand.primary / blue.500 -->
+    <color name="purple_700">#FF2848A8</color>   <!-- brand.primary-pressed -->
+    <color name="teal_200">#FF48C8BC</color>     <!-- teal.600 -->
+    <color name="teal_700">#FF1C7068</color>     <!-- teal.400 -->
     <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <color name="white">#FFFFFFFF</color>        <!-- neutral.white -->
 
-    <!-- Sleep phases -->
-    <color name="sleep_deep">#FF3F51B5</color>
-    <color name="sleep_light">#FF7986CB</color>
-    <color name="sleep_rem">#FF9C27B0</color>
-    <color name="sleep_awake">#FFFFAB40</color>
+    <!-- ── Brand / Primary ── -->
+    <color name="brand_purple">#FF3860C8</color>        <!-- brand.primary  (blue.500) -->
+    <color name="brand_purple_light">#FF6090E0</color>  <!-- blue.600 -->
+    <color name="brand_purple_dark">#FF2848A8</color>   <!-- brand.primary-pressed -->
+    <color name="deep_navy">#FF0E1020</color>           <!-- bg.screen  (blue.100) -->
+    <color name="dark_card">#FF1E2248</color>           <!-- elevation.2 (blue.300) -->
+    <color name="light_purple_bg">#FF161830</color>     <!-- elevation.1 (blue.200) -->
 
-    <!-- Health metric cards (dark theme) -->
-    <color name="card_heart_rate">#FF3D2030</color>
-    <color name="card_blood_pressure">#FF252545</color>
-    <color name="card_spo2">#FF1A3038</color>
-    <color name="card_stress">#FF3D3520</color>
-    <color name="card_steps">#FF203D25</color>
+    <!-- ── Status / Accent Colors ── -->
+    <color name="emerald_green">#FF20A898</color>       <!-- semantic.success.default (teal.500) -->
+    <color name="status_blue">#FF3860C8</color>         <!-- semantic.info.default   (blue.500) -->
+    <color name="amber_warning">#FFE8A020</color>       <!-- semantic.warning.default -->
+    <color name="coral_red">#FFE04848</color>           <!-- semantic.danger.default -->
+    <color name="teal_accent">#FF20A898</color>         <!-- teal.500 -->
+    <color name="orange_accent">#FFF8C860</color>       <!-- semantic.warning.vivid -->
 
-    <!-- Score colors -->
-    <color name="score_good">#FF4CAF50</color>
-    <color name="score_bg">#FFF5F5F5</color>
+    <!-- ── Score Status Colors ── -->
+    <color name="score_excellent">#FF20A898</color>     <!-- semantic.success.default -->
+    <color name="score_good">#FF3860C8</color>          <!-- semantic.info.default -->
+    <color name="score_average">#FFE8A020</color>       <!-- semantic.warning.default -->
+    <color name="score_poor">#FFE04848</color>          <!-- semantic.danger.default -->
+    <color name="score_bg">#FF161830</color>            <!-- elevation.1 -->
 
-    <!-- Destructive action -->
-    <color name="destructive_red">#FFD32F2F</color>
-    <color name="destructive_red_bg">#FFFFEBEE</color>
+    <!-- ── Sleep Phases (Chart) ── -->
+    <color name="sleep_deep">#FF3D3490</color>          <!-- Figma deep sleep -->
+    <color name="sleep_light">#FF3860C8</color>         <!-- Figma light sleep -->
+    <color name="sleep_rem">#FF92B8F0</color>           <!-- Figma REM sleep -->
+    <color name="sleep_awake">#FFF8C860</color>         <!-- Figma awake -->
 
-    <!-- Bottom nav -->
-    <color name="bottom_nav_bg">#FF1E1E1E</color>
+    <!-- ── Health Metric Card Backgrounds ── -->
+    <color name="card_heart_rate">#FF280C0C</color>     <!-- semantic.danger.bg -->
+    <color name="card_blood_pressure">#FF161830</color> <!-- blue.200 -->
+    <color name="card_spo2">#FF102E2C</color>           <!-- semantic.success.bg -->
+    <color name="card_stress">#FF2A1E08</color>         <!-- semantic.warning.bg -->
+    <color name="card_steps">#FF1A0C30</color>          <!-- semantic.premium.bg -->
 
-    <!-- Dark surfaces -->
-    <color name="surface_dark">#FF121212</color>
-    <color name="surface_card_dark">#FF1E1E1E</color>
-    <color name="sleep_score_bg">#FF303030</color>
+    <!-- ── Health Metric Sparkline Colors ── -->
+    <color name="sparkline_heart_rate">#FFE04848</color> <!-- semantic.danger.default -->
+    <color name="sparkline_bp">#FF782020</color>         <!-- semantic.danger.subtle -->
+    <color name="sparkline_spo2">#FF20A898</color>       <!-- semantic.success.default -->
+    <color name="sparkline_stress">#FFE8A020</color>     <!-- semantic.warning.default -->
+    <color name="sparkline_steps">#FF5548B0</color>      <!-- brand.tertiary (violet.500) -->
+    <color name="sparkline_temp">#FFF8C860</color>       <!-- semantic.warning.vivid -->
 
-    <!-- Text on dark surfaces -->
-    <color name="text_primary_dark">#FFFFFFFF</color>
-    <color name="text_secondary_dark">#FFB0B0B0</color>
+    <!-- ── Destructive / Action ── -->
+    <color name="destructive_red">#FFE04848</color>     <!-- semantic.danger.default -->
+    <color name="destructive_red_bg">#FF280C0C</color>  <!-- semantic.danger.bg -->
+
+    <!-- ── Surface / Background ── -->
+    <color name="surface_dark">#FF0E1020</color>        <!-- bg.screen -->
+    <color name="surface_card_dark">#FF1E2248</color>   <!-- elevation.2 -->
+    <color name="sleep_score_bg">#FF1E2248</color>      <!-- elevation.2 -->
+    <color name="bottom_nav_bg">#FF161830</color>       <!-- elevation.1 -->
+
+    <!-- ── Text ── -->
+    <color name="text_primary_dark">#FFFFFFFF</color>   <!-- neutral.white -->
+    <color name="text_secondary_dark">#FF9298B4</color> <!-- neutral.700 -->
+    <color name="text_tertiary_dark">#FF6E7494</color>  <!-- neutral.600 -->
+    <color name="text_disabled_dark">#FF4E5270</color>  <!-- neutral.500 -->
+
+    <!-- ── Borders / Dividers ── -->
+    <color name="border_default">#FF283680</color>      <!-- border.default (blue.400) Figma -->
+    <color name="border_light">#FF363A50</color>        <!-- border.neutral (neutral.400) -->
+    <color name="border_dark">#FF1E2248</color>         <!-- border.subtle  (blue.300) -->
+    <color name="divider_dark">#FF1E2248</color>        <!-- border.subtle -->
+
+    <!-- ── Short aliases (used by layouts) ── -->
+    <color name="text_primary">#FFFFFFFF</color>        <!-- neutral.white -->
+    <color name="text_secondary">#FF9298B4</color>      <!-- neutral.700 -->
+    <color name="text_tertiary">#FF6E7494</color>       <!-- neutral.600 -->
+    <color name="nav_text_inactive">#FFBEC4D8</color>   <!-- neutral.800 Figma inactive nav -->
+    <color name="dark_surface">#FF242840</color>        <!-- elevation.3 -->
+    <color name="status_good">#FF20A898</color>         <!-- semantic.success.default -->
+    <color name="status_warning">#FFE8A020</color>      <!-- semantic.warning.default -->
+    <color name="status_bad">#FFE04848</color>          <!-- semantic.danger.default -->
+    <color name="chart_deep">#FF283680</color>          <!-- blue.400 -->
+    <color name="chart_light">#FF7A70D0</color>         <!-- violet.600 -->
+    <color name="chart_rem">#FF1A98B0</color>           <!-- semantic.coach.default -->
+
+    <!-- ── Figma Elevation Scale (for direct use) ── -->
+    <color name="elevation_0">#FF0E1020</color>         <!-- elevation.0 -->
+    <color name="elevation_1">#FF161830</color>         <!-- elevation.1 -->
+    <color name="elevation_2">#FF1E2248</color>         <!-- elevation.2 -->
+    <color name="elevation_3">#FF242840</color>         <!-- elevation.3 -->
+    <color name="elevation_4">#FF2C3258</color>         <!-- elevation.4 -->
+    <color name="elevation_5">#FF363A60</color>         <!-- elevation.5 -->
+
+    <!-- ── Figma Semantic (for direct use) ── -->
+    <color name="semantic_success_bg">#FF102E2C</color>
+    <color name="semantic_success">#FF20A898</color>
+    <color name="semantic_success_vivid">#FF48C8BC</color>
+    <color name="semantic_warning_bg">#FF2A1E08</color>
+    <color name="semantic_warning">#FFE8A020</color>
+    <color name="semantic_warning_vivid">#FFF8C860</color>
+    <color name="semantic_danger_bg">#FF280C0C</color>
+    <color name="semantic_danger">#FFE04848</color>
+    <color name="semantic_danger_vivid">#FFF08888</color>
+    <color name="semantic_info">#FF3860C8</color>
+    <color name="semantic_info_vivid">#FF80A8F0</color>
+    <color name="semantic_coach">#FF1A98B0</color>
+    <color name="semantic_coach_vivid">#FF50C8D8</color>
+    <color name="semantic_premium">#FF8858D8</color>
+    <color name="semantic_premium_vivid">#FFC8A0F8</color>
+
+    <!-- ── Figma Brand Accent Colors ── -->
+    <color name="brand_secondary">#FF20A898</color>     <!-- brand.secondary (teal.500) -->
+    <color name="brand_tertiary">#FF5548B0</color>      <!-- brand.tertiary (violet.500) -->
+    <color name="brand_ghost_bg">#FF283680</color>      <!-- brand.ghost-bg (blue.400) -->
+    <color name="brand_disabled_bg">#FF1E2248</color>   <!-- brand.disabled-bg (blue.300) -->
+
+    <!-- ── Figma Gradient Colors ── -->
+    <color name="gradient_home_start">#FF3860C8</color>  <!-- Home header gradient start (blue) -->
+    <color name="gradient_home_end">#FF38B0A8</color>    <!-- Home header gradient end (teal) -->
+    <color name="gradient_profile_start">#FF5548B0</color> <!-- Profile header purple -->
+    <color name="gradient_profile_mid">#FF3860C8</color>   <!-- Profile header blue -->
+    <color name="gradient_profile_end">#FF20A898</color>   <!-- Profile header teal -->
+    <color name="gradient_challenge_start">#FF3860C8</color> <!-- Challenge card gradient -->
+    <color name="gradient_challenge_end">#FF5548B0</color>
+
+    <!-- ── White alpha overlays ── -->
+    <color name="white_10">#1AFFFFFF</color>
+    <color name="white_15">#26FFFFFF</color>
+    <color name="white_20">#33FFFFFF</color>
+    <color name="white_60">#99FFFFFF</color>
+    <color name="white_70">#B3FFFFFF</color>
+    <color name="white_80">#CCFFFFFF</color>
+    <color name="white_90">#E6FFFFFF</color>
+
+    <!-- ── Coach card backgrounds (Figma) ── -->
+    <color name="coach_bg_teal">#FF0C1E24</color>
+    <color name="coach_border_teal">#FF1A98B0</color>
+    <color name="warning_bg">#FF2A1E08</color>
+    <color name="warning_border">#FFE8A020</color>
+    <color name="success_bg">#FF102E2C</color>
+    <color name="success_border">#FF20A898</color>
 </resources>

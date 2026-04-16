@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Top border line -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/border_default" />
+        </shape>
+    </item>
+    <!-- Background gradient offset 1dp from top for border -->
+    <item android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:startColor="@color/elevation_1"
+                android:endColor="@color/elevation_2"
+                android:angle="0" />
+        </shape>
+    </item>
+</layer-list>

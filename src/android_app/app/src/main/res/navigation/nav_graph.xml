@@ -5,6 +5,8 @@
     android:id="@+id/nav_graph"
     app:startDestination="@id/nav_home">
 
+    <!-- ── Bottom Nav Tabs (5 top-level destinations) ── -->
+
     <fragment
         android:id="@+id/nav_home"
         android:name="com.sleepalfa.sleepalfa.HomeFragment"
@@ -12,10 +14,47 @@
         tools:layout="@layout/fragment_home" />
 
     <fragment
+        android:id="@+id/nav_goals"
+        android:name="com.sleepalfa.sleepalfa.GoalsFragment"
+        android:label="@string/nav_goals"
+        tools:layout="@layout/fragment_goals" />
+
+    <fragment
         android:id="@+id/nav_sleep_coach"
         android:name="com.sleepalfa.sleepalfa.SleepCoachFragment"
         android:label="@string/nav_sleep_coach"
         tools:layout="@layout/fragment_sleep_coach" />
+
+    <fragment
+        android:id="@+id/nav_trends"
+        android:name="com.sleepalfa.sleepalfa.TrendsFragment"
+        android:label="@string/nav_trends"
+        tools:layout="@layout/fragment_trends" />
+
+    <fragment
+        android:id="@+id/nav_profile"
+        android:name="com.sleepalfa.sleepalfa.ProfileFragment"
+        android:label="@string/nav_profile"
+        tools:layout="@layout/fragment_profile">
+
+        <action
+            android:id="@+id/action_profile_to_health_data"
+            app:destination="@id/nav_health_data" />
+
+        <action
+            android:id="@+id/action_profile_to_edit_profile"
+            app:destination="@id/nav_edit_profile" />
+
+        <action
+            android:id="@+id/action_profile_to_devices"
+            app:destination="@id/nav_devices" />
+
+        <action
+            android:id="@+id/action_profile_to_scanner"
+            app:destination="@id/nav_scanner" />
+    </fragment>
+
+    <!-- ── Secondary destinations (navigated from profile or other fragments) ── -->
 
     <fragment
         android:id="@+id/nav_devices"
@@ -39,21 +78,6 @@
         android:name="com.sleepalfa.sleepalfa.HealthDataFragment"
         android:label="@string/nav_health_data"
         tools:layout="@layout/fragment_health_data" />
-
-    <fragment
-        android:id="@+id/nav_profile"
-        android:name="com.sleepalfa.sleepalfa.ProfileFragment"
-        android:label="@string/nav_profile"
-        tools:layout="@layout/fragment_profile">
-
-        <action
-            android:id="@+id/action_profile_to_health_data"
-            app:destination="@id/nav_health_data" />
-
-        <action
-            android:id="@+id/action_profile_to_edit_profile"
-            app:destination="@id/nav_edit_profile" />
-    </fragment>
 
     <fragment
         android:id="@+id/nav_edit_profile"

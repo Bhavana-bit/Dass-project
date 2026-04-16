@@ -7,10 +7,12 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.google.firebase.auth.FirebaseAuth
 import com.sleepalfa.sleepalfa.api.SleepAlfaApiClient
 import com.sleepalfa.sleepalfa.data.FirestoreHealthRepository
-import com.sleepalfa.sleepalfa.extraction.models.HealthRecord
+import com.sleepalfa.sleepalfa.data.FirestoreUserRepository
 import com.sleepalfa.sleepalfa.extraction.sleepring.RingBleDataExtractor
 import com.sleepalfa.sleepalfa.util.ConnectionPreflight
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +51,20 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             swipeRefresh.isEnabled = !active
         }
 
+        // ── Greeting ──
+        setupGreeting(view)
+
+        // ── Card navigation ──
+        view.findViewById<View>(R.id.card_challenge).setOnClickListener {
+            findNavController().navigate(R.id.nav_goals)
+        }
+        view.findViewById<View>(R.id.card_alert_breathing).setOnClickListener {
+            findNavController().navigate(R.id.nav_sleep_coach)
+        }
+        view.findViewById<View>(R.id.card_coach_insight).setOnClickListener {
+            findNavController().navigate(R.id.nav_sleep_coach)
+        }
+
         // Load dashboard data from Firestore
         loadDashboardData(view)
 
@@ -64,65 +80,50 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         view?.let { loadDashboardData(it) }
     }
 
+    // ── Greeting based on time of day ──────────────────────
+
+    private fun setupGreeting(view: View) {
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val greeting = when {
+            hour < 5  -> "Good Night"
+            hour < 12 -> "Good Morning"
+            hour < 17 -> "Good Afternoon"
+            hour < 21 -> "Good Evening"
+            else      -> "Good Night"
+        }
+
+        val txtGreeting = view.findViewById<TextView>(R.id.txt_greeting)
+        view.findViewById<TextView>(R.id.txt_last_synced).text =
+            getString(R.string.home_synced_just_now)
+
+        // Load saved name from Firestore first, fall back to Auth displayName
+        viewLifecycleOwner.lifecycleScope.launch {
+            var name: String? = null
+            try {
+                val profile = FirestoreUserRepository.loadProfile()
+                name = profile?.username?.takeIf { it.isNotBlank() }
+            } catch (_: Exception) { /* fall through */ }
+            if (name == null) {
+                name = FirebaseAuth.getInstance().currentUser
+                    ?.displayName?.takeIf { it.isNotBlank() }
+            }
+            if (isAdded) {
+                txtGreeting.text = "$greeting, ${name ?: "User"}"
+            }
+        }
+
+        // Show immediately with Auth name while Firestore loads
+        val quickName = FirebaseAuth.getInstance().currentUser
+            ?.displayName?.takeIf { it.isNotBlank() } ?: "User"
+        txtGreeting.text = "$greeting, $quickName"
+    }
+
     // ── Load latest metrics from Firestore ──────────────────
 
     private fun loadDashboardData(view: View) {
         viewLifecycleOwner.lifecycleScope.launch {
             if (!isAdded) return@launch
             val dash = getString(R.string.dash_value)
-
-            // ── Heart Rate ──
-            try {
-                val hrData = FirestoreHealthRepository.getLatestRecord("HEART_RATE")
-                val hr = (hrData?.get("heartRate") as? Number)?.toInt()
-                view.findViewById<TextView>(R.id.txt_heart_rate).text =
-                    hr?.toString() ?: dash
-
-                // Show the date when the health data was collected
-                val metricsTime = hrData?.get("collectionTime") as? String
-                view.findViewById<TextView>(R.id.txt_metrics_sync_date).text =
-                    formatSyncDate(metricsTime) ?: dash
-            } catch (_: Exception) { /* leave default */ }
-
-            // ── Blood Pressure ──
-            try {
-                val bpData = FirestoreHealthRepository.getLatestRecord("BLOOD_PRESSURE")
-                val sys = (bpData?.get("systolic") as? Number)?.toInt()
-                val dia = (bpData?.get("diastolic") as? Number)?.toInt()
-                view.findViewById<TextView>(R.id.txt_blood_pressure).text =
-                    if (sys != null && dia != null) "$sys/$dia" else dash
-            } catch (_: Exception) { /* leave default */ }
-
-            // ── SpO2 ──
-            try {
-                val spo2Data = FirestoreHealthRepository.getLatestRecord("BLOOD_OXYGEN")
-                val spo2 = (spo2Data?.get("spo2") as? Number)?.toInt()
-                view.findViewById<TextView>(R.id.txt_spo2).text =
-                    spo2?.toString() ?: dash
-            } catch (_: Exception) { /* leave default */ }
-
-            // ── Stress (derived from HRV) ──
-            try {
-                val hrvData = FirestoreHealthRepository.getLatestRecord("HRV")
-                val hrvMs = (hrvData?.get("hrv") as? Number)?.toInt()
-                view.findViewById<TextView>(R.id.txt_stress).text = when {
-                    hrvMs == null -> dash
-                    hrvMs <= 30 -> getString(R.string.stress_high)
-                    hrvMs <= 50 -> getString(R.string.stress_moderate)
-                    hrvMs <= 70 -> getString(R.string.stress_low)
-                    else -> getString(R.string.stress_very_low)
-                }
-            } catch (_: Exception) { /* leave default */ }
-
-            // ── Steps (sum of latest day's sport records) ──
-            try {
-                val sportRecords = FirestoreHealthRepository.getLatestDaySportRecords()
-                val totalSteps = sportRecords.sumOf {
-                    (it["steps"] as? Number)?.toInt() ?: 0
-                }
-                view.findViewById<TextView>(R.id.txt_steps).text =
-                    if (totalSteps > 0) totalSteps.toString() else dash
-            } catch (_: Exception) { /* leave default */ }
 
             // ── Sleep Score (from backend) ──
             try {
@@ -138,47 +139,41 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 val sleepRecords = FirestoreHealthRepository.getRecentSleepRecords(24)
                 populateSleepAnalytics(view, sleepRecords)
 
-                // Show the date of the sleep data (startTime of earliest record)
+                // Update "Synced …" with the date of the sleep data
                 val earliestStart = sleepRecords
                     .mapNotNull { it["startTime"] as? String }
                     .minOrNull()
-                view.findViewById<TextView>(R.id.txt_sleep_sync_date).text =
-                    formatSyncDate(earliestStart) ?: dash
+                val syncLabel = formatSyncDate(earliestStart)
+                view.findViewById<TextView>(R.id.txt_last_synced).text =
+                    if (syncLabel != null) getString(R.string.home_synced_format, syncLabel)
+                    else getString(R.string.home_synced_just_now)
             } catch (_: Exception) { /* leave default */ }
         }
     }
 
     private fun populateSleepAnalytics(view: View, sleepRecords: List<Map<String, Any?>>) {
-        val txtTotal = view.findViewById<TextView>(R.id.txt_total_sleep_time)
         val txtDeep = view.findViewById<TextView>(R.id.txt_deep_duration)
         val txtLight = view.findViewById<TextView>(R.id.txt_light_duration)
         val txtRem = view.findViewById<TextView>(R.id.txt_rem_duration)
+        val txtNap = view.findViewById<TextView>(R.id.txt_nap_summary)
         val sleepChart = view.findViewById<SleepPhaseChartView>(R.id.sleep_phase_chart)
 
         if (sleepRecords.isEmpty()) {
             val dash = getString(R.string.dash_value)
-            txtTotal.text = dash
             txtDeep.text = dash
             txtLight.text = dash
             txtRem.text = dash
+            txtNap.visibility = View.GONE
             sleepChart.setAggregateData(0, 0, 0, 0)
             return
         }
 
         val isoFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
+        val timeFmt = SimpleDateFormat("h:mm a", Locale.getDefault())
 
-        // Merge all sleep records from the window
-        var totalMin = 0; var deepMin = 0; var lightMin = 0; var remMin = 0; var wakeMin = 0
+        // Collect all phases from all records (oldest-first)
         val allPhases = mutableListOf<SleepPhaseChartView.Phase>()
-
-        // Process records oldest-first so phases appear chronologically
         for (rec in sleepRecords.reversed()) {
-            totalMin += (rec["sleepDurationMinutes"] as? Number)?.toInt() ?: 0
-            deepMin += (rec["deepSleepMinutes"] as? Number)?.toInt() ?: 0
-            lightMin += (rec["lightSleepMinutes"] as? Number)?.toInt() ?: 0
-            remMin += (rec["remMinutes"] as? Number)?.toInt() ?: 0
-            wakeMin += (rec["wakeMinutes"] as? Number)?.toInt() ?: 0
-
             val rawPhases = rec["sleepPhases"] as? List<*>
             if (rawPhases != null) {
                 rawPhases.mapNotNull { item ->
@@ -194,60 +189,96 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             }
         }
 
-        txtTotal.text = formatMinutes(totalMin)
-        txtDeep.text = formatMinutes(deepMin)
-        txtLight.text = formatMinutes(lightMin)
-        txtRem.text = if (remMin > 0) formatMinutes(remMin) else "0 min"
-
-        // Build phase list for the chart, filling gaps with explicit awake phases
-        // so the hypnogram line connects through them.
         val nowMs = System.currentTimeMillis()
-        val windowStartMs = nowMs - 24 * 3600_000L
-        var timestampedSleep = allPhases.filter { it.startTimeMs > 0 && it.type != "awake" }
+
+        // Get timestamped, non-awake phases sorted chronologically
+        var sleepPhases = allPhases.filter { it.startTimeMs > 0 && it.type != "awake" }
             .sortedBy { it.startTimeMs }
 
-        if (timestampedSleep.isEmpty() && allPhases.isNotEmpty()) {
-            // Phases without timestamps — build synthetic times from record start
+        if (sleepPhases.isEmpty() && allPhases.isNotEmpty()) {
+            // Fallback: build synthetic timestamps
             val startStr = sleepRecords.mapNotNull { it["startTime"] as? String }.minOrNull()
             val baseMs = if (startStr != null) {
                 try { isoFmt.parse(startStr)?.time ?: nowMs } catch (_: Exception) { nowMs }
             } else nowMs
             var cursor = baseMs
-            timestampedSleep = allPhases.filter { it.type != "awake" }.map { p ->
+            sleepPhases = allPhases.filter { it.type != "awake" }.map { p ->
                 val ph = SleepPhaseChartView.Phase(p.type, p.durationMinutes, cursor)
                 cursor += p.durationMinutes * 60_000L
                 ph
             }
         }
 
-        // Fill gaps between sleep phases with awake phases
+        if (sleepPhases.isEmpty()) {
+            val dash = getString(R.string.dash_value)
+            txtDeep.text = dash; txtLight.text = dash; txtRem.text = dash
+            txtNap.visibility = View.GONE
+            sleepChart.setAggregateData(0, 0, 0, 0)
+            return
+        }
+
+        // ── Split phases into sessions (gap > 60min = new session) ──
+        val sessionGapMs = 60 * 60_000L
+        val sessions = mutableListOf<MutableList<SleepPhaseChartView.Phase>>()
+        var currentSession = mutableListOf(sleepPhases.first())
+        for (i in 1 until sleepPhases.size) {
+            val prevEnd = sleepPhases[i - 1].startTimeMs +
+                sleepPhases[i - 1].durationMinutes * 60_000L
+            if (sleepPhases[i].startTimeMs - prevEnd > sessionGapMs) {
+                sessions.add(currentSession)
+                currentSession = mutableListOf()
+            }
+            currentSession.add(sleepPhases[i])
+        }
+        sessions.add(currentSession)
+
+        // Pick the longest session as "main night"
+        val mainSession = sessions.maxByOrNull { session ->
+            session.sumOf { it.durationMinutes }
+        } ?: sessions.first()
+
+        // Other sessions = naps
+        val napSessions = sessions.filter { it !== mainSession }
+
+        // ── Compute durations for the main session only ──
+        var deepMin = 0; var lightMin = 0; var remMin = 0
+        for (p in mainSession) {
+            when (p.type) {
+                "deep" -> deepMin += p.durationMinutes
+                "light" -> lightMin += p.durationMinutes
+                "rem" -> remMin += p.durationMinutes
+            }
+        }
+        txtDeep.text = formatMinutes(deepMin)
+        txtLight.text = formatMinutes(lightMin)
+        txtRem.text = if (remMin > 0) formatMinutes(remMin) else "0 min"
+
+        // ── Nap summary ──
+        if (napSessions.isNotEmpty()) {
+            val napTotalMin = napSessions.sumOf { sess -> sess.sumOf { it.durationMinutes } }
+            val napStart = napSessions.first().first().startTimeMs
+            val napTimeStr = timeFmt.format(Date(napStart))
+            txtNap.text = "+ ${formatMinutes(napTotalMin)} nap at $napTimeStr"
+            txtNap.visibility = View.VISIBLE
+        } else {
+            txtNap.visibility = View.GONE
+        }
+
+        // ── Build filled phases for chart (main session only) ──
         val filledPhases = mutableListOf<SleepPhaseChartView.Phase>()
-        if (timestampedSleep.isNotEmpty()) {
-            // Awake from window start to first sleep phase
-            val firstStart = timestampedSleep.first().startTimeMs
-            val gapBefore = ((firstStart - windowStartMs) / 60_000L).toInt()
-            if (gapBefore > 0) {
-                filledPhases.add(SleepPhaseChartView.Phase("awake", gapBefore, windowStartMs))
+        val sessionStart = mainSession.first().startTimeMs
+        for (i in mainSession.indices) {
+            // Gap before this phase = awake
+            val expectedStart = if (i == 0) sessionStart
+            else mainSession[i - 1].startTimeMs + mainSession[i - 1].durationMinutes * 60_000L
+            val gapMin = ((mainSession[i].startTimeMs - expectedStart) / 60_000L).toInt()
+            if (gapMin > 0) {
+                filledPhases.add(SleepPhaseChartView.Phase("awake", gapMin, expectedStart))
             }
-            for (i in timestampedSleep.indices) {
-                filledPhases.add(timestampedSleep[i])
-                val curEnd = timestampedSleep[i].startTimeMs +
-                    timestampedSleep[i].durationMinutes * 60_000L
-                val nextStart = if (i + 1 < timestampedSleep.size)
-                    timestampedSleep[i + 1].startTimeMs else nowMs
-                val gapMin = ((nextStart - curEnd) / 60_000L).toInt()
-                if (gapMin > 0) {
-                    filledPhases.add(SleepPhaseChartView.Phase("awake", gapMin, curEnd))
-                }
-            }
+            filledPhases.add(mainSession[i])
         }
 
         sleepChart.setData(filledPhases, nowMs)
-
-        // Center on the last sleep block after layout
-        sleepChart.post {
-            sleepChart.scrollToFraction(sleepChart.lastSleepBlockCenterFraction)
-        }
     }
 
     private fun formatMinutes(min: Int): String {

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/onboarding_step2_title"
+        android:textAppearance="@style/TextAppearance.SleepAlfa.H2"
+        android:layout_marginBottom="@dimen/spacing_xs" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/onboarding_step2_subtitle"
+        android:textAppearance="@style/TextAppearance.SleepAlfa.Body"
+        android:textColor="@color/text_secondary_dark"
+        android:layout_marginBottom="@dimen/spacing_lg" />
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/chip_group_goals"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:singleSelection="false">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_goal_better_sleep"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/goal_better_sleep" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_goal_consistent"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/goal_consistent_schedule" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_goal_snoring"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/goal_reduce_snoring" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_goal_insomnia"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/goal_manage_insomnia" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_goal_patterns"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/goal_track_patterns" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_goal_energy"
+            style="@style/Widget.SleepAlfa.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/goal_improve_energy" />
+
+    </com.google.android.material.chip.ChipGroup>
+
+</LinearLayout>

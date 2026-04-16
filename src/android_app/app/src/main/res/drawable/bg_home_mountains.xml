@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Back layer – wavy ridgeline (64% opacity) -->
+    <item>
+        <vector
+            android:width="413dp"
+            android:height="36dp"
+            android:viewportWidth="413"
+            android:viewportHeight="36">
+            <path
+                android:fillColor="#A30E1020"
+                android:pathData="M63.325,0 C33.188,0 0.118,10.356 0.118,10.356 V36 H412.118 V10.356 C412.118,10.356 390.506,0 357.676,0 C324.847,0 326.661,10.356 285.242,10.356 C243.823,10.356 246.582,0 212.346,0 C178.11,0 168.865,8.5 134.845,8.5 C100.826,8.5 93.461,0 63.325,0 Z" />
+        </vector>
+    </item>
+
+    <!-- Mid layer – rolling wave (64% opacity) -->
+    <item>
+        <vector
+            android:width="413dp"
+            android:height="36dp"
+            android:viewportWidth="413"
+            android:viewportHeight="36">
+            <path
+                android:fillColor="#A30E1020"
+                android:pathData="M202.665,25.944 C241.064,18.884 366.595,13.273 412.118,25.944 L412,36 H0 L0.118,25.944 C10.399,29.506 43.481,36.416 93.566,35.561 C143.65,34.707 187.167,28.794 202.665,25.944 Z" />
+        </vector>
+    </item>
+
+    <!-- Front layer – solid, blends into deep_navy -->
+    <item>
+        <vector
+            android:width="413dp"
+            android:height="36dp"
+            android:viewportWidth="413"
+            android:viewportHeight="36">
+            <path
+                android:fillColor="#0E1020"
+                android:pathData="M0.118,25.91 C54.836,12.736 152.319,7.994 210.49,25.693 C225.682,30.315 268.689,35.02 318.774,35.922 L335.876,35.922 C376.368,35.174 403.057,29.224 412.118,25.91 V35.922 L335.876,35.922 C330.423,36.023 324.719,36.029 318.774,35.922 H0.118 V25.91 Z" />
+        </vector>
+    </item>
+
+</layer-list>

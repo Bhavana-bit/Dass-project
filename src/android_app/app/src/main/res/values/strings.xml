@@ -23,6 +23,9 @@
     <string name="error_username_required">Username is required.</string>
     <string name="error_confirm_password_required">Please confirm your password.</string>
     <string name="error_passwords_dont_match">Passwords do not match.</string>
+    <string name="login_subtitle">Track your sleep, improve your life</string>
+    <string name="login_or_divider">or</string>
+    <string name="login_forgot_password">Forgot Password?</string>
 
     <!-- Login Loading -->
     <string name="logging_in">Logging in…</string>
@@ -33,7 +36,49 @@
     <string name="onboarding_subtitle">Tell us a bit about yourself so we can personalize your sleep insights.</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_skip">Skip for now</string>
+    <string name="onboarding_finish">Get Started</string>
+    <string name="onboarding_back">Back</string>
     <string name="error_fill_at_least_one">Please fill in at least one field.</string>
+    <string name="onboarding_step_format">Step %1$d of %2$d</string>
+
+    <!-- Onboarding Step 1: Basic Info -->
+    <string name="onboarding_step1_title">Basic Information</string>
+    <string name="onboarding_step1_subtitle">Help us personalize your experience.</string>
+    <string name="date_of_birth">Date of Birth</string>
+    <string name="select_date">Select Date</string>
+
+    <!-- Onboarding Step 2: Sleep Goals -->
+    <string name="onboarding_step2_title">Sleep Goals</string>
+    <string name="onboarding_step2_subtitle">What would you like to achieve?</string>
+    <string name="goal_better_sleep">Better Sleep Quality</string>
+    <string name="goal_consistent_schedule">Consistent Schedule</string>
+    <string name="goal_reduce_snoring">Reduce Snoring</string>
+    <string name="goal_manage_insomnia">Manage Insomnia</string>
+    <string name="goal_track_patterns">Track Sleep Patterns</string>
+    <string name="goal_improve_energy">Improve Daytime Energy</string>
+
+    <!-- Onboarding Step 3: Occupation -->
+    <string name="onboarding_step3_title">Your Lifestyle</string>
+    <string name="onboarding_step3_subtitle">This helps us understand your sleep schedule needs.</string>
+    <string name="occupation">Occupation</string>
+    <string name="occupation_student">Student</string>
+    <string name="occupation_office">Office Worker</string>
+    <string name="occupation_shift">Shift Worker</string>
+    <string name="occupation_remote">Remote Worker</string>
+    <string name="occupation_healthcare">Healthcare</string>
+    <string name="occupation_other">Other</string>
+    <string name="typical_bedtime">Typical Bedtime</string>
+    <string name="typical_wake_time">Typical Wake Time</string>
+
+    <!-- Onboarding Step 4: Health Conditions -->
+    <string name="onboarding_step4_title">Health Conditions</string>
+    <string name="onboarding_step4_subtitle">Select any conditions that apply (optional).</string>
+    <string name="condition_sleep_apnea">Sleep Apnea</string>
+    <string name="condition_insomnia">Insomnia</string>
+    <string name="condition_restless_legs">Restless Legs Syndrome</string>
+    <string name="condition_narcolepsy">Narcolepsy</string>
+    <string name="condition_anxiety">Anxiety / Stress</string>
+    <string name="condition_none">None of the above</string>
 
     <!-- Bluetooth Scanning -->
     <string name="scan_bluetooth_devices">Scan Bluetooth Devices</string>
@@ -63,6 +108,14 @@
     <string name="open_settings">Open Settings</string>
     <string name="cancel">Cancel</string>
 
+    <!-- Permission Dialog Instructions -->
+    <string name="permission_bluetooth_title">Enable Bluetooth</string>
+    <string name="permission_bluetooth_instructions">SleepAlfa needs Bluetooth to communicate with your sleep ring.\n\n1. Open your device Settings\n2. Go to Connected Devices\n3. Turn on Bluetooth</string>
+    <string name="permission_nearby_title">Nearby Devices Permission</string>
+    <string name="permission_nearby_instructions">SleepAlfa needs the Nearby Devices permission to discover and connect to your sleep ring.\n\n1. Tap \"Allow\" when prompted\n2. This lets the app find nearby Bluetooth devices</string>
+    <string name="permission_location_title">Location Permission</string>
+    <string name="permission_location_instructions">Android requires Location access for Bluetooth scanning.\n\n1. Tap \"Allow\" when prompted\n2. This is only used for device discovery\n3. We never track your location</string>
+
     <!-- Ring BLE Data Extraction -->
     <string name="fetch_ring_data">Fetch Ring Data</string>
     <string name="share_ring_data">Share Raw Data</string>
@@ -84,20 +137,35 @@
     <string name="disconnect">Disconnect</string>
     <string name="device_connected">Device Connected</string>
 
-    <!-- Navigation Drawer -->
+    <!-- Navigation -->
     <string name="nav_home">Home</string>
     <string name="nav_devices">Devices</string>
     <string name="nav_health_data">Health Data</string>
     <string name="nav_scanner">Scanner</string>
 
+    <!-- Bottom Navigation (5 tabs) -->
+    <string name="nav_dashboard">Home</string>
+    <string name="nav_sleep_coach">Coach</string>
+    <string name="nav_goals">Goals</string>
+    <string name="nav_trends">Trends</string>
+    <string name="nav_profile">Profile</string>
+
     <!-- Home Fragment -->
     <string name="home_welcome_title">SleepAlfa</string>
+    <string name="home_greeting_morning">Good Morning</string>
+    <string name="home_greeting_afternoon">Good Afternoon</string>
+    <string name="home_greeting_evening">Good Evening</string>
+    <string name="home_greeting_night">Good Night</string>
+    <string name="home_last_night">Last Night</string>
     <string name="home_empty_placeholder">Your sleep metrics and diagrams will appear here.</string>
+    <string name="home_expand">Show Details</string>
+    <string name="home_collapse">Hide Details</string>
 
     <!-- Devices Fragment -->
     <string name="connected_devices_header">Connected Devices</string>
     <string name="no_connected_devices">No devices connected. Tap the button below to add a device.</string>
     <string name="add_device">Add Device</string>
+    <string name="manage_devices">Manage Devices</string>
 
     <!-- Device Adapter -->
     <string name="rssi_value">%1$d dBm</string>
@@ -111,11 +179,6 @@
     <string name="device_type_unknown">Unknown</string>
     <string name="device_category_description">%1$s device</string>
     <string name="device_count_total">%1$d devices</string>
-
-    <!-- Bottom Navigation -->
-    <string name="nav_dashboard">Home</string>
-    <string name="nav_sleep_coach">Coach</string>
-    <string name="nav_profile">Profile</string>
 
     <!-- Dashboard / Home -->
     <string name="sleep_score">Sleep Score</string>
@@ -151,7 +214,63 @@
 
     <!-- Sleep Coach -->
     <string name="sleep_coach_title">Sleep Coach</string>
+    <string name="sleep_coach_subtitle">Personalized insights for better sleep</string>
     <string name="sleep_coach_placeholder">Chat interface coming soon.</string>
+    <string name="coach_category_urgent">Needs Attention</string>
+    <string name="coach_category_attention">Areas to Improve</string>
+    <string name="coach_category_good">Going Well</string>
+    <string name="coach_insight_bedtime_title">Inconsistent Bedtime</string>
+    <string name="coach_insight_bedtime_body">Your bedtime varied by 2+ hours this week. Try to go to bed within a 30-minute window each night.</string>
+    <string name="coach_insight_screen_title">Screen Time Before Bed</string>
+    <string name="coach_insight_screen_body">Consider reducing screen exposure 1 hour before sleep. Blue light can suppress melatonin production.</string>
+    <string name="coach_insight_deep_title">Deep Sleep Improving</string>
+    <string name="coach_insight_deep_body">Your deep sleep has increased by 12% this week. Keep up the good work!</string>
+    <string name="coach_insight_hydration_title">Stay Hydrated</string>
+    <string name="coach_insight_hydration_body">Dehydration can disrupt sleep. Aim for 8 glasses of water daily, but avoid large amounts close to bedtime.</string>
+    <string name="coach_insight_exercise_title">Exercise Timing</string>
+    <string name="coach_insight_exercise_body">Regular exercise improves sleep quality. Try to finish workouts at least 3 hours before bedtime.</string>
+    <string name="coach_insight_consistency_title">Sleep Schedule Consistency</string>
+    <string name="coach_insight_consistency_body">You\'ve maintained a consistent wake time for 5 days. This helps regulate your circadian rhythm.</string>
+    <string name="coach_tip_of_day">Tip of the Day</string>
+    <string name="coach_tip_content">The ideal bedroom temperature for sleep is between 60–67°F (15–19°C). A cool room helps your body\'s natural temperature drop.</string>
+
+    <!-- Goals -->
+    <string name="goals_title">Goals</string>
+    <string name="goals_subtitle">Track your sleep improvement goals</string>
+    <string name="goals_sleep_duration">Sleep Duration</string>
+    <string name="goals_sleep_duration_desc">Get 7–9 hours of sleep</string>
+    <string name="goals_bedtime">Consistent Bedtime</string>
+    <string name="goals_bedtime_desc">Go to bed by 11:00 PM</string>
+    <string name="goals_deep_sleep">Deep Sleep</string>
+    <string name="goals_deep_sleep_desc">Achieve 1.5+ hours of deep sleep</string>
+    <string name="goals_sleep_score">Sleep Score</string>
+    <string name="goals_sleep_score_desc">Maintain a score above 80</string>
+    <string name="goals_streak">Current Streak</string>
+    <string name="goals_streak_days">%1$d days</string>
+    <string name="goals_progress_format">%1$d%%</string>
+    <string name="goals_weekly_summary">Weekly Summary</string>
+    <string name="goals_met_format">%1$d of %2$d goals met</string>
+
+    <!-- Trends -->
+    <string name="trends_title">Trends</string>
+    <string name="trends_subtitle">Your sleep patterns over time</string>
+    <string name="trends_period_week">Week</string>
+    <string name="trends_period_month">Month</string>
+    <string name="trends_period_year">Year</string>
+    <string name="trends_avg_score">Avg Score</string>
+    <string name="trends_avg_duration">Avg Duration</string>
+    <string name="trends_avg_bedtime">Avg Bedtime</string>
+    <string name="trends_sleep_stages">Sleep Stage Distribution</string>
+    <string name="trends_heart_rate">Heart Rate Trends</string>
+    <string name="trends_spo2">SpO2 Trends</string>
+    <string name="trends_no_data">Not enough data yet. Wear your ring for a few nights to see trends.</string>
+
+    <!-- Labels for sleep stages / units -->
+    <string name="deep_label">Deep</string>
+    <string name="light_label">Light</string>
+    <string name="rem_label">REM</string>
+    <string name="unit_bpm">bpm avg</string>
+    <string name="unit_percent">%% avg</string>
 
     <!-- Profile -->
     <string name="profile_title">Profile</string>
@@ -181,6 +300,28 @@
     <string name="delete_account_confirm">This will permanently delete your account and all associated data. Enter your password to confirm.</string>
     <string name="account_deleted">Account deleted.</string>
     <string name="delete_account_failed">Delete failed: %1$s</string>
+    <string name="profile_member_since">Member since %1$s</string>
+    <string name="profile_nights_tracked">%1$d</string>
+    <string name="profile_avg_score">%1$d%%</string>
+    <string name="profile_section_account">Account</string>
+    <string name="profile_section_preferences">Preferences</string>
+    <string name="profile_section_data">Data &amp; Privacy</string>
+    <string name="notifications">Notifications</string>
+    <string name="sleep_reminders">Sleep Reminders</string>
+    <string name="export_data">Export Data</string>
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="version_format">Version %1$s</string>
+
+    <!-- Edit Profile Additions -->
+    <string name="sleep_goals_label">Sleep Goals</string>
+    <string name="conditions_label">Health Conditions</string>
+    <string name="occupation_label">Occupation</string>
+
+    <!-- Delete Account Dialog -->
+    <string name="delete_account_title">Delete Account?</string>
+    <string name="delete_account_warning">This action cannot be undone. All your sleep data, profile information, and account will be permanently deleted.</string>
+    <string name="delete_account_enter_password">Enter your password to confirm:</string>
+    <string name="delete_confirm">Delete My Account</string>
 
     <!-- Stress levels (derived from HRV) -->
     <string name="stress_high">High</string>
@@ -229,4 +370,112 @@
     <string name="ring_not_connected_message">Your ring must be connected via Bluetooth to perform this action. Would you like to go to the Devices screen to connect it?</string>
     <string name="go_to_devices">Go to Devices</string>
     <string name="not_now">Not Now</string>
+
+    <!-- ── Figma Design Strings ── -->
+    <string name="home_sleep_score_label">Sleep Score</string>
+    <string name="home_last_night_glance">LAST NIGHT AT A GLANCE</string>
+    <string name="home_challenge_title">Better Sleep Challenge</string>
+    <string name="home_challenge_desc">7-day challenge to improve your sleep habits. Track and build consistency.</string>
+    <string name="home_alert_breathing_title">Breathing Pattern Alert</string>
+    <string name="home_alert_breathing_desc">Irregular breathing patterns detected during sleep. Consider consulting a healthcare provider.</string>
+    <string name="home_coach_insight_title">Sleep Coach Insights</string>
+    <string name="home_coach_insight_desc">Your sleep efficiency improved 12%% this week. Keep up the consistent bedtime routine.</string>
+    <string name="learn_more">Learn More ›</string>
+    <string name="view_details">View Details ›</string>
+    <string name="home_view_challenge">View Challenge ></string>
+    <string name="home_see_more">See More ></string>
+    <string name="home_synced_just_now">Synced just now</string>
+    <string name="home_synced_format">Synced %1$s</string>
+
+    <string name="profile_premium_user">PREMIUM USER</string>
+    <string name="profile_days_tracked">Days Tracked</string>
+    <string name="profile_avg_score_label">Avg Score</string>
+    <string name="profile_completed">Completed</string>
+    <string name="profile_section_devices">Devices</string>
+    <string name="profile_section_subscription">Subscription</string>
+    <string name="profile_section_support">Support &amp; Info</string>
+    <string name="profile_disconnect">Disconnect</string>
+    <string name="profile_sync_now">Sync Now</string>
+    <string name="profile_delete_data">Delete All Data</string>
+    <string name="profile_device_name">SleepAlfa Ring Pro</string>
+    <string name="profile_device_status">Connected · Battery 85%%</string>
+
+    <!-- Profile Refinement: New strings -->
+    <string name="profile_notifications">Notifications</string>
+    <string name="profile_privacy_security">Privacy &amp; Security</string>
+    <string name="profile_help_faq">Help &amp; FAQ</string>
+    <string name="profile_contact_support">Contact Support</string>
+    <string name="profile_rate_app">Rate App</string>
+    <string name="profile_terms_privacy">Terms &amp; Privacy</string>
+    <string name="profile_add_new_device">Add New Device</string>
+    <string name="profile_subscription">Subscription</string>
+    <string name="profile_premium_plan">PREMIUM PLAN</string>
+    <string name="profile_active">Active</string>
+    <string name="profile_next_billing">Next billing: Dec 15, 2026</string>
+    <string name="profile_manage_subscription">Manage Subscription</string>
+    <string name="profile_download_data">Download My Data</string>
+    <string name="profile_data_privacy_settings">Data Privacy Settings</string>
+    <string name="profile_connected">Connected</string>
+    <string name="profile_last_sync">Last sync: %1$s</string>
+    <string name="profile_active_until">Active until Dec 2026</string>
+    <string name="profile_nights_label">Nights Tracked</string>
+    <string name="profile_score_label">Avg Score</string>
+    <string name="profile_goals_label">Goals Met</string>
+    <string name="profile_delete_data_title">Delete All Data?</string>
+    <string name="profile_delete_data_message">This will permanently delete all your sleep data, health records, and preferences. Your account will remain active.</string>
+    <string name="profile_delete_data_confirm">Delete All Data</string>
+    <string name="profile_data_deleted">All data deleted successfully.</string>
+    <string name="profile_data_delete_failed">Failed to delete data: %1$s</string>
+    <string name="profile_delete_data_type_confirm">DELETE</string>
+    <string name="profile_delete_data_type_hint">Type DELETE to confirm</string>
+    <string name="profile_logout_title">Log Out?</string>
+    <string name="profile_logout_message">Are you sure you want to log out of your account?</string>
+
+    <string name="coach_filter_all">All</string>
+    <string name="coach_filter_urgent">Alerts</string>
+    <string name="coach_filter_tips">Improve</string>
+    <string name="coach_filter_progress">On Track</string>
+    <string name="coach_severity_urgent">URGENT</string>
+    <string name="coach_severity_attention">NEEDS ATTENTION</string>
+    <string name="coach_severity_good">GOING WELL</string>
+
+    <string name="trends_period_7d">7D</string>
+    <string name="trends_period_30d">30D</string>
+    <string name="trends_period_3m">3M</string>
+    <string name="trends_period_day">Day</string>
+    <string name="trends_score_over_time">Sleep Score Over Time</string>
+    <string name="trends_phases_breakdown">Sleep Phases Breakdown</string>
+    <string name="trends_sleep_score">SLEEP SCORE</string>
+    <string name="trends_sleep_phases">SLEEP PHASES</string>
+    <string name="trends_sleep_debt">SLEEP DEBT</string>
+    <string name="trends_score_percentile">You slept better than %1$d%% of people</string>
+    <string name="trends_cumulative_week">Cumulative this week</string>
+    <string name="trends_cumulative_month">Cumulative this month</string>
+    <string name="trends_cumulative_year">Cumulative this year</string>
+    <string name="trends_debt_based_on_goal">Based on your 8h goal</string>
+    <string name="trends_avg_best_worst">Average: &lt;b&gt;%1$d&lt;/b&gt;    Best: &lt;b&gt;&lt;font color=\"#20A898\"&gt;%2$d&lt;/font&gt;&lt;/b&gt;    Worst: &lt;b&gt;&lt;font color=\"#E04848\"&gt;%3$d&lt;/font&gt;&lt;/b&gt;</string>
+    <string name="trends_consistency">CONSISTENCY ANALYSIS</string>
+    <string name="trends_bedtime_variance">Bedtime variance: &lt;b&gt;%1$d minutes&lt;/b&gt;</string>
+    <string name="trends_waketime_variance">Wake time variance: &lt;b&gt;%1$d minutes&lt;/b&gt;</string>
+    <string name="trends_health_metrics">HEALTH METRICS</string>
+    <string name="trends_hr_title">Heart Rate</string>
+    <string name="trends_bp_title">Blood Pressure</string>
+    <string name="trends_spo2_title">SpO2</string>
+    <string name="trends_stress_title">Stress Level</string>
+    <string name="trends_steps_title">Steps</string>
+    <string name="trends_body_temp_title">Body Temp</string>
+    <string name="trends_export_share">EXPORT &amp; SHARE</string>
+    <string name="trends_export_pdf">Download PDF Report</string>
+    <string name="trends_share_doctor">Share with Doctor</string>
+    <string name="trends_export_csv">Export CSV Data</string>
+    <string name="trends_email_report">Email Report</string>
+    <string name="trends_coming_soon">Coming soon</string>
+
+    <string name="goals_my_challenges">My Challenges</string>
+    <string name="goals_daily_checklist">DAILY CHECKLIST</string>
+    <string name="goals_no_challenges">No active challenges. Start one to track your progress!</string>
+    <string name="goals_checklist_bedtime">Go to bed before 11 PM</string>
+    <string name="goals_checklist_screen">No screens 30 min before bed</string>
+    <string name="goals_checklist_caffeine">No caffeine after 2 PM</string>
+    <string name="goals_checklist_exercise">30 minutes of exercise</string>
 </resources>
