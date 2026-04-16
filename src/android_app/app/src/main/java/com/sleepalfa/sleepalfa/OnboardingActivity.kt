@@ -168,7 +168,7 @@ class OnboardingActivity : AppCompatActivity() {
                 )
                 FirestoreUserRepository.saveOnboardingExtras(extras)
             } catch (_: Exception) {
-                // Best-effort — data saved offline via Firestore cache
+                // Best-effort - data saved offline via Firestore cache
             }
             finishOnboarding()
         }

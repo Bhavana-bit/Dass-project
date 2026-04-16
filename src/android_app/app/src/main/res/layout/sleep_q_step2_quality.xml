@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/sleep_q_step2_title"
+        android:textAppearance="@style/TextAppearance.SleepAlfa.H2"
+        android:layout_marginBottom="@dimen/spacing_xs" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/sleep_q_step2_subtitle"
+        android:textAppearance="@style/TextAppearance.SleepAlfa.Body"
+        android:textColor="@color/text_secondary_dark"
+        android:layout_marginBottom="@dimen/spacing_lg" />
+
+    <!-- Q4: Time to Fall Asleep (SOL) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/sq_card_bg"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_md"
+        android:layout_marginBottom="@dimen/spacing_md">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sleep_q_sol_label"
+            android:textAppearance="@style/TextAppearance.SleepAlfa.Caption"
+            android:textColor="@color/text_secondary_dark"
+            android:layout_marginBottom="@dimen/spacing_sm" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chip_group_sq_sol"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_sol_1"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_sol_opt1" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_sol_2"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_sol_opt2" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_sol_3"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_sol_opt3" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_sol_4"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_sol_opt4" />
+        </com.google.android.material.chip.ChipGroup>
+    </LinearLayout>
+
+    <!-- Q5: Full Awakenings per Night -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/sq_card_bg"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_md"
+        android:layout_marginBottom="@dimen/spacing_md">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sleep_q_awakenings_label"
+            android:textAppearance="@style/TextAppearance.SleepAlfa.Caption"
+            android:textColor="@color/text_secondary_dark"
+            android:layout_marginBottom="@dimen/spacing_sm" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chip_group_sq_awakenings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_awaken_1"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_awakenings_opt1" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_awaken_2"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_awakenings_opt2" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_awaken_3"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_awakenings_opt3" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_awaken_4"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_awakenings_opt4" />
+        </com.google.android.material.chip.ChipGroup>
+    </LinearLayout>
+
+    <!-- Q6: Total Time Awake During Night (WASO) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/sq_card_bg"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_md"
+        android:layout_marginBottom="@dimen/spacing_md">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sleep_q_waso_label"
+            android:textAppearance="@style/TextAppearance.SleepAlfa.Caption"
+            android:textColor="@color/text_secondary_dark"
+            android:layout_marginBottom="@dimen/spacing_sm" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chip_group_sq_waso"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_waso_1"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_waso_opt1" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_waso_2"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_waso_opt2" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_waso_3"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_waso_opt3" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_waso_4"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_waso_opt4" />
+        </com.google.android.material.chip.ChipGroup>
+    </LinearLayout>
+
+    <!-- Q7: Morning Freshness (1-5 scale) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/sq_card_bg"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_md"
+        android:layout_marginBottom="@dimen/spacing_md">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sleep_q_freshness_label"
+            android:textAppearance="@style/TextAppearance.SleepAlfa.Caption"
+            android:textColor="@color/text_secondary_dark"
+            android:layout_marginBottom="@dimen/spacing_sm" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chip_group_sq_freshness"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_fresh_1"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_rating_1" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_fresh_2"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_rating_2" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_fresh_3"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_rating_3" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_fresh_4"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_rating_4" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sq_fresh_5"
+                style="@style/Widget.SleepAlfa.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sleep_q_rating_5" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="@dimen/spacing_xs">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/sleep_q_freshness_low"
+                android:textAppearance="@style/TextAppearance.SleepAlfa.Caption"
+                android:textColor="@color/text_tertiary_dark" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/sleep_q_freshness_high"
+                android:textAppearance="@style/TextAppearance.SleepAlfa.Caption"
+                android:textColor="@color/text_tertiary_dark"
+                android:gravity="end" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

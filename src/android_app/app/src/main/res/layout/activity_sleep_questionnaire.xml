@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/deep_navy"
+    android:orientation="vertical">
+
+    <!-- Top bar with step indicator and skip -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="@dimen/spacing_lg"
+        android:paddingTop="@dimen/spacing_lg"
+        android:paddingBottom="@dimen/spacing_md">
+
+        <TextView
+            android:id="@+id/text_sq_step_indicator"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Step 1 of 5"
+            android:textAppearance="@style/TextAppearance.SleepAlfa.Caption"
+            android:textColor="@color/text_secondary_dark" />
+
+        <TextView
+            android:id="@+id/text_sq_skip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/sleep_q_skip"
+            android:textColor="@color/brand_purple_light"
+            android:textSize="14sp"
+            android:padding="@dimen/spacing_sm" />
+    </LinearLayout>
+
+    <!-- Progress bar -->
+    <ProgressBar
+        android:id="@+id/progress_sleep_q"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_marginHorizontal="@dimen/spacing_lg"
+        android:max="5"
+        android:progress="1"
+        android:progressDrawable="@android:drawable/progress_horizontal"
+        android:progressTint="@color/brand_purple"
+        android:progressBackgroundTint="@color/border_dark" />
+
+    <!-- Scrollable content area -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="@dimen/spacing_lg"
+            android:paddingTop="@dimen/spacing_lg">
+
+            <!-- Step 1: Sleep Schedule -->
+            <include
+                android:id="@+id/sq_step1_schedule"
+                layout="@layout/sleep_q_step1_schedule" />
+
+            <!-- Step 2: Sleep Quality -->
+            <include
+                android:id="@+id/sq_step2_quality"
+                layout="@layout/sleep_q_step2_quality" />
+
+            <!-- Step 3: Daytime Impact -->
+            <include
+                android:id="@+id/sq_step3_daytime"
+                layout="@layout/sleep_q_step3_daytime" />
+
+            <!-- Step 4: Lifestyle Habits -->
+            <include
+                android:id="@+id/sq_step4_lifestyle"
+                layout="@layout/sleep_q_step4_lifestyle" />
+
+            <!-- Step 5: Health Indicators -->
+            <include
+                android:id="@+id/sq_step5_health"
+                layout="@layout/sleep_q_step5_health" />
+
+        </FrameLayout>
+    </ScrollView>
+
+    <!-- Error text -->
+    <TextView
+        android:id="@+id/text_sq_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/coral_red"
+        android:textSize="12sp"
+        android:visibility="gone"
+        android:paddingHorizontal="@dimen/spacing_lg"
+        android:layout_marginBottom="@dimen/spacing_sm" />
+
+    <!-- Bottom buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/spacing_lg"
+        android:paddingBottom="@dimen/spacing_lg"
+        android:paddingTop="@dimen/spacing_sm">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_sq_back"
+            style="@style/Widget.SleepAlfa.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/button_height_primary"
+            android:layout_weight="1"
+            android:text="@string/sleep_q_back"
+            android:visibility="gone"
+            android:layout_marginEnd="@dimen/spacing_sm" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_sq_continue"
+            style="@style/Widget.SleepAlfa.Button.Primary"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/button_height_primary"
+            android:layout_weight="1"
+            android:text="@string/sleep_q_continue" />
+
+    </LinearLayout>
+
+</LinearLayout>

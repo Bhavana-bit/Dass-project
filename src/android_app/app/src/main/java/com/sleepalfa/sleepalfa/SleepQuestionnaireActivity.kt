@@ -21,14 +21,14 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * Sleep Profile Questionnaire — shown after the basic onboarding (profile info).
+ * Sleep Profile Questionnaire - shown after the basic onboarding (profile info).
  *
  * Collects 14 sleep-related data points across 5 pages:
- *   Page 1: Sleep Schedule — wake time, bedtime, hours of sleep
- *   Page 2: Sleep Quality  — SOL, awakenings, WASO, morning freshness
- *   Page 3: Daytime Impact — sleepiness, weekend sleep difference
- *   Page 4: Lifestyle      — caffeine (toggle + timing), screen time, exercise
- *   Page 5: Health         — stress scale, snoring/breathing issues
+ *   Page 1: Sleep Schedule - wake time, bedtime, hours of sleep
+ *   Page 2: Sleep Quality  - SOL, awakenings, WASO, morning freshness
+ *   Page 3: Daytime Impact - sleepiness, weekend sleep difference
+ *   Page 4: Lifestyle      - caffeine (toggle + timing), screen time, exercise
+ *   Page 5: Health         - stress scale, snoring/breathing issues
  *
  * All answers are saved as a flat map under users/{uid}.sleepQuestionnaire
  * in Firestore, accessible by the backend via get_user_profile().
@@ -211,7 +211,7 @@ class SleepQuestionnaireActivity : AppCompatActivity() {
             try {
                 FirestoreUserRepository.saveSleepQuestionnaire(data)
             } catch (_: Exception) {
-                // Best-effort — data saved offline via Firestore cache
+                // Best-effort - data saved offline via Firestore cache
             }
             finishQuestionnaire()
         }
