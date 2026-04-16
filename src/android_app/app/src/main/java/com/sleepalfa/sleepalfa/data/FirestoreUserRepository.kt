@@ -87,4 +87,20 @@ object FirestoreUserRepository {
             .set(data, SetOptions.merge())
             .await()
     }
+
+    /**
+     * Save sleep profile questionnaire answers.
+     * Stored as a nested map under `sleepQuestionnaire` in the user document.
+     */
+    suspend fun saveSleepQuestionnaire(answers: Map<String, Any>) {
+        val id = uid ?: return
+        val data = mapOf(
+            "sleepQuestionnaire" to answers,
+            "updatedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+        )
+        db.collection("users").document(id)
+            .set(data, SetOptions.merge())
+            .await()
+    }
 }
+
