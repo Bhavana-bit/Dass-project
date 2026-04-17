@@ -14,6 +14,9 @@ from app.firebase import get_firestore_client
 _HEALTH_RECORDS = "healthRecords"
 _SYNC_SESSIONS = "syncSessions"
 _REPORTS = "reports"
+_SLEEP_SCORES = "sleepScores"
+
+_ALGORITHM_VERSION = 1
 
 
 def _user_ref(uid: str):
@@ -213,3 +216,43 @@ def _parse_iso(value: str, fallback: datetime) -> datetime:
         return dt
     except (ValueError, TypeError):
         return fallback
+
+
+# ── Sleep score cache ────────────────────────────────────────────
+
+
+def _get_cached_score_sync(uid: str, date_str: str) -> dict | None:
+    doc = (
+        _user_ref(uid)
+        .collection(_SLEEP_SCORES)
+        .document(date_str)
+        .get()
+    )
+    if not doc.exists:
+        return None
+    data = doc.to_dict()
+    if data.get("algorithmVersion") != _ALGORITHM_VERSION:
+        return None
+    return data
+
+
+async def get_cached_score(uid: str, date_str: str) -> dict | None:
+    """Return cached sleep score for *date_str* if it exists and matches the
+    current algorithm version, otherwise ``None``."""
+    return await asyncio.to_thread(_get_cached_score_sync, uid, date_str)
+
+
+def _write_score_cache_sync(uid: str, date_str: str, score: int, grade: str) -> None:
+    from google.cloud.firestore_v1 import SERVER_TIMESTAMP
+
+    _user_ref(uid).collection(_SLEEP_SCORES).document(date_str).set({
+        "score": score,
+        "grade": grade,
+        "computedAt": SERVER_TIMESTAMP,
+        "algorithmVersion": _ALGORITHM_VERSION,
+    })
+
+
+async def write_score_cache(uid: str, date_str: str, score: int, grade: str) -> None:
+    """Persist a computed sleep score for later retrieval."""
+    await asyncio.to_thread(_write_score_cache_sync, uid, date_str, score, grade)

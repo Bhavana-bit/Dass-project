@@ -13,6 +13,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import com.sleepalfa.sleepalfa.extraction.models.HealthRecord
 import com.sleepalfa.sleepalfa.extraction.sleepring.RingBleDataExtractor
+import com.sleepalfa.sleepalfa.api.SleepAlfaApiClient
 import com.sleepalfa.sleepalfa.data.FirestoreHealthRepository
 import com.sleepalfa.sleepalfa.util.ConnectionPreflight
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -143,6 +145,22 @@ class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
                             deviceMac = mac
                         )
                         appendLog("✔ Cloud upload complete.")
+
+                        // Eager: pre-cache sleep scores for the last 7 days
+                        try {
+                            val cal = Calendar.getInstance()
+                            val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                            val dates = (0 until 7).map { i ->
+                                cal.timeInMillis = System.currentTimeMillis()
+                                cal.add(Calendar.DAY_OF_MONTH, -i)
+                                fmt.format(cal.time)
+                            }
+                            SleepAlfaApiClient(BuildConfig.BACKEND_URL)
+                                .batchSleepScore(dates)
+                            appendLog("✔ Sleep scores cached.")
+                        } catch (_: Exception) {
+                            // Non-critical — scores will be lazy-computed later
+                        }
                     } catch (e: Exception) {
                         appendLog("⚠ Cloud upload failed: ${e.message}")
                         // Data is saved locally — will be in Firestore cache for offline access

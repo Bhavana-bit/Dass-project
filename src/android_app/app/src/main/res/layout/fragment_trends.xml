@@ -338,6 +338,14 @@
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="10sp" />
                         </LinearLayout>
+                        <TextView
+                            android:id="@+id/txt_day_awake"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/poppins_bold"
+                            android:text="--"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -577,17 +585,19 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
                 <TextView
+                    android:id="@+id/txt_hr_value"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/poppins_bold"
-                    android:text="68 bpm"
+                    android:text="--"
                     android:textColor="@color/text_primary"
                     android:textSize="22sp" />
                 <TextView
+                    android:id="@+id/txt_hr_trend"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/inter"
-                    android:text="↓ 2 bpm"
+                    android:text=""
                     android:textColor="#6EE7B7"
                     android:textSize="11sp" />
                 <com.sleepalfa.sleepalfa.MiniSparklineView
@@ -613,17 +623,19 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
                 <TextView
+                    android:id="@+id/txt_bp_value"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/poppins_bold"
-                    android:text="120/80"
+                    android:text="--"
                     android:textColor="@color/text_primary"
                     android:textSize="22sp" />
                 <TextView
+                    android:id="@+id/txt_bp_trend"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/inter"
-                    android:text="↔ Stable"
+                    android:text=""
                     android:textColor="#6EE7B7"
                     android:textSize="11sp" />
                 <com.sleepalfa.sleepalfa.MiniSparklineView
@@ -658,17 +670,19 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
                 <TextView
+                    android:id="@+id/txt_spo2_value"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/poppins_bold"
-                    android:text="97%"
+                    android:text="--"
                     android:textColor="@color/text_primary"
                     android:textSize="22sp" />
                 <TextView
+                    android:id="@+id/txt_spo2_trend"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/inter"
-                    android:text="↑ 1%"
+                    android:text=""
                     android:textColor="#6EE7B7"
                     android:textSize="11sp" />
                 <com.sleepalfa.sleepalfa.MiniSparklineView
@@ -694,17 +708,19 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
                 <TextView
+                    android:id="@+id/txt_stress_value"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/poppins_bold"
-                    android:text="Low"
+                    android:text="--"
                     android:textColor="@color/text_primary"
                     android:textSize="22sp" />
                 <TextView
+                    android:id="@+id/txt_stress_trend"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/inter"
-                    android:text="↓ Improving"
+                    android:text=""
                     android:textColor="#6EE7B7"
                     android:textSize="11sp" />
                 <com.sleepalfa.sleepalfa.MiniSparklineView
@@ -739,17 +755,19 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
                 <TextView
+                    android:id="@+id/txt_steps_value"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/poppins_bold"
-                    android:text="8,245"
+                    android:text="--"
                     android:textColor="@color/text_primary"
                     android:textSize="22sp" />
                 <TextView
+                    android:id="@+id/txt_steps_trend"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/inter"
-                    android:text="↑ 12%"
+                    android:text=""
                     android:textColor="#6EE7B7"
                     android:textSize="11sp" />
                 <com.sleepalfa.sleepalfa.MiniSparklineView
@@ -775,17 +793,19 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
                 <TextView
+                    android:id="@+id/txt_temp_value"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/poppins_bold"
-                    android:text="36.8°C"
+                    android:text="--"
                     android:textColor="@color/text_primary"
                     android:textSize="22sp" />
                 <TextView
+                    android:id="@+id/txt_temp_trend"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/inter"
-                    android:text="↔ Normal"
+                    android:text=""
                     android:textColor="#6EE7B7"
                     android:textSize="11sp" />
                 <com.sleepalfa.sleepalfa.MiniSparklineView

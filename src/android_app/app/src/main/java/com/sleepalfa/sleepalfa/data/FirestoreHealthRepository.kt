@@ -231,6 +231,90 @@ object FirestoreHealthRepository {
     // ── Mapping helpers ─────────────────────────────────────────
 
     /**
+     * Query health records for a metric type within a date range (inclusive).
+     * Uses `collectionDate` (YYYY-MM-DD) for efficient filtering.
+     */
+    suspend fun getHealthRecordsForDateRange(
+        metricType: String,
+        startDate: String,
+        endDate: String
+    ): List<Map<String, Any?>> {
+        val id = uid ?: return emptyList()
+        val snaps = db.collection("users").document(id)
+            .collection("healthRecords")
+            .whereEqualTo("metricType", metricType)
+            .whereGreaterThanOrEqualTo("collectionDate", startDate)
+            .whereLessThanOrEqualTo("collectionDate", endDate)
+            .orderBy("collectionDate", Query.Direction.DESCENDING)
+            .get()
+            .await()
+        return snaps.documents.mapNotNull { it.data }
+    }
+
+    /**
+     * Query SLEEP records within a date range, deduplicated by startTime.
+     */
+    suspend fun getSleepRecordsForDateRange(
+        startDate: String,
+        endDate: String
+    ): List<Map<String, Any?>> {
+        val all = getHealthRecordsForDateRange("SLEEP", startDate, endDate)
+        return all
+            .groupBy { it["startTime"] as? String ?: "" }
+            .filter { it.key.isNotEmpty() }
+            .map { (_, records) -> records.first() }
+            .sortedByDescending { it["startTime"] as? String ?: "" }
+    }
+
+    /**
+     * Get the latest value per day for a metric type over the last [days] days.
+     * Returns a list of (date, record) pairs ordered oldest-first.
+     */
+    suspend fun getDailyMetricValues(
+        metricType: String,
+        days: Int
+    ): List<Pair<String, Map<String, Any?>>> {
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        val cal = java.util.Calendar.getInstance()
+        val endDate = fmt.format(cal.time)
+        cal.add(java.util.Calendar.DAY_OF_MONTH, -(days - 1))
+        val startDate = fmt.format(cal.time)
+
+        val records = getHealthRecordsForDateRange(metricType, startDate, endDate)
+        return records
+            .groupBy { it["collectionDate"] as? String ?: (it["collectionTime"] as? String)?.take(10) ?: "" }
+            .filter { it.key.isNotEmpty() }
+            .map { (date, recs) -> date to recs.first() }
+            .sortedBy { it.first }
+    }
+
+    /**
+     * Read cached sleep scores from `sleepScores` subcollection.
+     * Returns a map of date -> (score, grade).
+     */
+    suspend fun getCachedSleepScores(
+        startDate: String,
+        endDate: String
+    ): Map<String, Pair<Int, String>> {
+        val id = uid ?: return emptyMap()
+        val snaps = db.collection("users").document(id)
+            .collection("sleepScores")
+            .whereGreaterThanOrEqualTo(com.google.firebase.firestore.FieldPath.documentId(), startDate)
+            .whereLessThanOrEqualTo(com.google.firebase.firestore.FieldPath.documentId(), endDate)
+            .get()
+            .await()
+        val result = mutableMapOf<String, Pair<Int, String>>()
+        for (doc in snaps.documents) {
+            val score = doc.getLong("score")?.toInt() ?: continue
+            val grade = doc.getString("grade") ?: continue
+            result[doc.id] = score to grade
+        }
+        return result
+    }
+
+    // ── Mapping helpers (private) ───────────────────────────────
+
+    /**
      * Produce a deterministic Firestore document ID from a record's key fields.
      * Same data from the ring always maps to the same doc ID, so re-syncing
      * overwrites the existing document instead of creating duplicates.

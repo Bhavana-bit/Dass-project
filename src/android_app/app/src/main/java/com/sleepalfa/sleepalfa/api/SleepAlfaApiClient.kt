@@ -71,6 +71,20 @@ class SleepAlfaApiClient(private val baseUrl: String) {
     suspend fun getReport(reportId: String): JSONObject? =
         get("/api/v1/reports/$reportId")
 
+    /**
+     * Batch-compute (or retrieve cached) sleep scores for up to 7 dates.
+     * Returns a list of (date, score, grade) triples, or null on failure.
+     */
+    suspend fun batchSleepScore(dates: List<String>): List<Triple<String, Int, String>>? {
+        val body = JSONObject().put("dates", JSONArray(dates))
+        val json = post("/api/v1/sleep-score/batch", body) ?: return null
+        val arr = json.optJSONArray("scores") ?: return null
+        return (0 until arr.length()).map { i ->
+            val item = arr.getJSONObject(i)
+            Triple(item.getString("date"), item.getInt("score"), item.getString("grade"))
+        }
+    }
+
     // ── Internals ───────────────────────────────────────────────
 
     private suspend fun getTokens(): Pair<String, String?>? = withContext(Dispatchers.IO) {
