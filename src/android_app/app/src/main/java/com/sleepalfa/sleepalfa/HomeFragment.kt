@@ -176,12 +176,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         // Collect all phases from all records (oldest-first)
         val allPhases = mutableListOf<SleepPhaseChartView.Phase>()
         for (rec in sleepRecords.reversed()) {
-            val rawPhases = rec["sleepPhases"] as? List<*>
+            val rawPhases = rec["phases"] as? List<*>
             if (rawPhases != null) {
                 rawPhases.mapNotNull { item ->
                     val m = item as? Map<*, *> ?: return@mapNotNull null
-                    val type = m["type"] as? String ?: return@mapNotNull null
-                    val dur = (m["durationMinutes"] as? Number)?.toInt() ?: 0
+                    val type = m["sleepTypeLabel"] as? String ?: return@mapNotNull null
+                    val dur = ((m["durationSeconds"] as? Number)?.toInt() ?: 0) / 60
                     val tsStr = m["startTimestamp"] as? String
                     val tsMs = if (tsStr != null) {
                         try { isoFmt.parse(tsStr)?.time ?: 0L } catch (_: Exception) { 0L }

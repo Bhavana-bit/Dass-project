@@ -1,15 +1,17 @@
-"""Pydantic models mirroring the Firestore health-record schema.
+"""Pydantic models mirroring the Firestore health data schema (v2).
 
-Field names match the Android app's ``HealthRecords.kt`` data classes and the
-Firestore document layout produced by ``FirestoreHealthRepository.recordToMap``.
+Field names match the Firestore document layout produced by the ingest
+pipeline (see ``data/ingest/FirestoreWriter.kt``).
 """
 
 from pydantic import BaseModel, Field
 
 
 class SleepPhase(BaseModel):
-    type: str  # "deep", "light", "rem", "awake"
-    duration_minutes: int = Field(alias="durationMinutes")
+    sleep_type_label: str = Field(
+        alias="sleepTypeLabel"
+    )  # "deep", "light", "rem", "awake"
+    duration_seconds: int = Field(alias="durationSeconds")
     start_timestamp: str | None = Field(None, alias="startTimestamp")
 
     model_config = {"populate_by_name": True}
@@ -26,9 +28,8 @@ class SleepRecord(BaseModel):
     rem_minutes: int = Field(0, alias="remMinutes")
     wake_minutes: int = Field(0, alias="wakeMinutes")
     wake_count: int = Field(0, alias="wakeCount")
-    sleep_phases: list[SleepPhase] = Field([], alias="sleepPhases")
+    sleep_phases: list[SleepPhase] = Field([], alias="phases")
     sync_session_id: str | None = Field(None, alias="syncSessionId")
-    collection_time: str | None = Field(None, alias="collectionTime")
 
     model_config = {"populate_by_name": True}
 

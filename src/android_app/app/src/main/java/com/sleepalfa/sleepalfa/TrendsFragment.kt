@@ -677,11 +677,12 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
         val phases = mutableListOf<SleepPhaseChartView.Phase>()
 
         for (rec in records) {
-            val phaseList = rec["sleepPhases"] as? List<*> ?: continue
+            val phaseList = rec["phases"] as? List<*> ?: continue
             for (phaseObj in phaseList) {
                 val phase = phaseObj as? Map<*, *> ?: continue
-                val type = phase["type"] as? String ?: continue
-                val durMin = (phase["durationMinutes"] as? Number)?.toInt() ?: continue
+                val type = phase["sleepTypeLabel"] as? String ?: continue
+                val durMin = ((phase["durationSeconds"] as? Number)?.toInt() ?: 0) / 60
+                if (durMin <= 0) continue
                 // startTimestamp may be a numeric epoch ms OR an ISO-8601 string
                 val startTs: Long = when (val raw = phase["startTimestamp"]) {
                     is Number -> raw.toLong()

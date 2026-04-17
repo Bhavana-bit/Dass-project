@@ -206,7 +206,7 @@ class ProfileFragment : Fragment() {
         return try {
             SleepRecord(
                 recordId = m["recordId"] as? String ?: "",
-                collectionTime = m["collectionTime"] as? String ?: "",
+                collectionTime = m["startTime"] as? String ?: "",
                 userId = m["userId"] as? String ?: "",
                 deviceMac = m["deviceMac"] as? String ?: "",
                 deviceModel = m["deviceModel"] as? String ?: "",

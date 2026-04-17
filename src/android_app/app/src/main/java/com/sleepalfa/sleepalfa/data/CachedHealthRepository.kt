@@ -229,9 +229,15 @@ object CachedHealthRepository {
         if (records.isEmpty()) return
         val now = System.currentTimeMillis()
         val entities = records.map { rec ->
+            // Sleep session docs use startDate/startTime; biometric/activity docs use collectionDate/collectionTime.
             val collectionDate = rec["collectionDate"] as? String
-                ?: (rec["collectionTime"] as? String)?.take(10) ?: ""
-            val collectionTime = rec["collectionTime"] as? String ?: ""
+                ?: rec["startDate"] as? String
+                ?: (rec["collectionTime"] as? String)?.take(10)
+                ?: (rec["startTime"] as? String)?.take(10)
+                ?: ""
+            val collectionTime = rec["collectionTime"] as? String
+                ?: rec["startTime"] as? String
+                ?: ""
             CachedHealthRecord(
                 id = deterministicId(metricType, collectionDate, collectionTime),
                 metricType = metricType,

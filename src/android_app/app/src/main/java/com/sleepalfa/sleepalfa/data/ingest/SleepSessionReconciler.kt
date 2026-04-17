@@ -125,7 +125,8 @@ internal class SleepSessionReconciler(
             lightSleepMinutes = (data["lightSleepMinutes"] as? Number)?.toInt() ?: 0,
             remMinutes = (data["remMinutes"] as? Number)?.toInt() ?: 0,
             wakeMinutes = (data["wakeMinutes"] as? Number)?.toInt() ?: 0,
-            durationMinutes = (data["durationMinutes"] as? Number)?.toInt() ?: 0,
+            // Writer persists total duration as "sleepDurationMinutes" (see FirestoreWriter.sessionToMap).
+            durationMinutes = (data["sleepDurationMinutes"] as? Number)?.toInt() ?: 0,
             deepSleepCount = (data["deepSleepCount"] as? Number)?.toInt() ?: 0,
             lightSleepCount = (data["lightSleepCount"] as? Number)?.toInt() ?: 0,
             wakeCount = (data["wakeCount"] as? Number)?.toInt() ?: 0
