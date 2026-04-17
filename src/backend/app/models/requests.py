@@ -5,6 +5,7 @@ Field aliases use camelCase so the Android client can send either convention;
 """
 
 from pydantic import BaseModel, Field, field_validator
+from typing import Optional, Literal
 
 
 class SleepScoreRequest(BaseModel):

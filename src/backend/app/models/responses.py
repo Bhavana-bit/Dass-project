@@ -6,6 +6,7 @@ code use snake_case while FastAPI serialises with the camelCase alias.
 """
 
 from pydantic import BaseModel, Field
+from typing import Optional, Literal
 
 
 class SleepScoreResponse(BaseModel):
