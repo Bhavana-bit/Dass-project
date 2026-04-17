@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.google.gms.google.services)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -95,6 +96,11 @@ dependencies {
 
     // OkHttp3 – required transitively by SDK networking
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // Room – local cache for health records
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

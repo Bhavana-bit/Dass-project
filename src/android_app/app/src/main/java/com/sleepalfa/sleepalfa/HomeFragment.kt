@@ -10,7 +10,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.firebase.auth.FirebaseAuth
-import com.sleepalfa.sleepalfa.api.SleepAlfaApiClient
+import com.sleepalfa.sleepalfa.data.CachedHealthRepository
 import com.sleepalfa.sleepalfa.data.FirestoreHealthRepository
 import com.sleepalfa.sleepalfa.data.FirestoreUserRepository
 import com.sleepalfa.sleepalfa.extraction.sleepring.RingBleDataExtractor
@@ -125,9 +125,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             if (!isAdded) return@launch
             val dash = getString(R.string.dash_value)
 
-            // ── Sleep Score (from backend) ──
+            // ── Sleep Score (from backend, cached locally) ──
             try {
-                val result = SleepAlfaApiClient(BACKEND_URL).getSleepScore()
+                val dateFmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                val todayStr = dateFmt.format(java.util.Date())
+                val result = CachedHealthRepository.getSleepScore(todayStr)
                 view.findViewById<TextView>(R.id.txt_sleep_score).text =
                     if (result != null) "${result.first}" else dash
             } catch (_: Exception) {
@@ -136,7 +138,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
             // ── Sleep Analytics ──
             try {
-                val sleepRecords = FirestoreHealthRepository.getRecentSleepRecords(24)
+                val sleepRecords = CachedHealthRepository.getRecentSleepRecords(24)
                 populateSleepAnalytics(view, sleepRecords)
 
                 // Update "Synced …" with the date of the sleep data
@@ -353,6 +355,13 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                             records = records,
                             deviceMac = mac
                         )
+                        // Invalidate local cache for synced date range
+                        val syncedDates = records.mapNotNull { it.collectionTime.take(10) }
+                        val minDate = syncedDates.minOrNull()
+                        val maxDate = syncedDates.maxOrNull()
+                        if (minDate != null && maxDate != null) {
+                            CachedHealthRepository.invalidateDateRange(minDate, maxDate)
+                        }
                     } catch (_: Exception) { /* cached offline */ }
                 }
 

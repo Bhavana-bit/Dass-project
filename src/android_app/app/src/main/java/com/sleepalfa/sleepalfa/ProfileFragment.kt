@@ -19,6 +19,7 @@ import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import com.sleepalfa.sleepalfa.bluetooth.BleGattManager
+import com.sleepalfa.sleepalfa.data.CachedHealthRepository
 import com.sleepalfa.sleepalfa.data.FirestoreHealthRepository
 import com.sleepalfa.sleepalfa.data.FirestoreUserRepository
 import com.sleepalfa.sleepalfa.extraction.models.SleepRecord
@@ -389,6 +390,9 @@ class ProfileFragment : Fragment() {
             .setTitle(R.string.profile_logout_title)
             .setMessage(R.string.profile_logout_message)
             .setPositiveButton(R.string.log_out) { _, _ ->
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    try { CachedHealthRepository.clearAll() } catch (_: Exception) {}
+                }
                 Firebase.auth.signOut()
                 startActivity(Intent(requireContext(), LoginActivity::class.java))
                 requireActivity().finish()

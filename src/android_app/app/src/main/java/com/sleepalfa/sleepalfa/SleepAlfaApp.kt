@@ -7,7 +7,11 @@ import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderF
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
+import com.sleepalfa.sleepalfa.data.CachedHealthRepository
 import com.yucheng.ycbtsdk.YCBTClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Application class — initialises the YCBT SDK early, as required by the SDK
@@ -50,5 +54,16 @@ class SleepAlfaApp : Application() {
         } catch (e: Exception) {
             Log.e(TAG, "Firestore settings configuration failed: ${e.message}", e)
         }
+
+        // Initialise Room cache for health data
+        CachedHealthRepository.init(this)
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                CachedHealthRepository.evictOldEntries()
+            } catch (e: Exception) {
+                Log.e(TAG, "Cache eviction failed: ${e.message}", e)
+            }
+        }
+        Log.d(TAG, "Room health data cache initialised")
     }
 }

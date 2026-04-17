@@ -9,8 +9,7 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import com.sleepalfa.sleepalfa.api.SleepAlfaApiClient
-import com.sleepalfa.sleepalfa.data.FirestoreHealthRepository
+import com.sleepalfa.sleepalfa.data.CachedHealthRepository
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -222,7 +221,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
 
             // Load sleep score (cached or lazy-computed)
             try {
-                val result = SleepAlfaApiClient(BuildConfig.BACKEND_URL).getSleepScore(dateStr)
+                val result = CachedHealthRepository.getSleepScore(dateStr)
                 if (result != null && result.first > 0) {
                     scoreRingView.score = result.first
                     val pct = scoreToPercentile(result.first)
@@ -233,7 +232,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
 
             // Load sleep phases for this day
             try {
-                val sleepRecords = FirestoreHealthRepository.getSleepRecordsForDateRange(dateStr, dateStr)
+                val sleepRecords = CachedHealthRepository.getSleepRecordsForDateRange(dateStr, dateStr)
                 if (sleepRecords.isNotEmpty()) {
                     val phases = buildHypnogramFromRecords(sleepRecords)
                     if (phases.isNotEmpty()) {
@@ -248,7 +247,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                         remMin += (rec["remMinutes"] as? Number)?.toInt() ?: 0
                         totalMin += (rec["sleepDurationMinutes"] as? Number)?.toInt() ?: 0
                     }
-                    val awakeMin = recs.sumOf { (it["wakeMinutes"] as? Number)?.toInt() ?: 0 }
+                    val awakeMin = sleepRecords.sumOf { (it["wakeMinutes"] as? Number)?.toInt() ?: 0 }
                     requireView().findViewById<TextView>(R.id.txt_day_deep).text = formatMinutes(deepMin)
                     requireView().findViewById<TextView>(R.id.txt_day_light).text = formatMinutes(lightMin)
                     requireView().findViewById<TextView>(R.id.txt_day_rem).text = formatMinutes(remMin)
@@ -290,7 +289,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
 
             // Load sleep records for the entire range
             val allSleepRecords = try {
-                FirestoreHealthRepository.getSleepRecordsForDateRange(startDate, endDate)
+                CachedHealthRepository.getSleepRecordsForDateRange(startDate, endDate)
             } catch (_: Exception) { emptyList() }
 
             // Group records by date bucket
@@ -324,7 +323,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
             // Load scores from cache, lazy-fill gaps via batch API
             val scoreChart = requireView().findViewById<TrendsSleepScoreChartView>(R.id.score_line_chart)
             val cachedScores = try {
-                FirestoreHealthRepository.getCachedSleepScores(startDate, endDate)
+                CachedHealthRepository.getCachedSleepScores(startDate, endDate)
             } catch (_: Exception) { emptyMap() }
 
             // Build per-bucket scores
@@ -346,8 +345,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                 val fetchedScores = mutableMapOf<String, Int>()
                 try {
                     for (chunk in missingDates.distinct().chunked(7)) {
-                        val results = SleepAlfaApiClient(BuildConfig.BACKEND_URL)
-                            .batchSleepScore(chunk)
+                        val results = CachedHealthRepository.batchSleepScore(chunk)
                         results?.forEach { (date, score, _) ->
                             if (score > 0) fetchedScores[date] = score
                         }
@@ -508,7 +506,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                 val startCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, -27) }
                 val startDate = dateFmt.format(startCal.time)
 
-                val sleepRecords = FirestoreHealthRepository.getSleepRecordsForDateRange(startDate, endDate)
+                val sleepRecords = CachedHealthRepository.getSleepRecordsForDateRange(startDate, endDate)
 
                 if (sleepRecords.isEmpty()) {
                     heatmap.setGrid(List(4) { FloatArray(7) { 0f } })
@@ -618,7 +616,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
         formatValue: (Float) -> String
     ) {
         try {
-            val daily = FirestoreHealthRepository.getDailyMetricValues(metricType, 7)
+            val daily = CachedHealthRepository.getDailyMetricValues(metricType, 7)
             val values = daily.mapNotNull { extractValue(it.second) }
             if (values.isNotEmpty()) {
                 view.findViewById<MiniSparklineView>(sparkId)
@@ -632,7 +630,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
     private suspend fun loadBpSparkline(view: View) {
         val red = 0xFFE04848.toInt()
         try {
-            val daily = FirestoreHealthRepository.getDailyMetricValues("BLOOD_PRESSURE", 7)
+            val daily = CachedHealthRepository.getDailyMetricValues("BLOOD_PRESSURE", 7)
             val systolics = daily.mapNotNull { (it.second["systolic"] as? Number)?.toFloat() }
             val diastolics = daily.mapNotNull { (it.second["diastolic"] as? Number)?.toFloat() }
             if (systolics.isNotEmpty()) {
@@ -648,7 +646,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
 
     private suspend fun loadStressSparkline(view: View, color: Int) {
         try {
-            val daily = FirestoreHealthRepository.getDailyMetricValues("HRV", 7)
+            val daily = CachedHealthRepository.getDailyMetricValues("HRV", 7)
             val hrvValues = daily.mapNotNull { (it.second["hrv"] as? Number)?.toFloat() }
             if (hrvValues.isNotEmpty()) {
                 view.findViewById<MiniSparklineView>(R.id.spark_stress)

@@ -13,7 +13,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import com.sleepalfa.sleepalfa.extraction.models.HealthRecord
 import com.sleepalfa.sleepalfa.extraction.sleepring.RingBleDataExtractor
-import com.sleepalfa.sleepalfa.api.SleepAlfaApiClient
+import com.sleepalfa.sleepalfa.data.CachedHealthRepository
 import com.sleepalfa.sleepalfa.data.FirestoreHealthRepository
 import com.sleepalfa.sleepalfa.util.ConnectionPreflight
 import kotlinx.coroutines.Dispatchers
@@ -146,6 +146,14 @@ class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
                         )
                         appendLog("✔ Cloud upload complete.")
 
+                        // Invalidate local cache for synced date range
+                        val syncedDates = records.mapNotNull { it.collectionTime.take(10) }
+                        val minDate = syncedDates.minOrNull()
+                        val maxDate = syncedDates.maxOrNull()
+                        if (minDate != null && maxDate != null) {
+                            CachedHealthRepository.invalidateDateRange(minDate, maxDate)
+                        }
+
                         // Eager: pre-cache sleep scores for the last 7 days
                         try {
                             val cal = Calendar.getInstance()
@@ -155,8 +163,7 @@ class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
                                 cal.add(Calendar.DAY_OF_MONTH, -i)
                                 fmt.format(cal.time)
                             }
-                            SleepAlfaApiClient(BuildConfig.BACKEND_URL)
-                                .batchSleepScore(dates)
+                            CachedHealthRepository.batchSleepScore(dates)
                             appendLog("✔ Sleep scores cached.")
                         } catch (_: Exception) {
                             // Non-critical — scores will be lazy-computed later
