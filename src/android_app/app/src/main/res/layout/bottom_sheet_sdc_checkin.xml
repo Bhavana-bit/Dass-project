@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/deep_navy">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/tv_checkin_day"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_primary"
+            android:textStyle="bold"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/tv_checkin_motivation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/text_secondary" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Q1 🕙 Sleep Timing" android:textColor="@color/text_tertiary" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Did you go to bed before 11:00 PM?" android:textColor="@color/text_primary" />
+        <RadioGroup
+            android:id="@+id/rg_b1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <RadioButton android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="YES" android:textColor="@color/text_primary"/>
+            <RadioButton android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NO" android:textColor="@color/text_primary"/>
+        </RadioGroup>
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Q2 ⏰ Sleep Duration" android:textColor="@color/text_tertiary" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Did you get 6–8 hours of sleep?" android:textColor="@color/text_primary" />
+        <RadioGroup
+            android:id="@+id/rg_b2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <RadioButton android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="YES" android:textColor="@color/text_primary"/>
+            <RadioButton android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NO" android:textColor="@color/text_primary"/>
+        </RadioGroup>
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Q3 📵 Screen Hygiene" android:textColor="@color/text_tertiary" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Did you avoid screens 30 min before bed?" android:textColor="@color/text_primary" />
+        <RadioGroup
+            android:id="@+id/rg_b3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <RadioButton android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="YES" android:textColor="@color/text_primary"/>
+            <RadioButton android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NO" android:textColor="@color/text_primary"/>
+        </RadioGroup>
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Q4 ☕ Stimulant Control" android:textColor="@color/text_tertiary" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Did you avoid caffeine after 6 PM?" android:textColor="@color/text_primary" />
+        <RadioGroup
+            android:id="@+id/rg_b4"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <RadioButton android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="YES" android:textColor="@color/text_primary"/>
+            <RadioButton android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NO" android:textColor="@color/text_primary"/>
+        </RadioGroup>
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Q5 🍽 Dinner Timing" android:textColor="@color/text_tertiary" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Did you finish your last meal before 9 PM?" android:textColor="@color/text_primary" />
+        <RadioGroup
+            android:id="@+id/rg_b5"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <RadioButton android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="YES" android:textColor="@color/text_primary"/>
+            <RadioButton android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NO" android:textColor="@color/text_primary"/>
+        </RadioGroup>
+
+        <TextView
+            android:id="@+id/tv_checkin_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/emerald_green" />
+
+        <Button
+            android:id="@+id/btn_checkin_submit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:minHeight="44dp"
+            android:enabled="false"
+            android:text="Submit" />
+
+    </LinearLayout>
+</ScrollView>

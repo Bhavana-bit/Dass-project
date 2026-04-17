@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/deep_navy"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- Existing Goals (kept) -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/goals_title"
+            android:textColor="@color/text_primary"
+            android:textSize="22sp"
+            android:fontFamily="@font/poppins_bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:background="@drawable/bg_challenge_gradient">
+
+            <TextView
+                android:id="@+id/txt_streak_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/white"
+                android:textSize="34sp"
+                android:fontFamily="@font/poppins_bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/goals_streak"
+                android:textColor="@color/white_80" />
+
+            <TextView
+                android:id="@+id/txt_goals_met"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/white_70" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_figma_card"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/goals_sleep_duration" android:textColor="@color/text_primary" />
+            <TextView android:id="@+id/txt_goal_duration_pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/brand_purple_light" />
+            <ProgressBar android:id="@+id/progress_duration" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:progressDrawable="@drawable/progress_bar_purple" />
+
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/goals_bedtime" android:textColor="@color/text_primary" />
+            <TextView android:id="@+id/txt_goal_bedtime_pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/brand_purple_light" />
+            <ProgressBar android:id="@+id/progress_bedtime" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:progressDrawable="@drawable/progress_bar_purple" />
+
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/goals_deep_sleep" android:textColor="@color/text_primary" />
+            <TextView android:id="@+id/txt_goal_deep_pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/brand_purple_light" />
+            <ProgressBar android:id="@+id/progress_deep" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:progressDrawable="@drawable/progress_bar_purple" />
+
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/goals_sleep_score" android:textColor="@color/text_primary" />
+            <TextView android:id="@+id/txt_goal_score_pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/brand_purple_light" />
+            <ProgressBar android:id="@+id/progress_score" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:progressDrawable="@drawable/progress_bar_purple" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="18dp"
+            android:background="@color/border_default" />
+
+        <!-- SDC component -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Sleep Discovery Challenge"
+            android:textColor="@color/text_primary"
+            android:textSize="22sp"
+            android:fontFamily="@font/poppins_bold" />
+
+        <!-- STATE 1 -->
+        <LinearLayout
+            android:id="@+id/sdc_state_challenge"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:background="@drawable/bg_figma_card">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="🌙 Sleep Discovery Challenge"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold"
+                android:textSize="18sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="21 days · 5 habits · 5 pts/day"
+                android:textColor="@color/white"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:background="@drawable/bg_chip_selected" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Build the 5 core sleep habits. Score 105/105 to unlock the 66-day advanced transformation."
+                android:textColor="@color/text_secondary" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sleep on time" android:textColor="@color/text_primary" android:paddingHorizontal="10dp" android:paddingVertical="6dp" android:background="@drawable/bg_chip_unselected" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Right duration" android:textColor="@color/text_primary" android:paddingHorizontal="10dp" android:paddingVertical="6dp" android:background="@drawable/bg_chip_unselected" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="No screens" android:textColor="@color/text_primary" android:paddingHorizontal="10dp" android:paddingVertical="6dp" android:background="@drawable/bg_chip_unselected" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="No caffeine" android:textColor="@color/text_primary" android:paddingHorizontal="10dp" android:paddingVertical="6dp" android:background="@drawable/bg_chip_unselected" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Early dinner" android:textColor="@color/text_primary" android:paddingHorizontal="10dp" android:paddingVertical="6dp" android:background="@drawable/bg_chip_unselected" />
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <Button
+                android:id="@+id/btn_sdc_start"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="44dp"
+                android:text="Start Challenge" />
+
+            <TextView
+                android:id="@+id/tv_sdc_view_rules"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="View Rules"
+                android:textColor="@color/brand_purple_light" />
+        </LinearLayout>
+
+        <!-- STATE 2 -->
+        <LinearLayout
+            android:id="@+id/layout_enrollment"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:background="@drawable/bg_figma_card"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Section 1 — Basic Details"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold" />
+
+            <EditText android:id="@+id/et_full_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:hint="Full Name" android:textColor="@color/text_primary" android:textColorHint="@color/text_secondary" android:inputType="textPersonName" />
+            <EditText android:id="@+id/et_phone" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Phone / WhatsApp" android:textColor="@color/text_primary" android:textColorHint="@color/text_secondary" android:inputType="phone" />
+            <EditText android:id="@+id/et_email" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Email (optional)" android:textColor="@color/text_primary" android:textColorHint="@color/text_secondary" android:inputType="textEmailAddress" />
+            <EditText android:id="@+id/et_city" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="City" android:textColor="@color/text_primary" android:textColorHint="@color/text_secondary" android:inputType="text" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Section 2 — About Your Sleep" android:textColor="@color/text_primary" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="How would you rate your current sleep quality?" android:textColor="@color/text_secondary" />
+            <Spinner android:id="@+id/spinner_sleep_quality" android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="What sleep issues do you face?" android:textColor="@color/text_secondary" />
+            <CheckBox android:id="@+id/cb_issue_fall_asleep" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Difficulty falling asleep" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cb_issue_wake_midnight" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Waking mid-night" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cb_issue_snoring" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Snoring" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cb_issue_tired_after_sleep" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tired after sleep" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cb_issue_daytime_sleepiness" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Daytime sleepiness" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cb_issue_irregular_schedule" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Irregular schedule" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cb_issue_stress_anxiety" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Stress/anxiety" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cb_issue_not_sure" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Not sure" android:textColor="@color/text_primary" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="How many hours do you sleep on average?" android:textColor="@color/text_secondary" />
+            <Spinner android:id="@+id/spinner_avg_hours" android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Section 3 — Readiness" android:textColor="@color/text_primary" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Are you willing to commit 21 days?" android:textColor="@color/text_secondary" />
+            <Spinner android:id="@+id/spinner_commitment" android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Any travel or late-night plans in next 21 days?" android:textColor="@color/text_secondary" />
+            <Spinner android:id="@+id/spinner_travel_conflict" android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <TextView android:id="@+id/tv_travel_warning_enroll" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/amber_warning" android:visibility="gone" />
+            <EditText android:id="@+id/et_primary_goal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:hint="e.g. better energy, fix sleep schedule, reduce fatigue" android:textColor="@color/text_primary" android:textColorHint="@color/text_secondary" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Section 4 — Consent" android:textColor="@color/text_primary" android:textStyle="bold" />
+            <CheckBox android:id="@+id/cb_consent" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="I understand this is a habit-building challenge. I will respond daily. Results depend on my commitment." android:textColor="@color/text_primary" />
+            <TextView android:id="@+id/tv_consent_error" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/coral_red" android:visibility="gone" />
+
+            <Button
+                android:id="@+id/btn_submit_enrollment"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="44dp"
+                android:enabled="false"
+                android:text="Begin My 21-Day Journey" />
+        </LinearLayout>
+
+        <!-- STATE 3 -->
+        <LinearLayout
+            android:id="@+id/sdc_state_active"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:background="@drawable/bg_figma_card"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/tv_sdc_active_day"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/text_primary"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_sdc_active_score"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/white"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="4dp"
+                    android:background="@drawable/bg_chip_selected" />
+
+                <TextView
+                    android:id="@+id/tv_sdc_active_streak"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:textColor="@color/text_primary" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/progress_sdc_days"
+                style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="8dp"
+                android:layout_marginTop="10dp"
+                android:max="21"
+                android:progressTint="@color/emerald_green" />
+
+            <TextView
+                android:id="@+id/tv_sdc_active_motivation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textColor="@color/text_secondary" />
+
+            <Button
+                android:id="@+id/btn_sdc_daily_checkin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:minHeight="44dp"
+                android:text="Complete Today's Check-in" />
+
+            <TextView
+                android:id="@+id/tv_sdc_checkin_locked"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/text_secondary"
+                android:visibility="gone" />
+
+            <GridLayout
+                android:id="@+id/grid_sdc_active"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:columnCount="7" />
+        </LinearLayout>
+
+        <!-- STATE 4 -->
+        <LinearLayout
+            android:id="@+id/sdc_state_complete"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:background="@drawable/bg_figma_card"
+            android:visibility="gone">
+
+            <TextView android:id="@+id/tv_sdc_complete_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="28sp" />
+            <TextView android:id="@+id/tv_sdc_complete_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/text_primary" android:textSize="20sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tv_sdc_complete_subtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/text_secondary" />
+            <Button android:id="@+id/btn_sdc_complete_cta" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="44dp" />
+
+            <GridLayout
+                android:id="@+id/grid_sdc_complete"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:columnCount="7" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>
