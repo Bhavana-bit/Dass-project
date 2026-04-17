@@ -127,7 +127,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
             // ── Sleep Score (from backend) ──
             try {
-                val result = SleepAlfaApiClient(BACKEND_URL).getSleepScore()
+                val result = SleepAlfaApiClient(BuildConfig.BACKEND_URL).getSleepScore()
                 view.findViewById<TextView>(R.id.txt_sleep_score).text =
                     if (result != null) "${result.first}" else dash
             } catch (_: Exception) {
