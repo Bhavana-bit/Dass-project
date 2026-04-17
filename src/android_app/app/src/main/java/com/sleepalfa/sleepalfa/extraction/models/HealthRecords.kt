@@ -77,11 +77,11 @@ data class SleepPhase(
 ) {
     val sleepTypeLabel: String
         get() = when (sleepType) {
-            1 -> "Light"
-            2 -> "Deep"
-            3 -> "REM"
-            4 -> "Awake"
-            else -> "Unknown"
+            1 -> "light"
+            2 -> "deep"
+            3 -> "rem"
+            4 -> "awake"
+            else -> "unknown"
         }
 }
 

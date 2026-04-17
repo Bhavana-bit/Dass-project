@@ -765,11 +765,11 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
     private fun buildSessionsFromRecords(records: List<Map<String, Any?>>): SessionsResult {
         val allPhases = mutableListOf<SleepPhaseChartView.Phase>()
         for (rec in records.reversed()) {
-            val rawPhases = rec["sleepPhases"] as? List<*> ?: continue
+            val rawPhases = rec["phases"] as? List<*> ?: continue
             rawPhases.mapNotNull { item ->
                 val m = item as? Map<*, *> ?: return@mapNotNull null
-                val type = m["type"] as? String ?: return@mapNotNull null
-                val dur = (m["durationMinutes"] as? Number)?.toInt() ?: 0
+                val type = m["sleepTypeLabel"] as? String ?: return@mapNotNull null
+                val dur = ((m["durationSeconds"] as? Number)?.toInt() ?: 0) / 60
                 val tsMs: Long = when (val raw = m["startTimestamp"]) {
                     is Number -> raw.toLong()
                     is String -> try { isoFmt.parse(raw)?.time ?: 0L } catch (_: Exception) { 0L }

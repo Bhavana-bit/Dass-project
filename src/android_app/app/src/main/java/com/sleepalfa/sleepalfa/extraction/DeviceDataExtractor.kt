@@ -1,103 +1,42 @@
 package com.sleepalfa.sleepalfa.extraction
 
-import com.sleepalfa.sleepalfa.extraction.models.DeviceInfo
-import com.sleepalfa.sleepalfa.extraction.models.DeviceModelInfo
 import com.sleepalfa.sleepalfa.extraction.models.HealthMetricType
 import com.sleepalfa.sleepalfa.extraction.models.HealthRecord
-import com.sleepalfa.sleepalfa.extraction.models.UserInfo
 
 /**
- * Contract that every device-specific data extractor must fulfil.
- *
- * Implementations translate between a device platform's API / BLE protocol
- * and the unified [HealthRecord] model so that upstream code never needs
- * to know which device it is talking to.
- *
- * **Platform-agnostic**: this interface uses only Kotlin stdlib types.
- * Android-specific concerns (Context, permissions, etc.) should be injected
- * into the concrete implementation, not into this interface.
+ * Device-agnostic contract for pulling health data. Implementations translate
+ * their BLE/API payloads into [HealthRecord]s so upstream code never sees
+ * device-specific types. Uses Kotlin stdlib only — inject Android dependencies
+ * into the concrete implementation, not this interface.
  */
 interface DeviceDataExtractor {
 
     // ── Identity ────────────────────────────────────────────────────
 
-    /** Unique, stable key identifying this extractor (e.g. "yucheng_sleep_ring"). */
+    /** Stable id for this extractor (e.g. "ycbt_ring_ble"). */
     val extractorId: String
 
-    /** Human-readable label shown in UI (e.g. "Yucheng Sleep Ring"). */
+    /** UI-facing label. */
     val displayName: String
 
-    /** The set of [HealthMetricType]s this extractor can supply. */
+    /** Metrics this extractor can supply. */
     val supportedMetrics: Set<HealthMetricType>
 
     // ── Lifecycle ───────────────────────────────────────────────────
 
-    /**
-     * Perform any one-time authentication / token fetch required before
-     * data can be extracted.  Implementations that need no auth may
-     * return [DataExtractionResult.Success] immediately.
-     */
+    /** Run any one-time auth/handshake. May return Success immediately if not needed. */
     suspend fun authenticate(): DataExtractionResult<Boolean>
 
-    /**
-     * Return `true` when the extractor has valid credentials / tokens
-     * that have not expired.
-     */
+    /** True when credentials/tokens are present and unexpired. */
     fun isAuthenticated(): Boolean
 
     // ── Health data ─────────────────────────────────────────────────
 
     /**
-     * Retrieve health records matching [query].
-     *
-     * Implementations must respect [ExtractionQuery.metricTypes] when non-empty
-     * and silently ignore metric types they do not support.
-     *
-     * Pagination is supported via [ExtractionQuery.cursor] and the returned
-     * [DataExtractionResult.Success.cursor] / [DataExtractionResult.Success.hasMore].
+     * Fetch records matching [query]. Honour `metricTypes` when non-empty,
+     * silently skip unsupported ones, and paginate via [ExtractionQuery.cursor]
+     * and the cursor/hasMore fields on [DataExtractionResult.Success].
      */
     suspend fun extractRecords(query: ExtractionQuery): DataExtractionResult<List<HealthRecord>>
 
-    /**
-     * Convenience: extract only records of a single metric type.
-     */
-    suspend fun extractByMetric(
-        metric: HealthMetricType,
-        cursor: String? = null,
-        limit: Int = 1000
-    ): DataExtractionResult<List<HealthRecord>> {
-        return extractRecords(
-            ExtractionQuery(
-                metricTypes = setOf(metric),
-                cursor = cursor,
-                limit = limit
-            )
-        )
-    }
-
-    // ── Device / user metadata (optional) ───────────────────────────
-
-    /**
-     * List devices known to this platform.
-     * Implementations that do not expose device metadata may return
-     * [DataExtractionResult.Error] with a "not supported" message.
-     */
-    suspend fun listDevices(
-        cursor: String? = null
-    ): DataExtractionResult<List<DeviceInfo>> =
-        DataExtractionResult.Error(message = "Device listing not supported by $displayName")
-
-    /**
-     * List device models known to this platform.
-     */
-    suspend fun listDeviceModels(): DataExtractionResult<List<DeviceModelInfo>> =
-        DataExtractionResult.Error(message = "Device-model listing not supported by $displayName")
-
-    /**
-     * List users bound to devices on this platform.
-     */
-    suspend fun listUsers(
-        page: Int = 1
-    ): DataExtractionResult<List<UserInfo>> =
-        DataExtractionResult.Error(message = "User listing not supported by $displayName")
 }
