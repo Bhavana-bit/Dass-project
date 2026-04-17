@@ -1,10 +1,7 @@
 package com.sleepalfa.sleepalfa.extraction
 
-import com.sleepalfa.sleepalfa.extraction.models.DeviceInfo
-import com.sleepalfa.sleepalfa.extraction.models.DeviceModelInfo
 import com.sleepalfa.sleepalfa.extraction.models.HealthMetricType
 import com.sleepalfa.sleepalfa.extraction.models.HealthRecord
-import com.sleepalfa.sleepalfa.extraction.models.UserInfo
 
 /**
  * Contract that every device-specific data extractor must fulfil.
@@ -75,29 +72,4 @@ interface DeviceDataExtractor {
         )
     }
 
-    // ── Device / user metadata (optional) ───────────────────────────
-
-    /**
-     * List devices known to this platform.
-     * Implementations that do not expose device metadata may return
-     * [DataExtractionResult.Error] with a "not supported" message.
-     */
-    suspend fun listDevices(
-        cursor: String? = null
-    ): DataExtractionResult<List<DeviceInfo>> =
-        DataExtractionResult.Error(message = "Device listing not supported by $displayName")
-
-    /**
-     * List device models known to this platform.
-     */
-    suspend fun listDeviceModels(): DataExtractionResult<List<DeviceModelInfo>> =
-        DataExtractionResult.Error(message = "Device-model listing not supported by $displayName")
-
-    /**
-     * List users bound to devices on this platform.
-     */
-    suspend fun listUsers(
-        page: Int = 1
-    ): DataExtractionResult<List<UserInfo>> =
-        DataExtractionResult.Error(message = "User listing not supported by $displayName")
 }
