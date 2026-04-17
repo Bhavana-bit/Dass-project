@@ -1,5 +1,6 @@
 package com.sleepalfa.sleepalfa.data
 
+import com.google.firebase.Timestamp
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Query
@@ -8,6 +9,8 @@ import com.google.firebase.ktx.Firebase
 import com.sleepalfa.sleepalfa.extraction.models.*
 import kotlinx.coroutines.tasks.await
 import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 /**
  * Uploads ring health data to Firestore and queries past sync sessions.
@@ -20,6 +23,13 @@ object FirestoreHealthRepository {
 
     private val db get() = Firebase.firestore
     private val uid get() = Firebase.auth.currentUser?.uid
+
+    /** ISO formats used by the ring data extractor. */
+    private val isoFormats = arrayOf(
+        "yyyy-MM-dd'T'HH:mm:ssZ",
+        "yyyy-MM-dd'T'HH:mm:ss",
+        "yyyy-MM-dd HH:mm:ss"
+    )
 
     /**
      * Upload a batch of health records as a new sync session.
@@ -39,7 +49,7 @@ object FirestoreHealthRepository {
         // Collect unique metric types in this batch
         val metricTypes = records.map { it.metricType.name }.distinct()
 
-        // Write session metadata
+        // Write session metadata with pending status
         sessionRef.set(
             mapOf(
                 "syncedAt" to FieldValue.serverTimestamp(),
@@ -47,19 +57,34 @@ object FirestoreHealthRepository {
                 "deviceModel" to (records.firstOrNull()?.deviceModel ?: ""),
                 "recordCount" to records.size,
                 "source" to source,
-                "metricTypes" to metricTypes
+                "metricTypes" to metricTypes,
+                "syncStatus" to "pending"
             )
         ).await()
 
-        // Write health records in batches of 500 (Firestore batch limit)
+        // Write health records in batches of 400 (Firestore batch limit is 500)
+        var allSucceeded = true
         records.chunked(400).forEach { chunk ->
-            val batch = db.batch()
-            for (record in chunk) {
-                val docId = deterministicDocId(record)
-                val docRef = userDoc.collection("healthRecords").document(docId)
-                batch.set(docRef, recordToMap(record, sessionRef.id))
+            try {
+                val batch = db.batch()
+                for (record in chunk) {
+                    val docId = deterministicDocId(record)
+                    val docRef = userDoc.collection("healthRecords").document(docId)
+                    batch.set(docRef, recordToMap(record, sessionRef.id))
+                }
+                batch.commit().await()
+            } catch (_: Exception) {
+                allSucceeded = false
             }
-            batch.commit().await()
+        }
+
+        // Update sync status based on outcome
+        val finalStatus = if (allSucceeded) "completed" else "partial_failed"
+        sessionRef.update("syncStatus", finalStatus).await()
+
+        // Update lastSyncedAt on user document
+        if (allSucceeded) {
+            userDoc.update("lastSyncedAt", FieldValue.serverTimestamp()).await()
         }
 
         return sessionRef.id
@@ -216,14 +241,27 @@ object FirestoreHealthRepository {
         return digest.digest(raw.toByteArray()).joinToString("") { "%02x".format(it) }.take(20)
     }
 
+    /** Parse an ISO-like timestamp string into a Firestore Timestamp, or null. */
+    private fun parseToTimestamp(isoStr: String): Timestamp? {
+        for (fmt in isoFormats) {
+            try {
+                val date = SimpleDateFormat(fmt, Locale.US).parse(isoStr)
+                if (date != null) return Timestamp(date)
+            } catch (_: Exception) { /* try next */ }
+        }
+        return null
+    }
+
     private fun recordToMap(record: HealthRecord, sessionId: String): Map<String, Any?> {
         val base = mutableMapOf<String, Any?>(
             "syncSessionId" to sessionId,
             "metricType" to record.metricType.name,
             "collectionTime" to record.collectionTime,
+            "collectionDate" to record.collectionTime.take(10),
+            "collectionTimestamp" to parseToTimestamp(record.collectionTime),
             "deviceMac" to record.deviceMac,
             "deviceModel" to record.deviceModel,
-            "userId" to record.userId,
+            "userId" to (Firebase.auth.currentUser?.uid ?: record.userId),
             "uploadedAt" to FieldValue.serverTimestamp()
         )
 

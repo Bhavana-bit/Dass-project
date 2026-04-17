@@ -5,6 +5,7 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.tasks.await
+import java.util.Calendar
 
 /**
  * Manages user profile data in Firestore under `users/{uid}`.
@@ -18,11 +19,28 @@ object FirestoreUserRepository {
     data class UserProfile(
         val email: String = "",
         val username: String = "",
-        val age: Int = 0,
+        val dateOfBirth: String = "",  // "YYYY-MM-DD"
         val weightKg: Double = 0.0,
         val heightCm: Int = 0,
         val gender: String = ""
     )
+
+    /** Compute current age from a "YYYY-MM-DD" date-of-birth string. */
+    fun calculateAgeFromDob(dob: String): Int {
+        if (dob.isBlank()) return 0
+        val parts = dob.split("-")
+        if (parts.size != 3) return 0
+        val year = parts[0].toIntOrNull() ?: return 0
+        val month = parts[1].toIntOrNull() ?: return 0
+        val day = parts[2].toIntOrNull() ?: return 0
+        val today = Calendar.getInstance()
+        var age = today.get(Calendar.YEAR) - year
+        if (today.get(Calendar.MONTH) + 1 < month ||
+            (today.get(Calendar.MONTH) + 1 == month && today.get(Calendar.DAY_OF_MONTH) < day)) {
+            age--
+        }
+        return age
+    }
 
     /**
      * Create or update the user profile document (merge so partial updates work).
@@ -32,7 +50,7 @@ object FirestoreUserRepository {
         val data = mapOf(
             "email" to profile.email,
             "username" to profile.username,
-            "age" to profile.age,
+            "dateOfBirth" to profile.dateOfBirth,
             "weightKg" to profile.weightKg,
             "heightCm" to profile.heightCm,
             "gender" to profile.gender,
@@ -69,7 +87,7 @@ object FirestoreUserRepository {
         return UserProfile(
             email = snap.getString("email") ?: "",
             username = snap.getString("username") ?: "",
-            age = snap.getLong("age")?.toInt() ?: 0,
+            dateOfBirth = snap.getString("dateOfBirth") ?: "",
             weightKg = snap.getDouble("weightKg") ?: 0.0,
             heightCm = snap.getLong("heightCm")?.toInt() ?: 0,
             gender = snap.getString("gender") ?: ""

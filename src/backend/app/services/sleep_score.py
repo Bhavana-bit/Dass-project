@@ -181,6 +181,23 @@ def _normalize_sleep_session(record: dict) -> dict | None:
 # OPTIMAL SLEEP TARGET  (Topt)
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _derive_age(profile: dict) -> int | None:
+    """Compute age from dateOfBirth (YYYY-MM-DD), falling back to legacy age field."""
+    dob = profile.get("dateOfBirth")
+    if dob and isinstance(dob, str):
+        try:
+            from datetime import date as date_cls
+            birth = date_cls.fromisoformat(dob)
+            today = date_cls.today()
+            age = today.year - birth.year
+            if (today.month, today.day) < (birth.month, birth.day):
+                age -= 1
+            return age
+        except (ValueError, TypeError):
+            pass
+    return profile.get("age")
+
+
 def _age_based_topt(age: int | None) -> float:
     """
     Returns the midpoint of NSF's recommended sleep duration range per age group.
@@ -233,7 +250,7 @@ def _compute_topt(profile: dict | None, history: list[dict]) -> tuple[float, str
             clamped    = max(300.0, min(600.0, median_min))
             return round(clamped, 1), "Personalised"
 
-    age  = profile.get("age") if profile else None
+    age  = _derive_age(profile) if profile else None
     topt = _age_based_topt(age)
     mode = "Age-adjusted" if age is not None else "Standard"
     return topt, mode

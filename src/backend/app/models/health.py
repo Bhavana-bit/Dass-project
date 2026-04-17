@@ -64,7 +64,8 @@ class BiometricReading(BaseModel):
 class UserProfile(BaseModel):
     email: str | None = None
     username: str | None = None
-    age: int | None = None
+    date_of_birth: str | None = Field(None, alias="dateOfBirth")
+    age: int | None = None  # legacy fallback; prefer dateOfBirth
     weight_kg: float | None = Field(None, alias="weightKg")
     height_cm: int | None = Field(None, alias="heightCm")
     gender: str | None = None

@@ -140,27 +140,29 @@ class OnboardingActivity : AppCompatActivity() {
 
     private fun saveProfileAndContinue(btnContinue: View) {
         val user = Firebase.auth.currentUser
-        val age = calculateAge()
+        val dob = if (selectedDobYear > 0) {
+            String.format("%04d-%02d-%02d", selectedDobYear, selectedDobMonth, selectedDobDay)
+        } else ""
         val weight = findViewById<TextInputEditText>(R.id.edit_onboard_weight).text.toString().trim().toDoubleOrNull()
         val height = findViewById<TextInputEditText>(R.id.edit_onboard_height).text.toString().trim().toIntOrNull()
         val gender = getSelectedSingleChipText(R.id.chip_group_gender)
-        val goals = getSelectedChipTexts(R.id.chip_group_goals)
-        val occupation = getSelectedSingleChipText(R.id.chip_group_occupation)
-        val conditions = getSelectedChipTexts(R.id.chip_group_conditions)
+        val goals = getSelectedChipTexts(R.id.chip_group_goals).map { goalToKey(it) }
+        val occupation = occupationToKey(getSelectedSingleChipText(R.id.chip_group_occupation))
+        val conditions = getSelectedChipTexts(R.id.chip_group_conditions).map { conditionToKey(it) }
 
         lifecycleScope.launch {
             try {
                 val profile = FirestoreUserRepository.UserProfile(
                     email = user?.email ?: "",
                     username = user?.displayName ?: "",
-                    age = age,
+                    dateOfBirth = dob,
                     weightKg = weight ?: 0.0,
                     heightCm = height ?: 0,
                     gender = gender
                 )
                 FirestoreUserRepository.saveProfile(profile)
 
-                // Save additional onboarding data
+                // Save additional onboarding data with canonical keys
                 val extras = mapOf(
                     "sleepGoals" to goals,
                     "occupation" to occupation,
@@ -172,6 +174,38 @@ class OnboardingActivity : AppCompatActivity() {
             }
             finishOnboarding()
         }
+    }
+
+    // ── Canonical key mappings ──────────────────────────────────
+
+    private fun goalToKey(display: String): String = when (display) {
+        "Better Sleep Quality" -> "better_sleep"
+        "Consistent Schedule" -> "consistent_schedule"
+        "Reduce Snoring" -> "reduce_snoring"
+        "Manage Insomnia" -> "manage_insomnia"
+        "Track Sleep Patterns" -> "track_patterns"
+        "Improve Daytime Energy" -> "improve_energy"
+        else -> display.lowercase().replace(" ", "_")
+    }
+
+    private fun occupationToKey(display: String): String = when (display) {
+        "Student" -> "student"
+        "Office Worker" -> "office_worker"
+        "Shift Worker" -> "shift_worker"
+        "Remote Worker" -> "remote_worker"
+        "Healthcare" -> "healthcare"
+        "Other" -> "other"
+        else -> display.lowercase().replace(" ", "_")
+    }
+
+    private fun conditionToKey(display: String): String = when (display) {
+        "Sleep Apnea" -> "sleep_apnea"
+        "Insomnia" -> "insomnia"
+        "Restless Legs Syndrome" -> "restless_legs"
+        "Narcolepsy" -> "narcolepsy"
+        "Anxiety / Stress" -> "anxiety_stress"
+        "None of the above" -> "none"
+        else -> display.lowercase().replace(" ", "_")
     }
 
     private fun finishOnboarding() {

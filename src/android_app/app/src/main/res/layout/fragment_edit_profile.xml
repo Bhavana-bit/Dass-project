@@ -55,12 +55,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_sm"
-                    android:hint="@string/age">
+                    android:hint="Date of Birth">
                     <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/edit_age"
+                        android:id="@+id/edit_dob"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number"
+                        android:inputType="none"
+                        android:focusable="false"
+                        android:clickable="true"
                         android:textColor="@color/text_primary"
                         android:fontFamily="@font/inter" />
                 </com.google.android.material.textfield.TextInputLayout>
