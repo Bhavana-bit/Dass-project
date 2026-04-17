@@ -46,3 +46,15 @@ class ReportDetail(BaseModel):
     sections: list[ReportSection]
 
     model_config = {"populate_by_name": True}
+
+
+class InsightItem(BaseModel):
+    severity: Literal["urgent", "attention", "well"]
+    disorder: Literal["apnea", "insomnia"]
+    title: str
+    message: str
+    questions: list[str]
+
+
+class InsightsResponse(BaseModel):
+    insights: list[InsightItem]

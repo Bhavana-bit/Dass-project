@@ -27,6 +27,7 @@ attestation).  The backend fetches the authenticated user's records itself.
 |--------|------|------|-------------|
 | POST | `/api/v1/sleep-score` | ID token + App Check | Compute sleep score for a date |
 | POST | `/api/v1/screening` | ID token + App Check | Screen for sleep disorders |
+| POST | `/api/v1/insights` | ID token + App Check | Generate sleep anomaly insight cards |
 | POST | `/api/v1/reports/generate` | ID token + App Check | Generate an on-demand report |
 | GET  | `/api/v1/reports` | ID token + App Check | List the user's reports |
 | GET  | `/api/v1/reports/{id}` | ID token + App Check | Retrieve a specific report |

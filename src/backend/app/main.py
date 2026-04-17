@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.firebase import init_firebase
-from app.routes import cron, reports, screening, sleep_score
+from app.routes import cron, insights, reports, screening, sleep_score
 
 logging.basicConfig(level=logging.INFO)
 
@@ -39,6 +39,7 @@ app.add_middleware(
 # Routers
 app.include_router(sleep_score.router)
 app.include_router(screening.router)
+app.include_router(insights.router)
 app.include_router(reports.router)
 app.include_router(cron.router)
 
