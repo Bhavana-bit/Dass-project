@@ -2,6 +2,7 @@ package com.sleepalfa.sleepalfa
 
 import android.os.Bundle
 import android.text.Html
+import android.util.Log
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
@@ -10,9 +11,13 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.sleepalfa.sleepalfa.data.CachedHealthRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.exp
@@ -31,9 +36,9 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
     private val toptMinutes = 480.0
     private val isoFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
 
-    /** Dummy population distribution for sleep scores: mean=70, σ=12. */
-    private val popMean = 70.0
-    private val popSd = 12.0
+    /** Dummy population distribution for sleep scores: mean=50, σ=15. */
+    private val popMean = 50.0
+    private val popSd = 15.0
 
     private lateinit var tabs: List<TextView>
     private lateinit var sectionDayScore: View
@@ -53,6 +58,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
     private lateinit var txtBedtimeVar: TextView
     private lateinit var txtWaketimeVar: TextView
     private lateinit var txtPercentile: TextView
+    private var chartJob: Job? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -187,6 +193,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
     }
 
     private fun updateChartsForPeriod() {
+        chartJob?.cancel()
         when (currentPeriod) {
             Period.DAY -> showDayView()
             Period.WEEK -> showAggregateView(7)
@@ -214,48 +221,106 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
         requireView().findViewById<TextView>(R.id.txt_debt_subtitle).text =
             getString(R.string.trends_debt_based_on_goal)
 
+        // Clear previous day's data so stale values never linger
+        phaseHypnogram.setPhaseData(emptyList())
+        requireView().findViewById<TextView>(R.id.txt_day_deep).text = dash
+        requireView().findViewById<TextView>(R.id.txt_day_light).text = dash
+        requireView().findViewById<TextView>(R.id.txt_day_rem).text = dash
+        requireView().findViewById<TextView>(R.id.txt_day_awake).text = dash
+        requireView().findViewById<TextView>(R.id.txt_day_nap_summary).visibility = View.GONE
+
         val dateStr = dateFmt.format(calendar.time)
 
-        viewLifecycleOwner.lifecycleScope.launch {
+        chartJob = viewLifecycleOwner.lifecycleScope.launch {
             if (!isAdded) return@launch
 
-            // Load sleep score (cached or lazy-computed)
+            // Launch score and records in parallel so a slow backend doesn't block records
+            val scoreDeferred = async {
+                try {
+                    CachedHealthRepository.getSleepScore(dateStr)
+                } catch (e: CancellationException) { throw e
+                } catch (e: Exception) { Log.e("TrendsFragment", "getSleepScore failed", e); null }
+            }
+
+            val recordsDeferred = async {
+                try {
+                    CachedHealthRepository.getSleepRecordsForDateRange(dateStr, dateStr)
+                } catch (e: CancellationException) { throw e
+                } catch (e: Exception) { Log.e("TrendsFragment", "getSleepRecords(day) failed", e); emptyList() }
+            }
+
+            // Update sleep score when ready
             try {
-                val result = CachedHealthRepository.getSleepScore(dateStr)
-                if (result != null && result.first > 0) {
+                val result = scoreDeferred.await()
+                if (isAdded && result != null && result.first > 0) {
                     scoreRingView.score = result.first
                     val pct = scoreToPercentile(result.first)
                     bellCurveView.percentile = pct
                     txtPercentile.text = "You slept better than $pct% of people"
                 }
-            } catch (_: Exception) { /* keep dash */ }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) { Log.e("TrendsFragment", "Score UI update failed", e) }
 
-            // Load sleep phases for this day
+            // Update sleep phases when ready
             try {
-                val sleepRecords = CachedHealthRepository.getSleepRecordsForDateRange(dateStr, dateStr)
-                if (sleepRecords.isNotEmpty()) {
-                    val phases = buildHypnogramFromRecords(sleepRecords)
-                    if (phases.isNotEmpty()) {
-                        phaseHypnogram.setPhaseData(phases)
+                val sleepRecords = recordsDeferred.await()
+                if (isAdded && sleepRecords.isNotEmpty()) {
+                    val sessionsResult = buildSessionsFromRecords(sleepRecords)
+                    val mainSession = sessionsResult.main
+                    val napSessions = sessionsResult.naps
+
+                    // Show main session in hypnogram (with awake gaps filled in)
+                    if (mainSession.isNotEmpty()) {
+                        val filledPhases = mutableListOf<SleepPhaseChartView.Phase>()
+                        val sessionStart = mainSession.first().startTimeMs
+                        for (i in mainSession.indices) {
+                            val expectedStart = if (i == 0) sessionStart
+                            else mainSession[i - 1].startTimeMs + mainSession[i - 1].durationMinutes * 60_000L
+                            val gapMin = ((mainSession[i].startTimeMs - expectedStart) / 60_000L).toInt()
+                            if (gapMin > 0) {
+                                filledPhases.add(SleepPhaseChartView.Phase("awake", gapMin, expectedStart))
+                            }
+                            filledPhases.add(mainSession[i])
+                        }
+                        phaseHypnogram.setData(filledPhases, System.currentTimeMillis())
                     }
 
-                    // Compute phase durations
+                    // Compute phase durations from main session only
                     var deepMin = 0; var lightMin = 0; var remMin = 0; var totalMin = 0
-                    for (rec in sleepRecords) {
-                        deepMin += (rec["deepSleepMinutes"] as? Number)?.toInt() ?: 0
-                        lightMin += (rec["lightSleepMinutes"] as? Number)?.toInt() ?: 0
-                        remMin += (rec["remMinutes"] as? Number)?.toInt() ?: 0
-                        totalMin += (rec["sleepDurationMinutes"] as? Number)?.toInt() ?: 0
+                    for (p in mainSession) {
+                        when (p.type) {
+                            "deep" -> deepMin += p.durationMinutes
+                            "light" -> lightMin += p.durationMinutes
+                            "rem" -> remMin += p.durationMinutes
+                        }
+                        totalMin += p.durationMinutes
                     }
-                    val awakeMin = sleepRecords.sumOf { (it["wakeMinutes"] as? Number)?.toInt() ?: 0 }
+                    val awakeMin = mainSession.filter { it.type == "awake" }.sumOf { it.durationMinutes }
+                    // totalMin from main session is sleep only (non-awake)
+                    val sleepMin = mainSession.filter { it.type != "awake" }.sumOf { it.durationMinutes }
                     requireView().findViewById<TextView>(R.id.txt_day_deep).text = formatMinutes(deepMin)
                     requireView().findViewById<TextView>(R.id.txt_day_light).text = formatMinutes(lightMin)
                     requireView().findViewById<TextView>(R.id.txt_day_rem).text = formatMinutes(remMin)
                     requireView().findViewById<TextView>(R.id.txt_day_awake).text = formatMinutes(awakeMin)
 
-                    // Sleep debt for this night
-                    val debtHours = (toptMinutes - totalMin) / 60.0
-                    txtDebtValue.text = "%.1fh".format(abs(debtHours))
+                    // Nap summary
+                    val txtNap = requireView().findViewById<TextView>(R.id.txt_day_nap_summary)
+                    if (napSessions.isNotEmpty()) {
+                        val napTotalMin = napSessions.sumOf { sess -> sess.sumOf { it.durationMinutes } }
+                        val napStart = napSessions.first().first().startTimeMs
+                        val timeFmt = SimpleDateFormat("h:mm a", Locale.getDefault())
+                        val napTimeStr = timeFmt.format(Date(napStart))
+                        txtNap.text = "+ ${formatMinutes(napTotalMin)} nap at $napTimeStr"
+                        txtNap.visibility = View.VISIBLE
+                    } else {
+                        txtNap.visibility = View.GONE
+                    }
+
+                    // Sleep debt for this night (use total from all records for accuracy)
+                    val allTotalMin = sleepRecords.sumOf { (it["sleepDurationMinutes"] as? Number)?.toInt() ?: 0 }
+                    val debtHours = (toptMinutes - allTotalMin) / 60.0
+                    val sign = if (debtHours > 0) "+" else "-"
+                    txtDebtValue.text = "%s%.1fh".format(sign, abs(debtHours))
                     txtDebtValue.setTextColor(
                         ContextCompat.getColor(
                             requireContext(),
@@ -263,7 +328,8 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                         )
                     )
                 }
-            } catch (_: Exception) { /* keep defaults */ }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) { Log.e("TrendsFragment", "Records UI update failed", e) }
         }
     }
 
@@ -282,7 +348,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
         txtDebtValue.text = dash
         txtScoreSummary.text = ""
 
-        viewLifecycleOwner.lifecycleScope.launch {
+        chartJob = viewLifecycleOwner.lifecycleScope.launch {
             if (!isAdded) return@launch
 
             val (startDate, endDate, labels, visibleIndices, dateBuckets) = buildDateRange(barCount)
@@ -290,7 +356,8 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
             // Load sleep records for the entire range
             val allSleepRecords = try {
                 CachedHealthRepository.getSleepRecordsForDateRange(startDate, endDate)
-            } catch (_: Exception) { emptyList() }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) { Log.e("TrendsFragment", "getSleepRecords($startDate..$endDate) failed", e); emptyList() }
 
             // Group records by date bucket
             val recordsByBucket = groupRecordsByBucket(allSleepRecords, dateBuckets)
@@ -309,7 +376,6 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                         awake += (r["wakeMinutes"] as? Number)?.toInt() ?: 0
                     }
                     if (barCount == 12) {
-                        // Year view: average per day in the month
                         val days = recs.map { dateFromRecord(it) }
                             .distinct().size.coerceAtLeast(1)
                         TrendsStackedBarChartView.BarData(labels[i], deep / days, light / days, rem / days, awake / days)
@@ -318,13 +384,45 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                     }
                 }
             }
-            if (isAdded) phaseStackedBars.setData(bars, visibleIndices)
+            if (!isAdded) return@launch
+            phaseStackedBars.setData(bars, visibleIndices)
+
+            // Sleep debt per bucket — render immediately (only needs sleep records)
+            val debts = FloatArray(dateBuckets.size) { i ->
+                val recs = recordsByBucket[i]
+                if (recs.isNullOrEmpty()) 0f
+                else {
+                    val totalSleepMin = recs.sumOf { (it["sleepDurationMinutes"] as? Number)?.toInt() ?: 0 }
+                    val daysCount = if (barCount == 12) {
+                        recs.map { dateFromRecord(it) }.distinct().size.coerceAtLeast(1)
+                    } else 1
+                    ((toptMinutes * daysCount - totalSleepMin) / 60.0).toFloat()
+                }
+            }
+            debtBarChart.setData(debts, labels, visibleIndices)
+
+            val cumulative = debts.sum()
+            val sign = if (cumulative >= 0f) "+" else "-"
+            txtDebtValue.text = "%s%.1fh".format(sign, abs(cumulative))
+            txtDebtValue.setTextColor(
+                ContextCompat.getColor(
+                    requireContext(),
+                    if (cumulative >= 0f) R.color.semantic_danger else R.color.success_border
+                )
+            )
+            requireView().findViewById<TextView>(R.id.txt_debt_subtitle).text = when (currentPeriod) {
+                Period.WEEK -> getString(R.string.trends_cumulative_week)
+                Period.MONTH -> getString(R.string.trends_cumulative_month)
+                Period.YEAR -> getString(R.string.trends_cumulative_year)
+                else -> getString(R.string.trends_debt_based_on_goal)
+            }
 
             // Load scores from cache, lazy-fill gaps via batch API
             val scoreChart = requireView().findViewById<TrendsSleepScoreChartView>(R.id.score_line_chart)
             val cachedScores = try {
                 CachedHealthRepository.getCachedSleepScores(startDate, endDate)
-            } catch (_: Exception) { emptyMap() }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) { Log.e("TrendsFragment", "getCachedSleepScores failed", e); emptyMap() }
 
             // Build per-bucket scores
             val bucketScores = FloatArray(dateBuckets.size) { 0f }
@@ -335,10 +433,12 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                 if (datesInBucket.isNotEmpty()) {
                     bucketScores[i] = datesInBucket.map { cachedScores[it]!!.first.toFloat() }.average().toFloat()
                 } else {
-                    // Collect missing dates for batch API call
                     missingDates.addAll(bucket.filter { it !in cachedScores })
                 }
             }
+
+            // Show cached scores immediately before fetching missing ones
+            if (isAdded) scoreChart.setData(bucketScores, labels, visibleIndices)
 
             // Lazy-fill: batch-fetch missing scores (max 7 at a time)
             if (missingDates.isNotEmpty()) {
@@ -350,7 +450,8 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                             if (score > 0) fetchedScores[date] = score
                         }
                     }
-                } catch (_: Exception) { /* partial data is fine */ }
+                } catch (e: CancellationException) { throw e
+                } catch (e: Exception) { Log.e("TrendsFragment", "batchSleepScore failed", e) }
 
                 // Re-compute bucket scores with newly fetched data
                 val allScores = cachedScores.mapValues { it.value.first } + fetchedScores
@@ -360,11 +461,10 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                         bucketScores[i] = datesWithData.map { allScores[it]!!.toFloat() }.average().toFloat()
                     }
                 }
+                if (isAdded) scoreChart.setData(bucketScores, labels, visibleIndices)
             }
 
             if (isAdded) {
-                scoreChart.setData(bucketScores, labels, visibleIndices)
-
                 val nonZero = bucketScores.filter { it > 0f }
                 if (nonZero.isNotEmpty()) {
                     val avg = nonZero.average().toInt()
@@ -374,35 +474,6 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                         getString(R.string.trends_avg_best_worst, avg, best, worst),
                         Html.FROM_HTML_MODE_LEGACY
                     )
-                }
-
-                // Sleep debt per bucket
-                val debts = FloatArray(dateBuckets.size) { i ->
-                    val recs = recordsByBucket[i]
-                    if (recs.isNullOrEmpty()) 0f
-                    else {
-                        val totalSleepMin = recs.sumOf { (it["sleepDurationMinutes"] as? Number)?.toInt() ?: 0 }
-                        val daysCount = if (barCount == 12) {
-                            recs.map { dateFromRecord(it) }.distinct().size.coerceAtLeast(1)
-                        } else 1
-                        ((toptMinutes * daysCount - totalSleepMin) / 60.0).toFloat()
-                    }
-                }
-                debtBarChart.setData(debts, labels, visibleIndices)
-
-                val cumulative = debts.sum()
-                txtDebtValue.text = "%.1fh".format(abs(cumulative))
-                txtDebtValue.setTextColor(
-                    ContextCompat.getColor(
-                        requireContext(),
-                        if (cumulative >= 0f) R.color.semantic_danger else R.color.success_border
-                    )
-                )
-                requireView().findViewById<TextView>(R.id.txt_debt_subtitle).text = when (currentPeriod) {
-                    Period.WEEK -> getString(R.string.trends_cumulative_week)
-                    Period.MONTH -> getString(R.string.trends_cumulative_month)
-                    Period.YEAR -> getString(R.string.trends_cumulative_year)
-                    else -> getString(R.string.trends_debt_based_on_goal)
                 }
             }
         }
@@ -437,16 +508,20 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                 DateRangeInfo(buckets.first().first(), buckets.last().last(), dayNames, null, buckets)
             }
             30 -> {
-                // Month: 30 individual days ending at calendar date
-                val buckets = (29 downTo 0).map { daysAgo ->
+                // Month: calendar month (1st to last day of the month)
+                c.set(Calendar.DAY_OF_MONTH, 1)
+                val daysInMonth = c.getActualMaximum(Calendar.DAY_OF_MONTH)
+                val buckets = (0 until daysInMonth).map { i ->
                     val d = c.clone() as Calendar
-                    d.add(Calendar.DAY_OF_MONTH, -daysAgo)
+                    d.add(Calendar.DAY_OF_MONTH, i)
                     listOf(dateFmt.format(d.time))
                 }
-                val labels = buckets.mapIndexed { i, b ->
+                val labels = buckets.map { b ->
                     b.first().substring(8).trimStart('0')
                 }
-                DateRangeInfo(buckets.first().first(), buckets.last().last(), labels, setOf(0, 6, 13, 20, 29), buckets)
+                val last = daysInMonth - 1
+                val vis = setOf(0, last / 4, last / 2, last * 3 / 4, last)
+                DateRangeInfo(buckets.first().first(), buckets.last().last(), labels, vis, buckets)
             }
             12 -> {
                 // Year: 12 months
@@ -559,7 +634,9 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                 }
                 heatmap.setGrid(grid)
 
-            } catch (_: Exception) {
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                Log.e("TrendsFragment", "loadConsistency failed", e)
                 heatmap.setGrid(List(4) { FloatArray(7) { 0f } })
             }
         }
@@ -624,7 +701,8 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                 view.findViewById<TextView>(valueId).text = formatValue(values.last())
                 view.findViewById<TextView>(trendId).text = trendText(values)
             }
-        } catch (_: Exception) { /* keep defaults */ }
+        } catch (e: CancellationException) { throw e
+        } catch (e: Exception) { Log.e("TrendsFragment", "loadSparkline($metricType) failed", e) }
     }
 
     private suspend fun loadBpSparkline(view: View) {
@@ -641,7 +719,8 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                 view.findViewById<TextView>(R.id.txt_bp_value).text = "$latestSys/$latestDia"
                 view.findViewById<TextView>(R.id.txt_bp_trend).text = trendText(systolics)
             }
-        } catch (_: Exception) { /* keep defaults */ }
+        } catch (e: CancellationException) { throw e
+        } catch (e: Exception) { Log.e("TrendsFragment", "loadBpSparkline failed", e) }
     }
 
     private suspend fun loadStressSparkline(view: View, color: Int) {
@@ -668,30 +747,82 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                     view.findViewById<TextView>(R.id.txt_stress_trend).text = trendLabel
                 }
             }
-        } catch (_: Exception) { /* keep defaults */ }
+        } catch (e: CancellationException) { throw e
+        } catch (e: Exception) { Log.e("TrendsFragment", "loadStressSparkline failed", e) }
     }
 
     // ── Helpers ──────────────────────────────────────────────────
 
-    private fun buildHypnogramFromRecords(records: List<Map<String, Any?>>): List<SleepPhaseChartView.Phase> {
-        val phases = mutableListOf<SleepPhaseChartView.Phase>()
+    private data class SessionsResult(
+        val main: List<SleepPhaseChartView.Phase>,
+        val naps: List<List<SleepPhaseChartView.Phase>>
+    )
 
-        for (rec in records) {
-            val phaseList = rec["sleepPhases"] as? List<*> ?: continue
-            for (phaseObj in phaseList) {
-                val phase = phaseObj as? Map<*, *> ?: continue
-                val type = phase["type"] as? String ?: continue
-                val durMin = (phase["durationMinutes"] as? Number)?.toInt() ?: continue
-                // startTimestamp may be a numeric epoch ms OR an ISO-8601 string
-                val startTs: Long = when (val raw = phase["startTimestamp"]) {
+    /**
+     * Parse sleep phases from records, split into sessions (gap > 60 min),
+     * and return the main (longest) session + nap sessions — same logic as HomeFragment.
+     */
+    private fun buildSessionsFromRecords(records: List<Map<String, Any?>>): SessionsResult {
+        val allPhases = mutableListOf<SleepPhaseChartView.Phase>()
+        for (rec in records.reversed()) {
+            val rawPhases = rec["sleepPhases"] as? List<*> ?: continue
+            rawPhases.mapNotNull { item ->
+                val m = item as? Map<*, *> ?: return@mapNotNull null
+                val type = m["type"] as? String ?: return@mapNotNull null
+                val dur = (m["durationMinutes"] as? Number)?.toInt() ?: 0
+                val tsMs: Long = when (val raw = m["startTimestamp"]) {
                     is Number -> raw.toLong()
                     is String -> try { isoFmt.parse(raw)?.time ?: 0L } catch (_: Exception) { 0L }
                     else -> 0L
                 }
-                phases.add(SleepPhaseChartView.Phase(type, durMin, startTs))
+                if (dur > 0) SleepPhaseChartView.Phase(type, dur, tsMs) else null
+            }.let { allPhases.addAll(it) }
+        }
+
+        val nowMs = System.currentTimeMillis()
+
+        // Get timestamped, non-awake phases sorted chronologically
+        var sleepPhases = allPhases.filter { it.startTimeMs > 0 && it.type != "awake" }
+            .sortedBy { it.startTimeMs }
+
+        if (sleepPhases.isEmpty() && allPhases.isNotEmpty()) {
+            // Fallback: build synthetic timestamps from record startTime
+            val startStr = records.mapNotNull { it["startTime"] as? String }.minOrNull()
+            val baseMs = if (startStr != null) {
+                try { isoFmt.parse(startStr)?.time ?: nowMs } catch (_: Exception) { nowMs }
+            } else nowMs
+            var cursor = baseMs
+            sleepPhases = allPhases.filter { it.type != "awake" }.map { p ->
+                val ph = SleepPhaseChartView.Phase(p.type, p.durationMinutes, cursor)
+                cursor += p.durationMinutes * 60_000L
+                ph
             }
         }
-        return phases.sortedBy { it.startTimeMs }
+
+        if (sleepPhases.isEmpty()) return SessionsResult(emptyList(), emptyList())
+
+        // Split into sessions (gap > 60 min = new session)
+        val sessionGapMs = 60 * 60_000L
+        val sessions = mutableListOf<MutableList<SleepPhaseChartView.Phase>>()
+        var currentSession = mutableListOf(sleepPhases.first())
+        for (i in 1 until sleepPhases.size) {
+            val prevEnd = sleepPhases[i - 1].startTimeMs +
+                sleepPhases[i - 1].durationMinutes * 60_000L
+            if (sleepPhases[i].startTimeMs - prevEnd > sessionGapMs) {
+                sessions.add(currentSession)
+                currentSession = mutableListOf()
+            }
+            currentSession.add(sleepPhases[i])
+        }
+        sessions.add(currentSession)
+
+        val mainSession = sessions.maxByOrNull { session ->
+            session.sumOf { it.durationMinutes }
+        } ?: sessions.first()
+
+        val napSessions = sessions.filter { it !== mainSession }
+
+        return SessionsResult(mainSession, napSessions)
     }
 
     private fun formatMinutes(min: Int): String {

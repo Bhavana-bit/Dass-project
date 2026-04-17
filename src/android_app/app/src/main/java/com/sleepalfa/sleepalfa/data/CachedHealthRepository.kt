@@ -32,9 +32,19 @@ object CachedHealthRepository {
 
     private lateinit var db: SleepAlfaDatabase
 
+    /**
+     * Tracks which (metricType, startDate, endDate) ranges have been fetched
+     * in this session, so we never serve partial cached data as a full cache hit.
+     * Key = "METRIC|startDate|endDate", Value = fetchedAt timestamp.
+     */
+    private val fetchedRanges = mutableMapOf<String, Long>()
+
     fun init(context: Context) {
         db = SleepAlfaDatabase.getInstance(context)
     }
+
+    private fun rangeKey(metricType: String, startDate: String, endDate: String) =
+        "$metricType|$startDate|$endDate"
 
     // ── Health record methods ───────────────────────────────────
 
@@ -49,6 +59,7 @@ object CachedHealthRepository {
         }
         val remote = FirestoreHealthRepository.getSleepRecordsForDateRange(startDate, endDate)
         saveHealthRecords("SLEEP", remote)
+        fetchedRanges[rangeKey("SLEEP", startDate, endDate)] = System.currentTimeMillis()
         return remote
     }
 
@@ -64,6 +75,7 @@ object CachedHealthRepository {
         }
         val remote = FirestoreHealthRepository.getHealthRecordsForDateRange(metricType, startDate, endDate)
         saveHealthRecords(metricType, remote)
+        fetchedRanges[rangeKey(metricType, startDate, endDate)] = System.currentTimeMillis()
         return remote
     }
 
@@ -176,6 +188,11 @@ object CachedHealthRepository {
         Log.d(TAG, "Invalidating cache: $startDate to $endDate")
         db.healthRecordDao().deleteByDateRange(startDate, endDate)
         db.sleepScoreDao().deleteByDateRange(startDate, endDate)
+        // Clear any range tracking that overlaps with the invalidated dates
+        fetchedRanges.keys.removeAll { key ->
+            val parts = key.split("|")
+            parts.size == 3 && parts[1] <= endDate && parts[2] >= startDate
+        }
     }
 
     // ── Eviction ────────────────────────────────────────────────
@@ -189,6 +206,7 @@ object CachedHealthRepository {
 
     suspend fun clearAll() {
         db.clearAllTables()
+        fetchedRanges.clear()
         Log.d(TAG, "All cache tables cleared")
     }
 
@@ -199,13 +217,21 @@ object CachedHealthRepository {
         startDate: String,
         endDate: String
     ): List<Map<String, Any?>>? {
+        // Only return cached data if this EXACT range was fetched in this session
+        val key = rangeKey(metricType, startDate, endDate)
+        val fetchedAt = fetchedRanges[key] ?: return null
+        if (isStale(fetchedAt, HEALTH_RECORD_TTL_MS)) {
+            fetchedRanges.remove(key)
+            return null
+        }
+
         val dao = db.healthRecordDao()
-        val oldest = dao.getOldestCacheTime(metricType, startDate, endDate) ?: return null
-        if (isStale(oldest, HEALTH_RECORD_TTL_MS)) return null
-
         val records = dao.getByDateRange(metricType, startDate, endDate)
-        if (records.isEmpty()) return null
-
+        if (records.isEmpty()) {
+            // Room returned 0 records — re-fetch to be safe
+            fetchedRanges.remove(key)
+            return null
+        }
         Log.d(TAG, "Cache hit: $metricType $startDate..$endDate (${records.size} records)")
         return records.map { jsonToMap(it.jsonData) }
     }

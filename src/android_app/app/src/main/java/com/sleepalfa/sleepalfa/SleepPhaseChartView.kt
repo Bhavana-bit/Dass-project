@@ -264,29 +264,57 @@ class SleepPhaseChartView @JvmOverloads constructor(
             canvas.drawPath(path, linePaint)
         }
 
-        // Hourly grid + labels
+        // Hourly grid + labels (collision-free)
         val timeFmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+        val labelY = height.toFloat() - 2f * density
+        val minGap = 6f * density  // minimum pixel gap between any two labels
+
+        // Collect all candidate labels: edge labels first (priority), then hourly ticks
+        data class LabelCandidate(val text: String, val xLeft: Float, val xRight: Float, val xDraw: Float, val align: Paint.Align)
+
+        val firstLabel = timeFmt.format(Date(visStartMs))
+        val lastLabel = timeFmt.format(Date(visEndMs))
+        val firstW = paintTimeText.measureText(firstLabel)
+        val lastW = paintTimeText.measureText(lastLabel)
+
+        // Edge labels are always drawn; hourly ticks drawn only if they fit
+        val drawnRanges = mutableListOf<Pair<Float, Float>>() // list of (left, right) occupied ranges
+
+        // Draw first edge label (left-aligned at x=0)
+        paintTimeText.textAlign = Paint.Align.LEFT
+        canvas.drawText(firstLabel, 0f, labelY, paintTimeText)
+        drawnRanges.add(0f to firstW)
+
+        // Draw last edge label (right-aligned at x=w)
+        paintTimeText.textAlign = Paint.Align.RIGHT
+        canvas.drawText(lastLabel, w, labelY, paintTimeText)
+        drawnRanges.add((w - lastW) to w)
+
+        // Hourly tick labels (center-aligned)
+        paintTimeText.textAlign = Paint.Align.CENTER
         var tickMs = ((visStartMs / 3600_000L) + 1) * 3600_000L
         while (tickMs <= visEndMs) {
             val x = timeToX(tickMs, visStartMs, visEndMs, w)
             if (x in 0f..w) {
+                // Always draw the grid line
                 canvas.drawLine(x, chartTop, x, chartBottom, paintTimeLine)
-                canvas.drawText(
-                    timeFmt.format(Date(tickMs)), x,
-                    height.toFloat() - 2f * density, paintTimeText
-                )
+
+                // Check if label fits without overlapping any drawn label
+                val tickLabel = timeFmt.format(Date(tickMs))
+                val tickW = paintTimeText.measureText(tickLabel)
+                val tickLeft = x - tickW / 2f
+                val tickRight = x + tickW / 2f
+
+                val overlaps = drawnRanges.any { (l, r) ->
+                    tickLeft < r + minGap && tickRight > l - minGap
+                }
+                if (!overlaps) {
+                    canvas.drawText(tickLabel, x, labelY, paintTimeText)
+                    drawnRanges.add(tickLeft to tickRight)
+                }
             }
             tickMs += 3600_000L
         }
-
-        // First and last time labels at edges
-        val firstLabel = timeFmt.format(Date(visStartMs))
-        val lastLabel = timeFmt.format(Date(visEndMs))
-        paintTimeText.textAlign = Paint.Align.LEFT
-        canvas.drawText(firstLabel, 0f, height.toFloat() - 2f * density, paintTimeText)
-        paintTimeText.textAlign = Paint.Align.RIGHT
-        canvas.drawText(lastLabel, w, height.toFloat() - 2f * density, paintTimeText)
-        paintTimeText.textAlign = Paint.Align.CENTER
 
         // ── Touch indicator + tooltip ──
         val tx = touchX
