@@ -28,6 +28,10 @@ attestation).  The backend fetches the authenticated user's records itself.
 | POST | `/api/v1/sleep-score` | ID token + App Check | Compute sleep score for a date |
 | POST | `/api/v1/screening` | ID token + App Check | Screen for sleep disorders |
 | POST | `/api/v1/insights` | ID token + App Check | Generate sleep anomaly insight cards |
+| GET  | `/api/v1/sdc/state` | ID token + App Check | Get SDC enrollment + progress state |
+| POST | `/api/v1/sdc/enroll` | ID token + App Check | Enroll into the 21-day SDC |
+| POST | `/api/v1/sdc/checkin` | ID token + App Check | Submit today's 5-answer SDC check-in |
+| GET  | `/api/v1/sdc/reminders` | ID token + App Check | Fetch non-responder reminder templates |
 | POST | `/api/v1/reports/generate` | ID token + App Check | Generate an on-demand report |
 | GET  | `/api/v1/reports` | ID token + App Check | List the user's reports |
 | GET  | `/api/v1/reports/{id}` | ID token + App Check | Retrieve a specific report |

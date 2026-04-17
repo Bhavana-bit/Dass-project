@@ -77,3 +77,41 @@ class InsightsRequest(BaseModel):
     history: list[InsightData] = Field(default_factory=list)
 
     model_config = {"populate_by_name": True}
+
+
+class SdcEnrollmentRequest(BaseModel):
+    full_name: str = Field(alias="fullName", min_length=1)
+    phone: str = Field(min_length=1)
+    email: str | None = None
+    city: str = Field(min_length=1)
+
+    sleep_quality_rating: Literal[
+        "Excellent", "Good", "Average", "Poor", "Very Poor"
+    ] = Field(alias="sleepQualityRating")
+
+    sleep_issues: list[str] = Field(default_factory=list, alias="sleepIssues")
+
+    average_hours: Literal["<5 hrs", "5–6", "6–7", "7–8", ">8 hrs"] = Field(
+        alias="averageHours"
+    )
+
+    commitment: Literal["Yes", "No"]
+    travel_conflict: Literal[
+        "No, I can fully commit",
+        "Yes but I'll manage",
+        "Yes, may not commit fully",
+    ] = Field(alias="travelConflict")
+
+    primary_goal: str = Field(alias="primaryGoal", default="")
+    consent_accepted: bool = Field(alias="consentAccepted")
+
+    model_config = {"populate_by_name": True}
+
+
+class SdcCheckinRequest(BaseModel):
+    answers: list[bool] = Field(
+        ...,
+        min_length=5,
+        max_length=5,
+        description="Exactly 5 yes/no answers for the daily check-in.",
+    )
