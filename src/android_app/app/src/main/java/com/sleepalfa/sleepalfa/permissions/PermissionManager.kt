@@ -1,7 +1,6 @@
 package com.sleepalfa.sleepalfa.permissions
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
@@ -12,386 +11,144 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 
 /**
- * PermissionManager handles all Bluetooth and Location permission requests
- * across different Android versions (11/API 30 through 16/API 36+).
+ * Orchestrates runtime Bluetooth / Location permission requests on API 30+.
  *
- * Android Permission Requirements by Version:
- *
- * Android 11 (API 30):
- *   - ACCESS_FINE_LOCATION (REQUIRED for BLE scanning)
- *   - BLUETOOTH (legacy, auto-granted at install time)
- *   - BLUETOOTH_ADMIN (legacy, auto-granted at install time)
- *
- * Android 12 (API 31) - Android 16+ (API 36+):
- *   - BLUETOOTH_SCAN (REQUIRED for scanning)
- *   - BLUETOOTH_CONNECT (REQUIRED for connecting)
- *   - ACCESS_FINE_LOCATION (OPTIONAL - only if you need to derive physical location from BLE)
- *
- *   Note: On Android 12+, if you don't need physical location, you can add
- *   android:usesPermissionFlags="neverForLocation" to BLUETOOTH_SCAN in manifest.
- *   We request it anyway for better wearable tracking accuracy.
+ * Checks grants, shows rationale when Android asks, launches the request,
+ * and dispatches the result through [PermissionCallback]. The actual
+ * SDK-gated permission list lives in [PermissionCatalog].
  */
 class PermissionManager(private val activity: ComponentActivity) {
 
     companion object {
         private const val TAG = "PermissionManager"
-
-        // Request codes for legacy permission requests
-        const val REQUEST_CODE_BLUETOOTH_PERMISSIONS = 1001
-        const val REQUEST_CODE_LOCATION_PERMISSION = 1002
-        const val REQUEST_CODE_ALL_PERMISSIONS = 1003
     }
 
-    /**
-     * Callback interface for permission results
-     */
     interface PermissionCallback {
-        /**
-         * Called when all required permissions are granted
-         */
+        /** All requested permissions were granted. */
         fun onAllPermissionsGranted()
 
         /**
-         * Called when some permissions are denied
-         * @param deniedPermissions List of denied permission names
-         * @param permanentlyDenied True if user selected "Don't ask again"
+         * At least one permission was denied. [permanentlyDenied] is true when
+         * the user picked "Don't ask again" for any of them.
          */
         fun onPermissionsDenied(deniedPermissions: List<String>, permanentlyDenied: Boolean)
 
         /**
-         * Called to explain why permission is needed (before request)
-         * @param permissions Permissions that need explanation
-         * @param onProceed Call this to proceed with the permission request
+         * Android wants us to explain before (re-)requesting. Call [onProceed]
+         * once the rationale UI is dismissed.
          */
         fun onShouldShowRationale(permissions: List<String>, onProceed: () -> Unit)
     }
 
-    private var permissionCallback: PermissionCallback? = null
-    private var permissionLauncher: ActivityResultLauncher<Array<String>>? = null
+    private var callback: PermissionCallback? = null
+    private var launcher: ActivityResultLauncher<Array<String>>? = null
 
-    /**
-     * Initialize the permission launcher. Call this in onCreate() of your Activity.
-     */
+    /** Register the launcher. Call from `Activity.onCreate()`. */
     fun initialize() {
-        permissionLauncher = activity.registerForActivityResult(
+        launcher = activity.registerForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions()
-        ) { permissions ->
-            handlePermissionResults(permissions)
-        }
+        ) { results -> dispatchResults(results) }
     }
 
-    /**
-     * Returns all permissions required for BLE functionality based on the Android version.
-     * This includes both essential and recommended permissions.
-     */
-    fun getRequiredPermissions(): List<String> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // Android 12 (API 31) and above
-            listOf(
-                Manifest.permission.BLUETOOTH_SCAN,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.ACCESS_FINE_LOCATION // Recommended for wearable accuracy
-            )
-        } else {
-            // Android 11 (API 30)
-            listOf(
-                Manifest.permission.ACCESS_FINE_LOCATION // Required for BLE scanning
-            )
-        }
-    }
+    // ── Grant checks ────────────────────────────────────────────
 
-    /**
-     * Returns only the essential permissions for BLE scanning.
-     * Without these, scanning will not work at all.
-     */
-    fun getEssentialScanPermissions(): List<String> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // Android 12+: BLUETOOTH_SCAN is the essential permission
-            listOf(Manifest.permission.BLUETOOTH_SCAN)
-        } else {
-            // Android 11: ACCESS_FINE_LOCATION is required for BLE scanning
-            listOf(Manifest.permission.ACCESS_FINE_LOCATION)
-        }
-    }
+    /** True when every permission in [PermissionCatalog.runtime] is granted. */
+    fun hasAllPermissions(): Boolean =
+        PermissionCatalog.runtime().all(::isGranted)
 
-    /**
-     * Returns only the runtime permissions that need to be requested
-     * (excludes permissions auto-granted at install time).
-     */
-    fun getRuntimePermissions(): List<String> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // Android 12+: New Bluetooth permissions need runtime request
-            // ACCESS_FINE_LOCATION is optional but recommended for wearables
-            listOf(
-                Manifest.permission.BLUETOOTH_SCAN,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            )
-        } else {
-            // Android 11: Only location needs runtime request, Bluetooth perms are install-time
-            listOf(
-                Manifest.permission.ACCESS_FINE_LOCATION
-            )
-        }
-    }
-
-    /**
-     * Checks if all required permissions are granted.
-     */
-    fun hasAllPermissions(): Boolean {
-        return getRuntimePermissions().all { permission ->
-            ContextCompat.checkSelfPermission(activity, permission) == PackageManager.PERMISSION_GRANTED
-        }
-    }
-
-    /**
-     * Checks if the essential permissions for BLE scanning are granted.
-     * This is a minimal check - scanning will work but some features may be limited.
-     */
-    fun hasEssentialScanPermissions(): Boolean {
-        return getEssentialScanPermissions().all { permission ->
-            ContextCompat.checkSelfPermission(activity, permission) == PackageManager.PERMISSION_GRANTED
-        }
-    }
-
-    /**
-     * Checks if Bluetooth scanning permission is granted.
-     */
-    fun hasBluetoothScanPermission(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            ContextCompat.checkSelfPermission(
-                activity,
-                Manifest.permission.BLUETOOTH_SCAN
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            // On Android 11, we need location permission for BLE scanning
-            ContextCompat.checkSelfPermission(
-                activity,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
-        }
-    }
-
-    /**
-     * Checks if Bluetooth connect permission is granted.
-     */
-    fun hasBluetoothConnectPermission(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            ContextCompat.checkSelfPermission(
-                activity,
-                Manifest.permission.BLUETOOTH_CONNECT
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            // On Android 11, BLUETOOTH permission is auto-granted at install time
+    /** True when BLUETOOTH_CONNECT is granted (auto-granted on pre-API-31). */
+    fun hasBluetoothConnectPermission(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+            isGranted(Manifest.permission.BLUETOOTH_CONNECT)
+        else
             true
-        }
-    }
 
-    /**
-     * Checks if location permission is granted.
-     */
-    fun hasLocationPermission(): Boolean {
-        return ContextCompat.checkSelfPermission(
-            activity,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-    }
+    // ── Request flow ────────────────────────────────────────────────
 
-    /**
-     * Returns a map of all permissions and their current grant status.
-     */
-    fun getPermissionStatus(): Map<String, PermissionStatus> {
-        val permissions = getRuntimePermissions()
-        return permissions.associateWith { permission ->
-            when {
-                ContextCompat.checkSelfPermission(activity, permission) ==
-                    PackageManager.PERMISSION_GRANTED -> PermissionStatus.GRANTED
-                ActivityCompat.shouldShowRequestPermissionRationale(activity, permission) ->
-                    PermissionStatus.DENIED_CAN_ASK
-                else -> PermissionStatus.DENIED_PERMANENTLY
-            }
-        }
-    }
-
-    /**
-     * Request all required permissions for BLE functionality.
-     * Uses the ActivityResult API for modern permission handling.
-     *
-     * @param callback Callback to receive permission results
-     */
+    /** Request every missing runtime permission and dispatch via [callback]. */
     fun requestAllPermissions(callback: PermissionCallback) {
-        this.permissionCallback = callback
+        this.callback = callback
 
-        if (hasAllPermissions()) {
+        val missing = PermissionCatalog.runtime().filter { !isGranted(it) }
+        if (missing.isEmpty()) {
             callback.onAllPermissionsGranted()
             return
         }
 
-        val permissionsToRequest = getRuntimePermissions().filter { permission ->
-            ContextCompat.checkSelfPermission(activity, permission) != PackageManager.PERMISSION_GRANTED
-        }
-
-        if (permissionsToRequest.isEmpty()) {
-            callback.onAllPermissionsGranted()
-            return
-        }
-
-        // Check if we should show rationale for any permission
-        val permissionsNeedingRationale = permissionsToRequest.filter { permission ->
-            ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
-        }
-
-        if (permissionsNeedingRationale.isNotEmpty()) {
-            callback.onShouldShowRationale(permissionsNeedingRationale) {
-                launchPermissionRequest(permissionsToRequest)
-            }
+        val needsRationale = missing.filter(::shouldShowRationale)
+        if (needsRationale.isNotEmpty()) {
+            callback.onShouldShowRationale(needsRationale) { launchRequest(missing) }
         } else {
-            launchPermissionRequest(permissionsToRequest)
+            launchRequest(missing)
         }
     }
 
-    /**
-     * Request permissions using legacy ActivityCompat approach.
-     * Use this if you cannot use the ActivityResult API.
-     */
-    fun requestAllPermissionsLegacy(requestCode: Int = REQUEST_CODE_ALL_PERMISSIONS) {
-        val permissionsToRequest = getRuntimePermissions().filter { permission ->
-            ContextCompat.checkSelfPermission(activity, permission) != PackageManager.PERMISSION_GRANTED
-        }
+    // ── Presentation helpers ────────────────────────────────────
 
-        if (permissionsToRequest.isNotEmpty()) {
-            ActivityCompat.requestPermissions(
-                activity,
-                permissionsToRequest.toTypedArray(),
-                requestCode
-            )
-        }
+    /** User-facing name for a permission constant. */
+    fun getPermissionDisplayName(permission: String): String = when (permission) {
+        Manifest.permission.BLUETOOTH_SCAN       -> "Bluetooth Scan"
+        Manifest.permission.BLUETOOTH_CONNECT    -> "Bluetooth Connect"
+        Manifest.permission.ACCESS_FINE_LOCATION -> "Location"
+        Manifest.permission.ACCESS_COARSE_LOCATION -> "Approximate Location"
+        Manifest.permission.BLUETOOTH            -> "Bluetooth"
+        Manifest.permission.BLUETOOTH_ADMIN      -> "Bluetooth Admin"
+        else -> permission.substringAfterLast(".")
     }
 
-    /**
-     * Handle permission results from legacy onRequestPermissionsResult.
-     * Call this from your Activity's onRequestPermissionsResult.
-     */
-    fun handleLegacyPermissionResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray,
-        callback: PermissionCallback
-    ): Boolean {
-        if (requestCode != REQUEST_CODE_ALL_PERMISSIONS &&
-            requestCode != REQUEST_CODE_BLUETOOTH_PERMISSIONS &&
-            requestCode != REQUEST_CODE_LOCATION_PERMISSION) {
-            return false
-        }
+    // ── Internals ───────────────────────────────────────────────
 
-        val deniedPermissions = permissions.filterIndexed { index, _ ->
-            grantResults.getOrElse(index) { PackageManager.PERMISSION_DENIED } !=
-                PackageManager.PERMISSION_GRANTED
-        }
+    private fun isGranted(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(activity, permission) ==
+            PackageManager.PERMISSION_GRANTED
 
-        if (deniedPermissions.isEmpty()) {
-            callback.onAllPermissionsGranted()
-        } else {
-            val permanentlyDenied = deniedPermissions.any { permission ->
-                !ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
-            }
-            callback.onPermissionsDenied(deniedPermissions, permanentlyDenied)
-        }
+    private fun shouldShowRationale(permission: String): Boolean =
+        ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
 
-        return true
-    }
-
-    private fun launchPermissionRequest(permissions: List<String>) {
+    private fun launchRequest(permissions: List<String>) {
         Log.d(TAG, "Requesting permissions: $permissions")
-
-        permissionLauncher?.launch(permissions.toTypedArray())
-            ?: run {
-                Log.e(TAG, "Permission launcher not initialized. Call initialize() first.")
-                // Fall back to legacy method
-                requestAllPermissionsLegacy()
-            }
-    }
-
-    private fun handlePermissionResults(permissions: Map<String, Boolean>) {
-        Log.d(TAG, "Permission results: $permissions")
-
-        val deniedPermissions = permissions.filter { !it.value }.keys.toList()
-
-        if (deniedPermissions.isEmpty()) {
-            permissionCallback?.onAllPermissionsGranted()
-        } else {
-            // Check if any permission is permanently denied
-            val permanentlyDenied = deniedPermissions.any { permission ->
-                !ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
-            }
-            permissionCallback?.onPermissionsDenied(deniedPermissions, permanentlyDenied)
+        val l = launcher
+        if (l == null) {
+            Log.e(TAG, "Permission launcher not initialised — did you call initialize()?")
+            return
         }
+        l.launch(permissions.toTypedArray())
     }
 
-    /**
-     * Gets a human-readable name for a permission.
-     */
-    fun getPermissionDisplayName(permission: String): String {
-        return when (permission) {
-            Manifest.permission.BLUETOOTH_SCAN -> "Bluetooth Scan"
-            Manifest.permission.BLUETOOTH_CONNECT -> "Bluetooth Connect"
-            Manifest.permission.ACCESS_FINE_LOCATION -> "Location"
-            Manifest.permission.ACCESS_COARSE_LOCATION -> "Approximate Location"
-            Manifest.permission.BLUETOOTH -> "Bluetooth"
-            Manifest.permission.BLUETOOTH_ADMIN -> "Bluetooth Admin"
-            else -> permission.substringAfterLast(".")
+    private fun dispatchResults(results: Map<String, Boolean>) {
+        Log.d(TAG, "Permission results: $results")
+        val denied = results.filterValues { !it }.keys.toList()
+        val cb = callback ?: return
+
+        if (denied.isEmpty()) {
+            cb.onAllPermissionsGranted()
+            return
         }
+        val permanentlyDenied = denied.any { !shouldShowRationale(it) }
+        cb.onPermissionsDenied(denied, permanentlyDenied)
     }
+}
+
+/**
+ * SDK-gated catalogue of Bluetooth / Location permissions. Decoupled from
+ * [PermissionManager] so callers can inspect the list without an Activity.
+ */
+internal object PermissionCatalog {
 
     /**
-     * Gets an explanation for why a permission is needed.
+     * Runtime permissions required at each SDK level.
+     *
+     * API 31+ needs the new Bluetooth runtime permissions plus fine location.
+     * API 30 only needs fine location; legacy BLUETOOTH / BLUETOOTH_ADMIN are
+     * install-time.
      */
-    fun getPermissionRationale(permission: String): String {
-        return when (permission) {
-            Manifest.permission.BLUETOOTH_SCAN ->
-                "Bluetooth scanning is required to find nearby wearable devices like fitness trackers and smartwatches."
-            Manifest.permission.BLUETOOTH_CONNECT ->
-                "Bluetooth connection permission is required to connect to your wearable device and sync sleep data."
-            Manifest.permission.ACCESS_FINE_LOCATION ->
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    "Location permission helps improve the accuracy of Bluetooth scanning and device detection."
-                } else {
-                    "Location permission is required on this Android version to scan for Bluetooth devices."
-                }
-            else -> "This permission is required for the app to function properly."
-        }
-    }
-
-    /**
-     * Gets the current Android SDK version.
-     */
-    fun getAndroidVersion(): Int = Build.VERSION.SDK_INT
-
-    /**
-     * Gets a human-readable Android version name.
-     */
-    fun getAndroidVersionName(): String {
-        return when (Build.VERSION.SDK_INT) {
-            Build.VERSION_CODES.R -> "Android 11"
-            Build.VERSION_CODES.S -> "Android 12"
-            Build.VERSION_CODES.S_V2 -> "Android 12L"
-            Build.VERSION_CODES.TIRAMISU -> "Android 13"
-            Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> "Android 14"
-            35 -> "Android 15" // API 35
-            36 -> "Android 16" // API 36
-            else -> "Android API ${Build.VERSION.SDK_INT}"
-        }
-    }
-
-    /**
-     * Enum representing permission status
-     */
-    enum class PermissionStatus {
-        /** Permission is granted */
-        GRANTED,
-        /** Permission was denied but can still be requested */
-        DENIED_CAN_ASK,
-        /** Permission was denied with "Don't ask again" or is restricted */
-        DENIED_PERMANENTLY
-    }
+    fun runtime(): List<String> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+            listOf(
+                Manifest.permission.BLUETOOTH_SCAN,
+                Manifest.permission.BLUETOOTH_CONNECT,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            )
+        else
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION)
 }
