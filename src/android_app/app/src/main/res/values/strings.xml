@@ -478,4 +478,96 @@
     <string name="goals_checklist_screen">No screens 30 min before bed</string>
     <string name="goals_checklist_caffeine">No caffeine after 2 PM</string>
     <string name="goals_checklist_exercise">30 minutes of exercise</string>
+
+    <!-- ── Sleep Profile Questionnaire ── -->
+    <string name="sleep_q_title">Sleep Profile</string>
+    <string name="sleep_q_skip">Skip for now</string>
+    <string name="sleep_q_continue">Continue</string>
+    <string name="sleep_q_back">Back</string>
+    <string name="sleep_q_finish">Save &amp; Continue</string>
+    <string name="sleep_q_step_format">Step %1$d of %2$d</string>
+
+    <!-- Step 1: Sleep Schedule -->
+    <string name="sleep_q_step1_title">Sleep Schedule</string>
+    <string name="sleep_q_step1_subtitle">Tell us about your typical sleep routine.</string>
+    <string name="sleep_q_wake_time">Usual Wake Time</string>
+    <string name="sleep_q_wake_time_hint">Tap to set</string>
+    <string name="sleep_q_bed_time">Usual Bedtime</string>
+    <string name="sleep_q_bed_time_hint">Tap to set</string>
+    <string name="sleep_q_hours_label">Hours of Sleep per Night</string>
+    <string name="sleep_q_hours_value">%1$.1f hours</string>
+
+    <!-- Step 2: Sleep Quality -->
+    <string name="sleep_q_step2_title">Sleep Quality</string>
+    <string name="sleep_q_step2_subtitle">How well do you sleep on an average night?</string>
+    <string name="sleep_q_sol_label">Time to Fall Asleep</string>
+    <string name="sleep_q_sol_opt1">Less than 10 min</string>
+    <string name="sleep_q_sol_opt2">10-20 min</string>
+    <string name="sleep_q_sol_opt3">20-40 min</string>
+    <string name="sleep_q_sol_opt4">More than 40 min</string>
+    <string name="sleep_q_awakenings_label">Full Awakenings per Night</string>
+    <string name="sleep_q_awakenings_opt1">None</string>
+    <string name="sleep_q_awakenings_opt2">1-2</string>
+    <string name="sleep_q_awakenings_opt3">3-4</string>
+    <string name="sleep_q_awakenings_opt4">5+</string>
+    <string name="sleep_q_waso_label">Total Time Awake During Night</string>
+    <string name="sleep_q_waso_opt1">Less than 10 min</string>
+    <string name="sleep_q_waso_opt2">10-30 min</string>
+    <string name="sleep_q_waso_opt3">30-60 min</string>
+    <string name="sleep_q_waso_opt4">More than 60 min</string>
+    <string name="sleep_q_freshness_label">How Fresh Do You Feel in the Morning?</string>
+
+    <!-- Step 3: Daytime Impact -->
+    <string name="sleep_q_step3_title">Daytime Impact</string>
+    <string name="sleep_q_step3_subtitle">How does your sleep affect your day?</string>
+    <string name="sleep_q_sleepiness_label">Daytime Sleepiness</string>
+    <string name="sleep_q_sleepiness_opt1">Never</string>
+    <string name="sleep_q_sleepiness_opt2">Rarely</string>
+    <string name="sleep_q_sleepiness_opt3">Sometimes</string>
+    <string name="sleep_q_sleepiness_opt4">Often</string>
+    <string name="sleep_q_weekend_label">Weekend Sleep Difference</string>
+    <string name="sleep_q_weekend_opt1">About the same</string>
+    <string name="sleep_q_weekend_opt2">1-2 hours more</string>
+    <string name="sleep_q_weekend_opt3">2-4 hours more</string>
+    <string name="sleep_q_weekend_opt4">Very irregular</string>
+
+    <!-- Step 4: Lifestyle -->
+    <string name="sleep_q_step4_title">Lifestyle Habits</string>
+    <string name="sleep_q_step4_subtitle">Daily habits that can affect your sleep quality.</string>
+    <string name="sleep_q_caffeine_label">Do You Consume Caffeine?</string>
+    <string name="sleep_q_caffeine_timing_label">Last Caffeine Intake Before Bed</string>
+    <string name="sleep_q_caffeine_opt1">6+ hours before</string>
+    <string name="sleep_q_caffeine_opt2">3-6 hours before</string>
+    <string name="sleep_q_caffeine_opt3">1-3 hours before</string>
+    <string name="sleep_q_caffeine_opt4">Less than 1 hour</string>
+    <string name="sleep_q_screen_label">Screen Use Before Bed</string>
+    <string name="sleep_q_screen_opt1">None</string>
+    <string name="sleep_q_screen_opt2">Less than 30 min</string>
+    <string name="sleep_q_screen_opt3">30-60 min</string>
+    <string name="sleep_q_screen_opt4">More than 1 hour</string>
+    <string name="sleep_q_exercise_label">Exercise Frequency</string>
+    <string name="sleep_q_exercise_opt1">Never</string>
+    <string name="sleep_q_exercise_opt2">1-2 days/week</string>
+    <string name="sleep_q_exercise_opt3">3-5 days/week</string>
+    <string name="sleep_q_exercise_opt4">Daily</string>
+
+    <!-- Step 5: Health Indicators -->
+    <string name="sleep_q_step5_title">Health Indicators</string>
+    <string name="sleep_q_step5_subtitle">Help us identify potential sleep health concerns.</string>
+    <string name="sleep_q_stress_label">Stress or Anxiety Affecting Sleep</string>
+    <string name="sleep_q_snoring_label">Snoring or Breathing Issues During Sleep</string>
+    <string name="sleep_q_snoring_opt1">No</string>
+    <string name="sleep_q_snoring_opt2">Yes</string>
+    <string name="sleep_q_snoring_opt3">Not sure</string>
+
+    <!-- Rating labels (used for freshness and stress) -->
+    <string name="sleep_q_rating_1">1</string>
+    <string name="sleep_q_rating_2">2</string>
+    <string name="sleep_q_rating_3">3</string>
+    <string name="sleep_q_rating_4">4</string>
+    <string name="sleep_q_rating_5">5</string>
+    <string name="sleep_q_freshness_low">Exhausted</string>
+    <string name="sleep_q_freshness_high">Fully Rested</string>
+    <string name="sleep_q_stress_low">Never</string>
+    <string name="sleep_q_stress_high">Always</string>
 </resources>

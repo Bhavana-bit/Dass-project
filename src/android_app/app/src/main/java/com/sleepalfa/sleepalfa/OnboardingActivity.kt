@@ -170,7 +170,7 @@ class OnboardingActivity : AppCompatActivity() {
                 )
                 FirestoreUserRepository.saveOnboardingExtras(extras)
             } catch (_: Exception) {
-                // Best-effort — data saved offline via Firestore cache
+                // Best-effort - data saved offline via Firestore cache
             }
             finishOnboarding()
         }
@@ -209,12 +209,8 @@ class OnboardingActivity : AppCompatActivity() {
     }
 
     private fun finishOnboarding() {
-        AppPreferences.setOnboardingComplete(this, true)
-        val uid = Firebase.auth.currentUser?.uid ?: ""
-        AppPreferences.setInitialSetupDone(this, uid, true)
-        val intent = Intent(this, MainActivity::class.java).apply {
-            putExtra(MainActivity.EXTRA_NAVIGATE_TO_SCANNER, true)
-        }
+        // Route to sleep profile questionnaire (which will then go to MainActivity)
+        val intent = Intent(this, SleepQuestionnaireActivity::class.java)
         startActivity(intent)
         finish()
     }
