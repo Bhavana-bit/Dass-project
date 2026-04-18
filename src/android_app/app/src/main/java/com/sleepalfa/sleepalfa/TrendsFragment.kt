@@ -264,6 +264,11 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
             // Update sleep phases when ready
             try {
                 val sleepRecords = recordsDeferred.await()
+                Log.d("TrendsFragment", "Day view: got ${sleepRecords.size} sleep records for $dateStr")
+                if (sleepRecords.isNotEmpty()) {
+                    val first = sleepRecords.first()
+                    Log.d("TrendsFragment", "First record keys: ${first.keys}, phases=${(first["phases"] as? List<*>)?.size ?: "null"}")
+                }
                 if (isAdded && sleepRecords.isNotEmpty()) {
                     val sessionsResult = buildSessionsFromRecords(sleepRecords)
                     val mainSession = sessionsResult.main
@@ -358,6 +363,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                 CachedHealthRepository.getSleepRecordsForDateRange(startDate, endDate)
             } catch (e: CancellationException) { throw e
             } catch (e: Exception) { Log.e("TrendsFragment", "getSleepRecords($startDate..$endDate) failed", e); emptyList() }
+            Log.d("TrendsFragment", "Aggregate view: got ${allSleepRecords.size} sleep records for $startDate..$endDate")
 
             // Group records by date bucket
             val recordsByBucket = groupRecordsByBucket(allSleepRecords, dateBuckets)
@@ -883,9 +889,10 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
         return sqrt(variance)
     }
 
-    /** Extract YYYY-MM-DD date from a record. */
+    /** Extract YYYY-MM-DD date from a record (handles both sleep sessions and biometric/activity docs). */
     private fun dateFromRecord(rec: Map<String, Any?>): String =
         (rec["collectionDate"] as? String)
+            ?: (rec["startDate"] as? String)
             ?: (rec["collectionTime"] as? String)?.take(10)
             ?: (rec["startTime"] as? String)?.take(10) ?: ""
 }

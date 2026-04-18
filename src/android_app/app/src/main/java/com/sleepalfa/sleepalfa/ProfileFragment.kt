@@ -3,6 +3,7 @@ package com.sleepalfa.sleepalfa
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -176,6 +177,7 @@ class ProfileFragment : Fragment() {
             try {
                 // Fetch all sleep records (use a very large window to get everything)
                 val allMaps = FirestoreHealthRepository.getRecentSleepRecords(999_999)
+                Log.d("ProfileFragment", "getRecentSleepRecords: ${allMaps.size} records")
                 if (allMaps.isEmpty() || !isAdded) return@launch
 
                 val nightsTracked = allMaps.size

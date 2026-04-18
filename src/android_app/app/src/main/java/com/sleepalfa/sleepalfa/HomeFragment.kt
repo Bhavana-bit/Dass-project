@@ -1,6 +1,7 @@
 package com.sleepalfa.sleepalfa
 
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
@@ -139,6 +140,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             // ── Sleep Analytics ──
             try {
                 val sleepRecords = CachedHealthRepository.getRecentSleepRecords(24)
+                Log.d("HomeFragment", "getRecentSleepRecords: ${sleepRecords.size} records")
+                if (sleepRecords.isNotEmpty()) {
+                    val first = sleepRecords.first()
+                    Log.d("HomeFragment", "First record keys: ${first.keys}, phases=${(first["phases"] as? List<*>)?.size ?: "null"}")
+                }
                 populateSleepAnalytics(view, sleepRecords)
 
                 // Update "Synced …" with the date of the sleep data

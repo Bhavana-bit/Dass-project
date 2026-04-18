@@ -92,7 +92,13 @@ object CachedHealthRepository {
 
         val records = getHealthRecordsForDateRange(metricType, startDate, endDate, forceRefresh)
         return records
-            .groupBy { it["collectionDate"] as? String ?: (it["collectionTime"] as? String)?.take(10) ?: "" }
+            .groupBy {
+                it["collectionDate"] as? String
+                    ?: it["startDate"] as? String
+                    ?: (it["collectionTime"] as? String)?.take(10)
+                    ?: (it["startTime"] as? String)?.take(10)
+                    ?: ""
+            }
             .filter { it.key.isNotEmpty() }
             .map { (date, recs) -> date to recs.first() }
             .sortedBy { it.first }
