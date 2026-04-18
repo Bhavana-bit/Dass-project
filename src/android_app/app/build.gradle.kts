@@ -28,6 +28,7 @@ android {
     buildTypes {
         debug {
             buildConfigField("String", "BACKEND_URL", "\"https://dass-sleepalfa.vercel.app\"")
+            buildConfigField("boolean", "ENABLE_SAMPLE_INSIGHTS", "false")
         }
         release {
             isMinifyEnabled = false
@@ -36,6 +37,7 @@ android {
                 "proguard-rules.pro"
             )
             buildConfigField("String", "BACKEND_URL", "\"https://dass-sleepalfa.vercel.app\"")
+            buildConfigField("boolean", "ENABLE_SAMPLE_INSIGHTS", "false")
         }
     }
     sourceSets {

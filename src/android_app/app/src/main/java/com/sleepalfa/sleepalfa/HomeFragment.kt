@@ -60,10 +60,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             findNavController().navigate(R.id.nav_goals)
         }
         view.findViewById<View>(R.id.card_alert_breathing).setOnClickListener {
-            findNavController().navigate(R.id.nav_sleep_coach)
+            findNavController().navigate(R.id.nav_sleep_insights)
         }
-        view.findViewById<View>(R.id.card_coach_insight).setOnClickListener {
-            findNavController().navigate(R.id.nav_sleep_coach)
+        view.findViewById<View>(R.id.card_sleep_insights).setOnClickListener {
+            findNavController().navigate(R.id.nav_sleep_insights)
         }
 
         // Load dashboard data from Firestore

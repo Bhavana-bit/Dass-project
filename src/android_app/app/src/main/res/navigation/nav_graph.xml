@@ -20,10 +20,10 @@
         tools:layout="@layout/fragment_goals" />
 
     <fragment
-        android:id="@+id/nav_sleep_coach"
-        android:name="com.sleepalfa.sleepalfa.SleepCoachFragment"
-        android:label="@string/nav_sleep_coach"
-        tools:layout="@layout/fragment_sleep_coach" />
+        android:id="@+id/nav_sleep_insights"
+        android:name="com.sleepalfa.sleepalfa.sleepinsights.SleepInsightsFragment"
+        android:label="@string/nav_sleep_insights"
+        tools:layout="@layout/fragment_sleep_insights" />
 
     <fragment
         android:id="@+id/nav_trends"

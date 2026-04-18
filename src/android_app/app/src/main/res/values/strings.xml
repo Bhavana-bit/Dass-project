@@ -145,7 +145,7 @@
 
     <!-- Bottom Navigation (5 tabs) -->
     <string name="nav_dashboard">Home</string>
-    <string name="nav_sleep_coach">Coach</string>
+    <string name="nav_sleep_insights">Insights</string>
     <string name="nav_goals">Goals</string>
     <string name="nav_trends">Trends</string>
     <string name="nav_profile">Profile</string>
@@ -212,27 +212,27 @@
     <string name="sat">Sat</string>
     <string name="sun">Sun</string>
 
-    <!-- Sleep Coach -->
-    <string name="sleep_coach_title">Sleep Coach</string>
-    <string name="sleep_coach_subtitle">Personalized insights for better sleep</string>
-    <string name="sleep_coach_placeholder">Chat interface coming soon.</string>
-    <string name="coach_category_urgent">Needs Attention</string>
-    <string name="coach_category_attention">Areas to Improve</string>
-    <string name="coach_category_good">Going Well</string>
-    <string name="coach_insight_bedtime_title">Inconsistent Bedtime</string>
-    <string name="coach_insight_bedtime_body">Your bedtime varied by 2+ hours this week. Try to go to bed within a 30-minute window each night.</string>
-    <string name="coach_insight_screen_title">Screen Time Before Bed</string>
-    <string name="coach_insight_screen_body">Consider reducing screen exposure 1 hour before sleep. Blue light can suppress melatonin production.</string>
-    <string name="coach_insight_deep_title">Deep Sleep Improving</string>
-    <string name="coach_insight_deep_body">Your deep sleep has increased by 12% this week. Keep up the good work!</string>
-    <string name="coach_insight_hydration_title">Stay Hydrated</string>
-    <string name="coach_insight_hydration_body">Dehydration can disrupt sleep. Aim for 8 glasses of water daily, but avoid large amounts close to bedtime.</string>
-    <string name="coach_insight_exercise_title">Exercise Timing</string>
-    <string name="coach_insight_exercise_body">Regular exercise improves sleep quality. Try to finish workouts at least 3 hours before bedtime.</string>
-    <string name="coach_insight_consistency_title">Sleep Schedule Consistency</string>
-    <string name="coach_insight_consistency_body">You\'ve maintained a consistent wake time for 5 days. This helps regulate your circadian rhythm.</string>
-    <string name="coach_tip_of_day">Tip of the Day</string>
-    <string name="coach_tip_content">The ideal bedroom temperature for sleep is between 60–67°F (15–19°C). A cool room helps your body\'s natural temperature drop.</string>
+    <!-- Legacy Insights Copy -->
+    <string name="sleep_insights_title_legacy">Sleep Coach</string>
+    <string name="sleep_insights_subtitle_legacy">Personalized insights for better sleep</string>
+    <string name="sleep_insights_placeholder_legacy">Chat interface coming soon.</string>
+    <string name="insights_category_urgent_legacy">Needs Attention</string>
+    <string name="insights_category_attention_legacy">Areas to Improve</string>
+    <string name="insights_category_good_legacy">Going Well</string>
+    <string name="insights_bedtime_title_legacy">Inconsistent Bedtime</string>
+    <string name="insights_bedtime_body_legacy">Your bedtime varied by 2+ hours this week. Try to go to bed within a 30-minute window each night.</string>
+    <string name="insights_screen_title_legacy">Screen Time Before Bed</string>
+    <string name="insights_screen_body_legacy">Consider reducing screen exposure 1 hour before sleep. Blue light can suppress melatonin production.</string>
+    <string name="insights_deep_title_legacy">Deep Sleep Improving</string>
+    <string name="insights_deep_body_legacy">Your deep sleep has increased by 12% this week. Keep up the good work!</string>
+    <string name="insights_hydration_title_legacy">Stay Hydrated</string>
+    <string name="insights_hydration_body_legacy">Dehydration can disrupt sleep. Aim for 8 glasses of water daily, but avoid large amounts close to bedtime.</string>
+    <string name="insights_exercise_title_legacy">Exercise Timing</string>
+    <string name="insights_exercise_body_legacy">Regular exercise improves sleep quality. Try to finish workouts at least 3 hours before bedtime.</string>
+    <string name="insights_consistency_title_legacy">Sleep Schedule Consistency</string>
+    <string name="insights_consistency_body_legacy">You\'ve maintained a consistent wake time for 5 days. This helps regulate your circadian rhythm.</string>
+    <string name="insights_tip_of_day_legacy">Tip of the Day</string>
+    <string name="insights_tip_content_legacy">The ideal bedroom temperature for sleep is between 60–67°F (15–19°C). A cool room helps your body\'s natural temperature drop.</string>
 
     <!-- Goals -->
     <string name="goals_title">Goals</string>
@@ -378,8 +378,8 @@
     <string name="home_challenge_desc">7-day challenge to improve your sleep habits. Track and build consistency.</string>
     <string name="home_alert_breathing_title">Breathing Pattern Alert</string>
     <string name="home_alert_breathing_desc">Irregular breathing patterns detected during sleep. Consider consulting a healthcare provider.</string>
-    <string name="home_coach_insight_title">Sleep Coach Insights</string>
-    <string name="home_coach_insight_desc">Your sleep efficiency improved 12%% this week. Keep up the consistent bedtime routine.</string>
+    <string name="home_sleep_insights_title">Sleep Insights</string>
+    <string name="home_sleep_insights_desc">Review your latest sleep insights and trends based on synced ring data.</string>
     <string name="learn_more">Learn More ›</string>
     <string name="view_details">View Details ›</string>
     <string name="home_view_challenge">View Challenge ></string>
@@ -431,13 +431,13 @@
     <string name="profile_logout_title">Log Out?</string>
     <string name="profile_logout_message">Are you sure you want to log out of your account?</string>
 
-    <string name="coach_filter_all">All</string>
-    <string name="coach_filter_urgent">Alerts</string>
-    <string name="coach_filter_tips">Improve</string>
-    <string name="coach_filter_progress">On Track</string>
-    <string name="coach_severity_urgent">URGENT</string>
-    <string name="coach_severity_attention">NEEDS ATTENTION</string>
-    <string name="coach_severity_good">GOING WELL</string>
+    <string name="insights_filter_all_legacy">All</string>
+    <string name="insights_filter_urgent_legacy">Alerts</string>
+    <string name="insights_filter_tips_legacy">Improve</string>
+    <string name="insights_filter_progress_legacy">On Track</string>
+    <string name="insights_severity_urgent">URGENT</string>
+    <string name="insights_severity_attention">NEEDS ATTENTION</string>
+    <string name="insights_severity_good">GOING WELL</string>
 
     <string name="trends_period_7d">7D</string>
     <string name="trends_period_30d">30D</string>

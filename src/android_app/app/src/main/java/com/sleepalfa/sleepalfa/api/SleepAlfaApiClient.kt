@@ -13,8 +13,8 @@ import java.net.URL
 /**
  * HTTP client for the SleepAlfa backend. Every request is signed with a
  * Firebase ID token (user identity) and an App Check token (app integrity).
- * The backend reads health data directly from Firestore, so no payload is
- * ever sent from the device.
+ * Some endpoints read from Firestore directly, while others accept a derived
+ * payload from the device for analysis.
  */
 class SleepAlfaApiClient(private val baseUrl: String) {
 
@@ -50,6 +50,20 @@ class SleepAlfaApiClient(private val baseUrl: String) {
 
     /** Fetch one report by id. */
     suspend fun getReport(reportId: String): JSONObject? = getJson("/api/v1/reports/$reportId")
+
+    /** Generate sleep insights from the supplied nightly metrics and history. */
+    suspend fun getInsights(
+        data: JSONObject,
+        sleepRecord: JSONObject,
+        history: JSONArray
+    ): JSONObject? {
+        val body = JSONObject().apply {
+            put("data", data)
+            put("sleepRecord", sleepRecord)
+            put("history", history)
+        }
+        return postJson("/api/v1/insights", body)
+    }
 
     /**
      * Batch-compute (or retrieve cached) sleep scores for up to 7 dates.

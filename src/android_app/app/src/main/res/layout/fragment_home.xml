@@ -321,7 +321,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/coach_severity_urgent"
+                        android:text="@string/insights_severity_urgent"
                         android:textColor="@color/semantic_danger_vivid"
                         android:textSize="10sp"
                         android:fontFamily="@font/inter_bold"
@@ -356,9 +356,9 @@
                     android:fontFamily="@font/inter_bold" />
             </LinearLayout>
 
-            <!-- Coach Insight Card (Teal border) -->
+            <!-- Sleep Insights Card (Teal border) -->
             <LinearLayout
-                android:id="@+id/card_coach_insight"
+                android:id="@+id/card_sleep_insights"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_card_alert_teal"
@@ -374,8 +374,8 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/coach_severity_good"
-                        android:textColor="@color/semantic_coach_vivid"
+                        android:text="@string/insights_severity_good"
+                        android:textColor="@color/semantic_insights_vivid"
                         android:textSize="10sp"
                         android:fontFamily="@font/inter_bold"
                         android:letterSpacing="0.05" />
@@ -385,7 +385,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="@string/home_coach_insight_title"
+                    android:text="@string/home_sleep_insights_title"
                     android:textColor="@color/white"
                     android:textSize="15sp"
                     android:fontFamily="@font/poppins_semibold" />
@@ -394,7 +394,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="@string/home_coach_insight_desc"
+                    android:text="@string/home_sleep_insights_desc"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp"
                     android:fontFamily="@font/inter" />
@@ -404,7 +404,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="@string/home_see_more"
-                    android:textColor="@color/semantic_coach_vivid"
+                    android:textColor="@color/semantic_insights_vivid"
                     android:textSize="13sp"
                     android:fontFamily="@font/inter_bold" />
             </LinearLayout>

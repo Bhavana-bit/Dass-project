@@ -74,7 +74,7 @@ class MainActivity : AppCompatActivity() {
 
             // Hide bottom nav on secondary destinations
             val isTopLevel = destination.id in setOf(
-                R.id.nav_home, R.id.nav_goals, R.id.nav_sleep_coach,
+                R.id.nav_home, R.id.nav_goals, R.id.nav_sleep_insights,
                 R.id.nav_trends, R.id.nav_profile
             )
             bottomNav.visibility = if (isTopLevel) View.VISIBLE else View.GONE

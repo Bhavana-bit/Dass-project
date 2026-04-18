@@ -113,8 +113,8 @@
     <color name="semantic_danger_vivid">#FFF08888</color>
     <color name="semantic_info">#FF3860C8</color>
     <color name="semantic_info_vivid">#FF80A8F0</color>
-    <color name="semantic_coach">#FF1A98B0</color>
-    <color name="semantic_coach_vivid">#FF50C8D8</color>
+    <color name="semantic_insights">#FF1A98B0</color>
+    <color name="semantic_insights_vivid">#FF50C8D8</color>
     <color name="semantic_premium">#FF8858D8</color>
     <color name="semantic_premium_vivid">#FFC8A0F8</color>
 
@@ -142,9 +142,9 @@
     <color name="white_80">#CCFFFFFF</color>
     <color name="white_90">#E6FFFFFF</color>
 
-    <!-- ── Coach card backgrounds (Figma) ── -->
-    <color name="coach_bg_teal">#FF0C1E24</color>
-    <color name="coach_border_teal">#FF1A98B0</color>
+    <!-- ── Insights card backgrounds (Figma) ── -->
+    <color name="insights_bg_teal">#FF0C1E24</color>
+    <color name="insights_border_teal">#FF1A98B0</color>
     <color name="warning_bg">#FF2A1E08</color>
     <color name="warning_border">#FFE8A020</color>
     <color name="success_bg">#FF102E2C</color>
@@ -155,4 +155,12 @@
     <color name="sdc_green_medium">#FF3A9652</color>
     <color name="sdc_green_light">#FF7BC67A</color>
     <color name="sdc_gray_outline">#FF7C8494</color>
+
+    <!-- ── Sleep Insights ── -->
+    <color name="insight_urgent">#FFF06C6C</color>
+    <color name="insight_urgent_bg">#FF35171E</color>
+    <color name="insight_attention">#FFF4B654</color>
+    <color name="insight_attention_bg">#FF372A12</color>
+    <color name="insight_well">#FF5ED0A2</color>
+    <color name="insight_well_bg">#FF143026</color>
 </resources>

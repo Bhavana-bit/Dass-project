@@ -120,7 +120,7 @@ def detect_urgent_spo2_critical(data: dict) -> Optional[dict]:
             f"Your blood oxygen dropped to {spo2:.0f}% during sleep, "
             "below the 90% safety threshold, indicating possible airway obstruction."
         ),
-        "questions": [
+        "questions": [ 
             "Did you feel short of breath, gasp, or wake up choking at any point last night?",
             "Has anyone told you that you snore loudly or stop breathing during sleep?",
             "Do you experience morning headaches or feel unrefreshed even after a full night of sleep?",
