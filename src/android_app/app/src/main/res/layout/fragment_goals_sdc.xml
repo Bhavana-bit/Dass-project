@@ -11,82 +11,11 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Existing Goals (kept) -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/goals_title"
-            android:textColor="@color/text_primary"
-            android:textSize="22sp"
-            android:fontFamily="@font/poppins_bold" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="vertical"
-            android:padding="14dp"
-            android:background="@drawable/bg_challenge_gradient">
-
-            <TextView
-                android:id="@+id/txt_streak_count"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="@color/white"
-                android:textSize="34sp"
-                android:fontFamily="@font/poppins_bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/goals_streak"
-                android:textColor="@color/white_80" />
-
-            <TextView
-                android:id="@+id/txt_goals_met"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textColor="@color/white_70" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_figma_card"
-            android:orientation="vertical"
-            android:padding="12dp">
-
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/goals_sleep_duration" android:textColor="@color/text_primary" />
-            <TextView android:id="@+id/txt_goal_duration_pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/brand_purple_light" />
-            <ProgressBar android:id="@+id/progress_duration" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:progressDrawable="@drawable/progress_bar_purple" />
-
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/goals_bedtime" android:textColor="@color/text_primary" />
-            <TextView android:id="@+id/txt_goal_bedtime_pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/brand_purple_light" />
-            <ProgressBar android:id="@+id/progress_bedtime" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:progressDrawable="@drawable/progress_bar_purple" />
-
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/goals_deep_sleep" android:textColor="@color/text_primary" />
-            <TextView android:id="@+id/txt_goal_deep_pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/brand_purple_light" />
-            <ProgressBar android:id="@+id/progress_deep" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:progressDrawable="@drawable/progress_bar_purple" />
-
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/goals_sleep_score" android:textColor="@color/text_primary" />
-            <TextView android:id="@+id/txt_goal_score_pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/brand_purple_light" />
-            <ProgressBar android:id="@+id/progress_score" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:progressDrawable="@drawable/progress_bar_purple" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="18dp"
-            android:background="@color/border_default" />
-
         <!-- SDC component -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:text="Sleep Discovery Challenge"
+            android:text="@string/challenges_title"
             android:textColor="@color/text_primary"
             android:textSize="22sp"
             android:fontFamily="@font/poppins_bold" />
@@ -250,20 +179,65 @@
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tv_sdc_active_score"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/white"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="4dp"
-                    android:background="@drawable/bg_chip_selected" />
-
-                <TextView
                     android:id="@+id/tv_sdc_active_streak"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
                     android:textColor="@color/text_primary" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Today"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tv_sdc_active_score"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/white"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
+                        android:background="@drawable/bg_chip_selected" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Total"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tv_sdc_active_total"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/white"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
+                        android:background="@drawable/bg_chip_selected" />
+                </LinearLayout>
             </LinearLayout>
 
             <ProgressBar

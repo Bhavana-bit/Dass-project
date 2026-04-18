@@ -57,7 +57,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         // ── Card navigation ──
         view.findViewById<View>(R.id.card_challenge).setOnClickListener {
-            findNavController().navigate(R.id.nav_goals)
+            findNavController().navigate(R.id.nav_challenges)
         }
         view.findViewById<View>(R.id.card_alert_breathing).setOnClickListener {
             findNavController().navigate(R.id.nav_sleep_insights)

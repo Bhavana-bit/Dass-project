@@ -146,7 +146,8 @@
     <!-- Bottom Navigation (5 tabs) -->
     <string name="nav_dashboard">Home</string>
     <string name="nav_sleep_insights">Insights</string>
-    <string name="nav_goals">Goals</string>
+    <string name="nav_sleep_coach">Coach</string>
+    <string name="nav_challenges">Challenges</string>
     <string name="nav_trends">Trends</string>
     <string name="nav_profile">Profile</string>
 
@@ -234,7 +235,8 @@
     <string name="insights_tip_of_day_legacy">Tip of the Day</string>
     <string name="insights_tip_content_legacy">The ideal bedroom temperature for sleep is between 60–67°F (15–19°C). A cool room helps your body\'s natural temperature drop.</string>
 
-    <!-- Goals -->
+    <!-- Challenges -->
+    <string name="challenges_title">Challenges</string>
     <string name="goals_title">Goals</string>
     <string name="goals_subtitle">Track your sleep improvement goals</string>
     <string name="goals_sleep_duration">Sleep Duration</string>
@@ -316,6 +318,12 @@
     <string name="sleep_goals_label">Sleep Goals</string>
     <string name="conditions_label">Health Conditions</string>
     <string name="occupation_label">Occupation</string>
+    <string name="edit_sleep_preferences">Sleep Preferences</string>
+    <string name="sleep_preferences_title">Sleep Preferences</string>
+    <string name="sleep_preferences_subtitle">Update your sleep goals, occupation, and health conditions.</string>
+    <string name="sleep_preferences_saved">Sleep preferences saved</string>
+    <string name="sleep_preferences_save_failed">Failed to save sleep preferences</string>
+    <string name="save_preferences">Save Preferences</string>
 
     <!-- Delete Account Dialog -->
     <string name="delete_account_title">Delete Account?</string>

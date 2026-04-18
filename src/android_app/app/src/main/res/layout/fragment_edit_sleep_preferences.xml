@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/deep_navy"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_md">
+
+        <!-- Header -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sleep_preferences_title"
+            android:textColor="@color/text_primary"
+            android:textSize="28sp"
+            android:fontFamily="@font/inter"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:text="@string/sleep_preferences_subtitle"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp"
+            android:fontFamily="@font/inter" />
+
+        <!-- ══════ Sleep Goals Card ══════ -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.SleepAlfa.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_md">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/sleep_goals_label"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:fontFamily="@font/poppins_semibold"
+                    android:layout_marginBottom="@dimen/spacing_xs" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/onboarding_step2_subtitle"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp"
+                    android:fontFamily="@font/inter"
+                    android:layout_marginBottom="@dimen/spacing_sm" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chip_group_goals"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:singleSelection="false">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_goal_better_sleep"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/goal_better_sleep" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_goal_consistent"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/goal_consistent_schedule" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_goal_snoring"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/goal_reduce_snoring" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_goal_insomnia"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/goal_manage_insomnia" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_goal_patterns"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/goal_track_patterns" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_goal_energy"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/goal_improve_energy" />
+
+                </com.google.android.material.chip.ChipGroup>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ══════ Occupation Card ══════ -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.SleepAlfa.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_md">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/occupation_label"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:fontFamily="@font/poppins_semibold"
+                    android:layout_marginBottom="@dimen/spacing_xs" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/onboarding_step3_subtitle"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp"
+                    android:fontFamily="@font/inter"
+                    android:layout_marginBottom="@dimen/spacing_sm" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chip_group_occupation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_occ_student"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/occupation_student" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_occ_office"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/occupation_office" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_occ_shift"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/occupation_shift" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_occ_remote"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/occupation_remote" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_occ_healthcare"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/occupation_healthcare" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_occ_other"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/occupation_other" />
+
+                </com.google.android.material.chip.ChipGroup>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ══════ Health Conditions Card ══════ -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.SleepAlfa.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_md">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/conditions_label"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:fontFamily="@font/poppins_semibold"
+                    android:layout_marginBottom="@dimen/spacing_xs" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/onboarding_step4_subtitle"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp"
+                    android:fontFamily="@font/inter"
+                    android:layout_marginBottom="@dimen/spacing_sm" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chip_group_conditions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:singleSelection="false">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_cond_apnea"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/condition_sleep_apnea" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_cond_insomnia"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/condition_insomnia" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_cond_restless"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/condition_restless_legs" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_cond_narcolepsy"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/condition_narcolepsy" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_cond_anxiety"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/condition_anxiety" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_cond_none"
+                        style="@style/Widget.SleepAlfa.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/condition_none" />
+
+                </com.google.android.material.chip.ChipGroup>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ══════ Questionnaire Step 1 (Schedule) ══════ -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.SleepAlfa.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md">
+            <include
+                layout="@layout/sleep_q_step1_schedule"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="@dimen/spacing_md" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ══════ Questionnaire Step 2 (Quality) ══════ -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.SleepAlfa.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md">
+            <include
+                layout="@layout/sleep_q_step2_quality"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="@dimen/spacing_md"
+                android:visibility="visible" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ══════ Questionnaire Step 3 (Daytime) ══════ -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.SleepAlfa.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md">
+            <include
+                layout="@layout/sleep_q_step3_daytime"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="@dimen/spacing_md"
+                android:visibility="visible" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ══════ Questionnaire Step 4 (Lifestyle) ══════ -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.SleepAlfa.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md">
+            <include
+                layout="@layout/sleep_q_step4_lifestyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="@dimen/spacing_md"
+                android:visibility="visible" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ══════ Questionnaire Step 5 (Health) ══════ -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.SleepAlfa.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:layout_marginBottom="@dimen/spacing_md">
+            <include
+                layout="@layout/sleep_q_step5_health"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="@dimen/spacing_md"
+                android:visibility="visible" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Save Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_save_preferences"
+            style="@style/Widget.SleepAlfa.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:text="@string/save_preferences" />
+
+        <!-- Bottom spacing -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/spacing_xl" />
+
+    </LinearLayout>
+</ScrollView>
