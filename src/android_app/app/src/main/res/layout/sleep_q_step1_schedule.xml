@@ -107,6 +107,7 @@
             android:id="@+id/slider_sq_hours"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:enabled="false"
             android:valueFrom="3.0"
             android:valueTo="12.0"
             android:value="7.0"

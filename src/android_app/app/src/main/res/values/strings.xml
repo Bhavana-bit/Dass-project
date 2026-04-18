@@ -318,6 +318,12 @@
     <string name="sleep_goals_label">Sleep Goals</string>
     <string name="conditions_label">Health Conditions</string>
     <string name="occupation_label">Occupation</string>
+    <string name="edit_sleep_preferences">Sleep Preferences</string>
+    <string name="sleep_preferences_title">Sleep Preferences</string>
+    <string name="sleep_preferences_subtitle">Update your sleep goals, occupation, and health conditions.</string>
+    <string name="sleep_preferences_saved">Sleep preferences saved</string>
+    <string name="sleep_preferences_save_failed">Failed to save sleep preferences</string>
+    <string name="save_preferences">Save Preferences</string>
 
     <!-- Delete Account Dialog -->
     <string name="delete_account_title">Delete Account?</string>

@@ -107,6 +107,41 @@ object FirestoreUserRepository {
     }
 
     /**
+     * Data class for onboarding extras stored in Firestore.
+     */
+    data class OnboardingExtras(
+        val sleepGoals: List<String> = emptyList(),
+        val occupation: String = "",
+        val healthConditions: List<String> = emptyList()
+    )
+
+    /**
+     * Load onboarding extras (sleep goals, occupation, health conditions) from Firestore.
+     */
+    suspend fun loadOnboardingExtras(): OnboardingExtras? {
+        val id = uid ?: return null
+        val snap = db.collection("users").document(id).get().await()
+        if (!snap.exists()) return null
+        @Suppress("UNCHECKED_CAST")
+        return OnboardingExtras(
+            sleepGoals = (snap.get("sleepGoals") as? List<String>) ?: emptyList(),
+            occupation = snap.getString("occupation") ?: "",
+            healthConditions = (snap.get("healthConditions") as? List<String>) ?: emptyList()
+        )
+    }
+
+    /**
+     * Load sleep profile questionnaire answers from Firestore.
+     */
+    suspend fun loadSleepQuestionnaire(): Map<String, Any>? {
+        val id = uid ?: return null
+        val snap = db.collection("users").document(id).get().await()
+        if (!snap.exists()) return null
+        @Suppress("UNCHECKED_CAST")
+        return snap.get("sleepQuestionnaire") as? Map<String, Any>
+    }
+
+    /**
      * Save sleep profile questionnaire answers.
      * Stored as a nested map under `sleepQuestionnaire` in the user document.
      */

@@ -136,6 +136,10 @@ class ProfileFragment : Fragment() {
             findNavController().navigate(R.id.action_profile_to_edit_profile)
         }
 
+        view.findViewById<View>(R.id.btn_sleep_preferences).setOnClickListener {
+            findNavController().navigate(R.id.action_profile_to_sleep_preferences)
+        }
+
         // Privacy & Security (Change Password)
         view.findViewById<View>(R.id.btn_change_password).setOnClickListener {
             showChangePasswordDialog()

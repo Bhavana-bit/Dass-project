@@ -52,6 +52,10 @@
         <action
             android:id="@+id/action_profile_to_scanner"
             app:destination="@id/nav_scanner" />
+
+        <action
+            android:id="@+id/action_profile_to_sleep_preferences"
+            app:destination="@id/nav_sleep_preferences" />
     </fragment>
 
     <!-- ── Secondary destinations (navigated from profile or other fragments) ── -->
@@ -84,6 +88,12 @@
         android:name="com.sleepalfa.sleepalfa.EditProfileFragment"
         android:label="@string/edit_profile"
         tools:layout="@layout/fragment_edit_profile" />
+
+    <fragment
+        android:id="@+id/nav_sleep_preferences"
+        android:name="com.sleepalfa.sleepalfa.EditSleepPreferencesFragment"
+        android:label="@string/edit_sleep_preferences"
+        tools:layout="@layout/fragment_edit_sleep_preferences" />
 
     <!-- Global action: navigate to Devices from any fragment (used by pre-flight checks) -->
     <action

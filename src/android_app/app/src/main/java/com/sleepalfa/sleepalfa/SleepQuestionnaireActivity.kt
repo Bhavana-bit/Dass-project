@@ -125,8 +125,34 @@ class SleepQuestionnaireActivity : AppCompatActivity() {
                 bedMinute = minute
             }
             editText.setText(String.format(Locale.getDefault(), "%02d:%02d", hour, minute))
+            updateSleepHours()
         }, defaultHour, defaultMin, true)
         picker.show()
+    }
+
+    private fun updateSleepHours() {
+        if (wakeHour >= 0 && bedHour >= 0) {
+            var durationHours = wakeHour - bedHour
+            var durationMinutes = wakeMinute - bedMinute
+            if (durationMinutes < 0) {
+                durationHours -= 1
+                durationMinutes += 60
+            }
+            if (durationHours < 0) {
+                durationHours += 24
+            }
+            val totalHours = durationHours + (durationMinutes / 60.0)
+            
+            val slider = findViewById<Slider>(R.id.slider_sq_hours)
+            val hoursLabel = findViewById<TextView>(R.id.text_sq_hours_value)
+            
+            if (slider != null && hoursLabel != null) {
+                val roundedHours = (Math.round(totalHours * 2) / 2.0).toFloat()
+                val clampedHours = roundedHours.coerceIn(slider.valueFrom, slider.valueTo)
+                slider.value = clampedHours
+                hoursLabel.text = getString(R.string.sleep_q_hours_value, clampedHours)
+            }
+        }
     }
 
     // ── Step Visibility ───────────────────────────────────────────────
