@@ -50,6 +50,87 @@ class BatchSleepScoreResponse(BaseModel):
     scores: list[BatchScoreItem]
 
 
+# ── Helper: cluster sessions by temporal proximity ──────────────
+
+_MAX_GAP_MS = 4 * 3600_000  # 4 hours — sessions farther apart are separate nights
+
+
+def _pick_primary_cluster(records: list[dict]) -> list[dict]:
+    """Group *records* into clusters of sessions within 4 hours of each other
+    and return the cluster with the highest total sleep minutes.
+
+    When a UTC date spans two local sleep nights (e.g. a leftover morning
+    session from the previous night + the current night's sessions), only
+    the dominant cluster is used for scoring.
+    """
+    if len(records) <= 1:
+        return records
+
+    def _start_ms(r: dict) -> int | None:
+        v = r.get("startTimeMs") or r.get("startTime")
+        if isinstance(v, (int, float)):
+            return int(v)
+        if isinstance(v, str):
+            try:
+                dt = datetime.fromisoformat(v.strip().replace("Z", "+00:00"))
+                return int(dt.timestamp() * 1000)
+            except ValueError:
+                return None
+        if isinstance(v, datetime):
+            dt = v if v.tzinfo else v.replace(tzinfo=timezone.utc)
+            return int(dt.timestamp() * 1000)
+        # Fallback: try startTimestamp (Firestore Timestamp → datetime)
+        ts = r.get("startTimestamp")
+        if isinstance(ts, datetime):
+            dt = ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
+            return int(dt.timestamp() * 1000)
+        return None
+
+    def _end_ms(r: dict) -> int | None:
+        v = r.get("endTimeMs") or r.get("endTime")
+        if isinstance(v, (int, float)):
+            return int(v)
+        if isinstance(v, str):
+            try:
+                dt = datetime.fromisoformat(v.strip().replace("Z", "+00:00"))
+                return int(dt.timestamp() * 1000)
+            except ValueError:
+                return None
+        if isinstance(v, datetime):
+            dt = v if v.tzinfo else v.replace(tzinfo=timezone.utc)
+            return int(dt.timestamp() * 1000)
+        ts = r.get("endTimestamp")
+        if isinstance(ts, datetime):
+            dt = ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
+            return int(dt.timestamp() * 1000)
+        return None
+
+    # Sort by start time; drop records with unparseable timestamps
+    timed = [(r, _start_ms(r), _end_ms(r)) for r in records]
+    timed = [(r, s, e) for r, s, e in timed if s is not None and e is not None]
+    if not timed:
+        return records  # can't cluster, fall through to scorer
+    timed.sort(key=lambda t: t[1])
+
+    clusters: list[list[dict]] = [[timed[0][0]]]
+    prev_end = timed[0][2]
+    for r, s, e in timed[1:]:
+        if s - prev_end <= _MAX_GAP_MS:
+            clusters[-1].append(r)
+        else:
+            clusters.append([r])
+        prev_end = max(prev_end, e)
+
+    # Pick the cluster with the most total sleep minutes
+    def _total_min(cluster: list[dict]) -> float:
+        return sum(
+            r.get("sleepDurationMinutes") or r.get("totalMin") or 0
+            for r in cluster
+        )
+
+    return max(clusters, key=_total_min)
+
+
 # ── Helper: compute or retrieve a single date's score ───────────
 
 
@@ -66,6 +147,10 @@ async def _score_for_date(uid: str, date_str: str) -> tuple[int, str]:
     sleep_records = await data_validator.validate_records(uid, sleep_records)
     if not sleep_records:
         return 0, "No data"
+
+    # When a UTC date spans two local sleep nights, only score the dominant
+    # cluster of temporally contiguous sessions (gap < 4 h).
+    sleep_records = _pick_primary_cluster(sleep_records)
 
     start_dt = datetime.fromisoformat(date_str + "T00:00:00+00:00")
     end_dt = start_dt + timedelta(days=1)

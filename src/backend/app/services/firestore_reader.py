@@ -24,7 +24,7 @@ _SYNC_SESSIONS = "syncSessions"
 _REPORTS = "reports"
 _SLEEP_SCORES = "sleepScores"
 
-_ALGORITHM_VERSION = 1
+_ALGORITHM_VERSION = 2
 
 _BIOMETRIC_TYPES = {
     "HEART_RATE",
@@ -128,16 +128,21 @@ def _fetch_biometrics_in_range_sync(
         _collect_if_in_range(data, start, end, out)
 
     # In-session samples (collection group, filtered by userId).
-    group = (
-        db.collection_group(_BIOMETRICS)
-        .where(filter=FieldFilter("userId", "==", uid))
-        .where(filter=FieldFilter("metricType", "in", list(_BIOMETRIC_TYPES)))
-        .where(filter=FieldFilter("collectionDate", ">=", start_date))
-        .where(filter=FieldFilter("collectionDate", "<=", end_date))
-    )
-    for d in group.stream():
-        data = d.to_dict()
-        _collect_if_in_range(data, start, end, out)
+    # This requires a composite index on the biometrics collection group.
+    # Gracefully skip if the index is missing — flat biometrics still suffice.
+    try:
+        group = (
+            db.collection_group(_BIOMETRICS)
+            .where(filter=FieldFilter("userId", "==", uid))
+            .where(filter=FieldFilter("metricType", "in", list(_BIOMETRIC_TYPES)))
+            .where(filter=FieldFilter("collectionDate", ">=", start_date))
+            .where(filter=FieldFilter("collectionDate", "<=", end_date))
+        )
+        for d in group.stream():
+            data = d.to_dict()
+            _collect_if_in_range(data, start, end, out)
+    except Exception:
+        pass  # index not yet created — proceed with flat biometrics
 
     return list(out.values())
 

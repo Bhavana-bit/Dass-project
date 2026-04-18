@@ -218,6 +218,54 @@ def _age_based_topt(age: int | None) -> float:
     return 450.0
 
 
+_NIGHT_GAP_MS = 4 * 3600_000  # sessions within 4 h are the same night
+
+
+def _cluster_history_into_nights(history: list[dict]) -> list[float]:
+    """Cluster history sessions by temporal proximity and return per-night
+    total sleep minutes.
+
+    Consumer rings often fragment sleep into multiple sessions per night
+    (e.g. 252 + 183 = 435 min).  Treating each fragment independently
+    underestimates the user's typical nightly total and drags Topt down.
+    Clustering by proximity (gap < 4 h) and summing gives the true nightly
+    pattern.  Only nights with > 120 min are considered valid.
+    """
+    # Parse start times and sort
+    timed: list[tuple[dict, int, int]] = []
+    for r in history:
+        s_ms = _parse_datetime_ms(r.get("startTimeMs", r.get("startTime")))
+        e_ms = _parse_datetime_ms(r.get("endTimeMs", r.get("endTime")))
+        total = _sleep_total_minutes(r)
+        if s_ms is not None and e_ms is not None and total is not None and total > 0:
+            timed.append((r, s_ms, e_ms))
+
+    if not timed:
+        return []
+
+    timed.sort(key=lambda t: t[1])
+
+    # Cluster by proximity
+    clusters: list[list[tuple[dict, int, int]]] = [[timed[0]]]
+    for entry in timed[1:]:
+        prev_end = clusters[-1][-1][2]
+        if entry[1] - prev_end <= _NIGHT_GAP_MS:
+            clusters[-1].append(entry)
+        else:
+            clusters.append([entry])
+
+    # Sum each cluster into a nightly total
+    nightly: list[float] = []
+    for cluster in clusters:
+        total = sum(
+            _sleep_total_minutes(r) or 0.0 for r, _, _ in cluster
+        )
+        if total > 120:
+            nightly.append(total)
+
+    return nightly
+
+
 def _compute_topt(profile: dict | None, history: list[dict]) -> tuple[float, str]:
     """
     Chooses the optimal sleep target via a 4-level priority chain.
@@ -241,13 +289,10 @@ def _compute_topt(profile: dict | None, history: list[dict]) -> tuple[float, str
             return float(override), "Personalised"
 
     if history:
-        valid_totals = [
-            total for r in history
-            if (total := _sleep_total_minutes(r)) is not None and total > 60
-        ]
-        if len(valid_totals) >= 7:
-            median_min = statistics.median(valid_totals)
-            clamped    = max(300.0, min(600.0, median_min))
+        nightly_totals = _cluster_history_into_nights(history)
+        if len(nightly_totals) >= 7:
+            median_min = statistics.median(nightly_totals)
+            clamped    = max(360.0, min(600.0, median_min))
             return round(clamped, 1), "Personalised"
 
     age  = _derive_age(profile) if profile else None
