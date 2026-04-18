@@ -5,9 +5,9 @@
         android:icon="@drawable/ic_dashboard"
         android:title="@string/nav_dashboard" />
     <item
-        android:id="@+id/nav_goals"
+        android:id="@+id/nav_challenges"
         android:icon="@drawable/ic_goals"
-        android:title="@string/nav_goals" />
+        android:title="@string/nav_challenges" />
     <item
         android:id="@+id/nav_sleep_insights"
         android:icon="@drawable/ic_sleep_coach"

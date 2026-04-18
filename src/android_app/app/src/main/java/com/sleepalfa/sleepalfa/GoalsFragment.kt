@@ -70,6 +70,7 @@ class GoalsFragment : Fragment(R.layout.fragment_goals_sdc) {
 
     private lateinit var tvActiveDay: TextView
     private lateinit var tvActiveScore: TextView
+    private lateinit var tvActiveTotal: TextView
     private lateinit var tvActiveStreak: TextView
     private lateinit var tvActiveMotivation: TextView
     private lateinit var progressDays: ProgressBar
@@ -98,7 +99,6 @@ class GoalsFragment : Fragment(R.layout.fragment_goals_sdc) {
         super.onViewCreated(view, savedInstanceState)
         repository = SharedPrefsSdcRepository(requireContext())
 
-        populateHardcodedGoals(view)
         bindViews(view)
         setupEnrollmentInputs()
         setupActions()
@@ -140,6 +140,7 @@ class GoalsFragment : Fragment(R.layout.fragment_goals_sdc) {
 
         tvActiveDay = root.findViewById(R.id.tv_sdc_active_day)
         tvActiveScore = root.findViewById(R.id.tv_sdc_active_score)
+        tvActiveTotal = root.findViewById(R.id.tv_sdc_active_total)
         tvActiveStreak = root.findViewById(R.id.tv_sdc_active_streak)
         tvActiveMotivation = root.findViewById(R.id.tv_sdc_active_motivation)
         progressDays = root.findViewById(R.id.progress_sdc_days)
@@ -247,12 +248,13 @@ class GoalsFragment : Fragment(R.layout.fragment_goals_sdc) {
         val safeDayIndex = dayIndex.coerceIn(0, 20)
         val dayNum = safeDayIndex + 1
         val total = SdcRules.totalScore(state.dailyScores)
-        val possibleSoFar = dayNum * 5
+        val todayScore = state.dailyScores.getOrNull(safeDayIndex) ?: 0
         val streak = SdcRules.currentStreak(state.dailyScores)
         val submittedToday = dayIndex in 0..20 && state.dailyScores[dayIndex] != null
 
         tvActiveDay.text = "Day $dayNum / 21"
-        tvActiveScore.text = "$total / $possibleSoFar pts"
+        tvActiveScore.text = "$todayScore / 5"
+        tvActiveTotal.text = "$total / 105"
         tvActiveStreak.text = "🔥 $streak days"
         tvActiveMotivation.text = openingLineProvider.openingLine(dayNum)
 
@@ -460,20 +462,4 @@ class GoalsFragment : Fragment(R.layout.fragment_goals_sdc) {
     private fun userId(): String = FirebaseAuth.getInstance().currentUser?.uid ?: "local_user"
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
-
-    private fun populateHardcodedGoals(view: View) {
-        view.findViewById<TextView>(R.id.txt_streak_count).text =
-            getString(R.string.goals_streak_days, 5)
-        view.findViewById<TextView>(R.id.txt_goals_met).text =
-            getString(R.string.goals_met_format, 2, 4)
-        setGoalProgress(view, R.id.txt_goal_duration_pct, R.id.progress_duration, 75)
-        setGoalProgress(view, R.id.txt_goal_bedtime_pct, R.id.progress_bedtime, 60)
-        setGoalProgress(view, R.id.txt_goal_deep_pct, R.id.progress_deep, 45)
-        setGoalProgress(view, R.id.txt_goal_score_pct, R.id.progress_score, 82)
-    }
-
-    private fun setGoalProgress(view: View, textId: Int, progressId: Int, pct: Int) {
-        view.findViewById<TextView>(textId).text = getString(R.string.goals_progress_format, pct)
-        view.findViewById<ProgressBar>(progressId).progress = pct
-    }
 }

@@ -14,9 +14,9 @@
         tools:layout="@layout/fragment_home" />
 
     <fragment
-        android:id="@+id/nav_goals"
+        android:id="@+id/nav_challenges"
         android:name="com.sleepalfa.sleepalfa.GoalsFragment"
-        android:label="@string/nav_goals"
+        android:label="@string/nav_challenges"
         tools:layout="@layout/fragment_goals" />
 
     <fragment
