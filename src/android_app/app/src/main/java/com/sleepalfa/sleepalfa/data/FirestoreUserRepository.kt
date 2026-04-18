@@ -95,21 +95,6 @@ object FirestoreUserRepository {
     }
 
     /**
-     * Load onboarding extras (sleep goals, occupation, health conditions).
-     */
-    @Suppress("UNCHECKED_CAST")
-    suspend fun loadOnboardingExtras(): Map<String, Any>? {
-        val id = uid ?: return null
-        val snap = db.collection("users").document(id).get().await()
-        if (!snap.exists()) return null
-        val data = mutableMapOf<String, Any>()
-        (snap.get("sleepGoals") as? List<String>)?.let { data["sleepGoals"] = it }
-        snap.getString("occupation")?.let { data["occupation"] = it }
-        (snap.get("healthConditions") as? List<String>)?.let { data["healthConditions"] = it }
-        return data
-    }
-
-    /**
      * Save additional onboarding data (sleep goals, occupation, conditions).
      */
     suspend fun saveOnboardingExtras(extras: Map<String, Any>) {

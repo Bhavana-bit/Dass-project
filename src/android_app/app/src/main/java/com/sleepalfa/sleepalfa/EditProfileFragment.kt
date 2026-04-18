@@ -105,19 +105,17 @@ class EditProfileFragment : Fragment(R.layout.fragment_edit_profile) {
                 // Load onboarding extras
                 val extras = FirestoreUserRepository.loadOnboardingExtras()
                 if (extras != null && isAdded) {
-                    @Suppress("UNCHECKED_CAST")
-                    val goals = extras["sleepGoals"] as? List<String> ?: emptyList()
+                    val goals = extras.sleepGoals
                     for ((chipId, key) in goalMap) {
                         view.findViewById<Chip>(chipId)?.isChecked = key in goals
                     }
 
-                    val occupation = extras["occupation"] as? String ?: ""
+                    val occupation = extras.occupation
                     for ((chipId, key) in occupationMap) {
                         view.findViewById<Chip>(chipId)?.isChecked = key == occupation
                     }
 
-                    @Suppress("UNCHECKED_CAST")
-                    val conditions = extras["healthConditions"] as? List<String> ?: emptyList()
+                    val conditions = extras.healthConditions
                     for ((chipId, key) in conditionMap) {
                         view.findViewById<Chip>(chipId)?.isChecked = key in conditions
                     }
