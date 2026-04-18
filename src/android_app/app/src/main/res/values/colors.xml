@@ -29,6 +29,7 @@
     <color name="coral_red">#FFE04848</color>           <!-- semantic.danger.default -->
     <color name="teal_accent">#FF20A898</color>         <!-- teal.500 -->
     <color name="orange_accent">#FFF8C860</color>       <!-- semantic.warning.vivid -->
+    <color name="soft_blue">#FF6090E0</color>           <!-- chip check icon tint -->
 
     <!-- ── Score Status Colors ── -->
     <color name="score_excellent">#FF20A898</color>     <!-- semantic.success.default -->

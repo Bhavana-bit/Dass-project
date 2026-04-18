@@ -11,14 +11,15 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.sleepalfa.sleepalfa.data.CachedHealthRepository
+import com.sleepalfa.sleepalfa.data.FirestoreHealthRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -31,6 +32,9 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
     private var currentPeriod: Period = Period.DAY
     private val calendar: Calendar = Calendar.getInstance()
     private val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    private val utcDateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }
 
     /** Default optimal sleep target in minutes (8 hours). */
     private val toptMinutes = 480.0
@@ -103,7 +107,6 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
         view.findViewById<TextView>(R.id.btn_email_report).setOnClickListener { toast() }
 
         loadConsistency()
-        loadHealthSparklines()
 
         switchPeriod(Period.DAY)
     }
@@ -111,6 +114,8 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
     private fun switchPeriod(p: Period) {
         currentPeriod = p
         calendar.timeInMillis = System.currentTimeMillis()
+        // Day view shows sleep nights — latest complete night is yesterday
+        if (p == Period.DAY) calendar.add(Calendar.DAY_OF_MONTH, -1)
         updateTabStyles()
         updateDateLabel()
         updateDateNavVisibility()
@@ -125,7 +130,10 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
             Period.MONTH -> tentative.add(Calendar.MONTH, delta)
             Period.YEAR -> tentative.add(Calendar.YEAR, delta)
         }
-        if (tentative.after(Calendar.getInstance())) return
+        val maxDate = Calendar.getInstance()
+        // Day view: latest is yesterday (last complete sleep night)
+        if (currentPeriod == Period.DAY) maxDate.add(Calendar.DAY_OF_MONTH, -1)
+        if (tentative.after(maxDate)) return
         calendar.timeInMillis = tentative.timeInMillis
         updateDateLabel()
         updateDateNavVisibility()
@@ -134,8 +142,9 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
 
     private fun updateDateNavVisibility() {
         val now = Calendar.getInstance()
+        val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, -1) }
         val atCurrent = when (currentPeriod) {
-            Period.DAY -> isSameDay(calendar, now)
+            Period.DAY -> isSameDay(calendar, yesterday)
             Period.WEEK -> isSameWeek(calendar, now)
             Period.MONTH -> calendar.get(Calendar.YEAR) == now.get(Calendar.YEAR)
                     && calendar.get(Calendar.MONTH) == now.get(Calendar.MONTH)
@@ -229,29 +238,36 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
         requireView().findViewById<TextView>(R.id.txt_day_awake).text = dash
         requireView().findViewById<TextView>(R.id.txt_day_nap_summary).visibility = View.GONE
 
-        val dateStr = dateFmt.format(calendar.time)
+        // Clear health metric cards
+        clearHealthMetrics()
+
+        val localDateStr = dateFmt.format(calendar.time)
+        val (utcStart, utcEnd) = sleepDateToUtcQueryRange(localDateStr)
 
         chartJob = viewLifecycleOwner.lifecycleScope.launch {
             if (!isAdded) return@launch
 
-            // Launch score and records in parallel so a slow backend doesn't block records
-            val scoreDeferred = async {
-                try {
-                    CachedHealthRepository.getSleepScore(dateStr)
+            // Fetch sleep records with UTC date range, then filter by local sleep-date attribution
+            val allRecords = try {
+                CachedHealthRepository.getSleepRecordsForDateRange(utcStart, utcEnd)
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) { Log.e("TrendsFragment", "getSleepRecords(day) failed", e); emptyList() }
+
+            val sleepRecords = allRecords.filter { rec ->
+                val startMs = parseSleepTimestamp(rec)
+                startMs != null && computeSleepDate(startMs) == localDateStr
+            }
+            Log.d("TrendsFragment", "Day view: $localDateStr → UTC $utcStart..$utcEnd, ${allRecords.size} raw → ${sleepRecords.size} for this night")
+
+            // Sleep score — derive UTC date from session for lookup
+            try {
+                val scoreUtcDate = sleepRecords.firstNotNullOfOrNull {
+                    (it["startDate"] as? String) ?: (it["startTime"] as? String)?.take(10)
+                } ?: utcStart
+                val result = try {
+                    CachedHealthRepository.getSleepScore(scoreUtcDate)
                 } catch (e: CancellationException) { throw e
                 } catch (e: Exception) { Log.e("TrendsFragment", "getSleepScore failed", e); null }
-            }
-
-            val recordsDeferred = async {
-                try {
-                    CachedHealthRepository.getSleepRecordsForDateRange(dateStr, dateStr)
-                } catch (e: CancellationException) { throw e
-                } catch (e: Exception) { Log.e("TrendsFragment", "getSleepRecords(day) failed", e); emptyList() }
-            }
-
-            // Update sleep score when ready
-            try {
-                val result = scoreDeferred.await()
                 if (isAdded && result != null && result.first > 0) {
                     scoreRingView.score = result.first
                     val pct = scoreToPercentile(result.first)
@@ -261,10 +277,9 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
             } catch (e: CancellationException) { throw e
             } catch (e: Exception) { Log.e("TrendsFragment", "Score UI update failed", e) }
 
-            // Update sleep phases when ready
+            // Update sleep phases
             try {
-                val sleepRecords = recordsDeferred.await()
-                Log.d("TrendsFragment", "Day view: got ${sleepRecords.size} sleep records for $dateStr")
+                Log.d("TrendsFragment", "Day view: got ${sleepRecords.size} sleep records for $localDateStr")
                 if (sleepRecords.isNotEmpty()) {
                     val first = sleepRecords.first()
                     Log.d("TrendsFragment", "First record keys: ${first.keys}, phases=${(first["phases"] as? List<*>)?.size ?: "null"}")
@@ -275,8 +290,8 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                     val napSessions = sessionsResult.naps
 
                     // Show main session in hypnogram (with awake gaps filled in)
+                    val filledPhases = mutableListOf<SleepPhaseChartView.Phase>()
                     if (mainSession.isNotEmpty()) {
-                        val filledPhases = mutableListOf<SleepPhaseChartView.Phase>()
                         val sessionStart = mainSession.first().startTimeMs
                         for (i in mainSession.indices) {
                             val expectedStart = if (i == 0) sessionStart
@@ -300,9 +315,9 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                         }
                         totalMin += p.durationMinutes
                     }
-                    val awakeMin = mainSession.filter { it.type == "awake" }.sumOf { it.durationMinutes }
-                    // totalMin from main session is sleep only (non-awake)
-                    val sleepMin = mainSession.filter { it.type != "awake" }.sumOf { it.durationMinutes }
+                    // Mid-sleep awake = gaps between sleep phases (filled in filledPhases)
+                    val awakeMin = filledPhases.filter { it.type == "awake" }.sumOf { it.durationMinutes }
+                    val sleepMin = filledPhases.filter { it.type != "awake" }.sumOf { it.durationMinutes }
                     requireView().findViewById<TextView>(R.id.txt_day_deep).text = formatMinutes(deepMin)
                     requireView().findViewById<TextView>(R.id.txt_day_light).text = formatMinutes(lightMin)
                     requireView().findViewById<TextView>(R.id.txt_day_rem).text = formatMinutes(remMin)
@@ -332,6 +347,15 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                             if (debtHours > 0) R.color.semantic_danger else R.color.success_border
                         )
                     )
+
+                    // Load health metrics from this sleep session's biometric subcollection
+                    val sessionIds = sleepRecords.mapNotNull { it["_docId"] as? String }.distinct()
+                    Log.d("TrendsFragment", "Sleep sessionIds for health metrics: $sessionIds")
+                    if (sessionIds.isNotEmpty()) {
+                        loadHealthSparklines(sessionIds)
+                    }
+                } else {
+                    // No sleep records — nothing to show
                 }
             } catch (e: CancellationException) { throw e
             } catch (e: Exception) { Log.e("TrendsFragment", "Records UI update failed", e) }
@@ -359,14 +383,16 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
             val (startDate, endDate, labels, visibleIndices, dateBuckets) = buildDateRange(barCount)
 
             // Load sleep records for the entire range
+            // Convert local date range to UTC for Firestore query
+            val (utcQueryStart, utcQueryEnd) = localRangeToUtcQueryRange(startDate, endDate)
             val allSleepRecords = try {
-                CachedHealthRepository.getSleepRecordsForDateRange(startDate, endDate)
+                CachedHealthRepository.getSleepRecordsForDateRange(utcQueryStart, utcQueryEnd)
             } catch (e: CancellationException) { throw e
-            } catch (e: Exception) { Log.e("TrendsFragment", "getSleepRecords($startDate..$endDate) failed", e); emptyList() }
-            Log.d("TrendsFragment", "Aggregate view: got ${allSleepRecords.size} sleep records for $startDate..$endDate")
+            } catch (e: Exception) { Log.e("TrendsFragment", "getSleepRecords($utcQueryStart..$utcQueryEnd) failed", e); emptyList() }
+            Log.d("TrendsFragment", "Aggregate view: local $startDate..$endDate → UTC $utcQueryStart..$utcQueryEnd, ${allSleepRecords.size} records")
 
-            // Group records by date bucket
-            val recordsByBucket = groupRecordsByBucket(allSleepRecords, dateBuckets)
+            // Group records by local sleep-date into buckets
+            val recordsByBucket = groupRecordsBySleepDate(allSleepRecords, dateBuckets)
 
             // Build stacked bar data
             val bars = dateBuckets.mapIndexed { i, _ ->
@@ -426,20 +452,31 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
             // Load scores from cache, lazy-fill gaps via batch API
             val scoreChart = requireView().findViewById<TrendsSleepScoreChartView>(R.id.score_line_chart)
             val cachedScores = try {
-                CachedHealthRepository.getCachedSleepScores(startDate, endDate)
+                CachedHealthRepository.getCachedSleepScores(utcQueryStart, utcQueryEnd)
             } catch (e: CancellationException) { throw e
             } catch (e: Exception) { Log.e("TrendsFragment", "getCachedSleepScores failed", e); emptyMap() }
 
-            // Build per-bucket scores
+            // Build local→UTC date mapping from sleep records for score lookup
+            val localToUtcDates = mutableMapOf<String, MutableSet<String>>()
+            for (rec in allSleepRecords) {
+                val startMs = parseSleepTimestamp(rec) ?: continue
+                val localDate = computeSleepDate(startMs)
+                val utcDate = (rec["startDate"] as? String)
+                    ?: (rec["startTime"] as? String)?.take(10) ?: continue
+                localToUtcDates.getOrPut(localDate) { mutableSetOf() }.add(utcDate)
+            }
+
+            // Build per-bucket scores using UTC dates
             val bucketScores = FloatArray(dateBuckets.size) { 0f }
             val missingDates = mutableListOf<String>()
 
             for ((i, bucket) in dateBuckets.withIndex()) {
-                val datesInBucket = bucket.filter { cachedScores.containsKey(it) }
-                if (datesInBucket.isNotEmpty()) {
-                    bucketScores[i] = datesInBucket.map { cachedScores[it]!!.first.toFloat() }.average().toFloat()
+                val utcDates = bucket.flatMap { localToUtcDates[it] ?: emptySet() }.distinct()
+                val datesWithScores = utcDates.filter { cachedScores.containsKey(it) }
+                if (datesWithScores.isNotEmpty()) {
+                    bucketScores[i] = datesWithScores.map { cachedScores[it]!!.first.toFloat() }.average().toFloat()
                 } else {
-                    missingDates.addAll(bucket.filter { it !in cachedScores })
+                    missingDates.addAll(utcDates.filter { it !in cachedScores })
                 }
             }
 
@@ -462,7 +499,8 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                 // Re-compute bucket scores with newly fetched data
                 val allScores = cachedScores.mapValues { it.value.first } + fetchedScores
                 for ((i, bucket) in dateBuckets.withIndex()) {
-                    val datesWithData = bucket.filter { allScores.containsKey(it) && allScores[it]!! > 0 }
+                    val utcDates = bucket.flatMap { localToUtcDates[it] ?: emptySet() }.distinct()
+                    val datesWithData = utcDates.filter { allScores.containsKey(it) && allScores[it]!! > 0 }
                     if (datesWithData.isNotEmpty()) {
                         bucketScores[i] = datesWithData.map { allScores[it]!!.toFloat() }.average().toFloat()
                     }
@@ -583,20 +621,17 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
             val heatmap = view.findViewById<TrendsConsistencyHeatmapView>(R.id.consistency_heatmap)
 
             try {
-                val endDate = dateFmt.format(Calendar.getInstance().time)
+                val localEndDate = dateFmt.format(Calendar.getInstance().time)
                 val startCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, -27) }
-                val startDate = dateFmt.format(startCal.time)
+                val localStartDate = dateFmt.format(startCal.time)
+                val (utcStart, utcEnd) = localRangeToUtcQueryRange(localStartDate, localEndDate)
 
-                val sleepRecords = CachedHealthRepository.getSleepRecordsForDateRange(startDate, endDate)
+                val sleepRecords = CachedHealthRepository.getSleepRecordsForDateRange(utcStart, utcEnd)
 
                 if (sleepRecords.isEmpty()) {
                     heatmap.setGrid(List(4) { FloatArray(7) { 0f } })
-                    txtBedtimeVar.text = Html.fromHtml(
-                        getString(R.string.trends_bedtime_variance, 0), Html.FROM_HTML_MODE_LEGACY
-                    )
-                    txtWaketimeVar.text = Html.fromHtml(
-                        getString(R.string.trends_waketime_variance, 0), Html.FROM_HTML_MODE_LEGACY
-                    )
+                    txtBedtimeVar.text = "±0 min"
+                    txtWaketimeVar.text = "±0 min"
                     return@launch
                 }
 
@@ -619,16 +654,15 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                 val bedtimeVarMin = if (bedtimes.size >= 2) stdDev(bedtimes).toInt() else 0
                 val waketimeVarMin = if (waketimes.size >= 2) stdDev(waketimes).toInt() else 0
 
-                txtBedtimeVar.text = Html.fromHtml(
-                    getString(R.string.trends_bedtime_variance, bedtimeVarMin), Html.FROM_HTML_MODE_LEGACY
-                )
-                txtWaketimeVar.text = Html.fromHtml(
-                    getString(R.string.trends_waketime_variance, waketimeVarMin), Html.FROM_HTML_MODE_LEGACY
-                )
+                txtBedtimeVar.text = "±${bedtimeVarMin} min"
+                txtWaketimeVar.text = "±${waketimeVarMin} min"
 
                 // Build 4x7 heatmap from sleep quality (sleep efficiency as 0-1)
                 val grid = List(4) { FloatArray(7) { 0f } }
-                val byDate = sleepRecords.groupBy { dateFromRecord(it) }
+                val byDate = sleepRecords.groupBy { rec ->
+                    val startMs = parseSleepTimestamp(rec)
+                    if (startMs != null) computeSleepDate(startMs) else dateFromRecord(rec)
+                }
                 val sortedDates = byDate.keys.sorted().takeLast(28)
                 for ((idx, date) in sortedDates.withIndex()) {
                     val recs = byDate[date] ?: continue
@@ -650,46 +684,77 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
 
     // ── Health sparklines ───────────────────────────────────────
 
-    private fun loadHealthSparklines() {
+    private fun clearHealthMetrics() {
+        val v = view ?: return
+        val dash = getString(R.string.dash_value)
+        for (id in intArrayOf(R.id.txt_hr_value, R.id.txt_bp_value, R.id.txt_spo2_value, R.id.txt_stress_value)) {
+            v.findViewById<TextView>(id)?.text = dash
+        }
+        for (id in intArrayOf(R.id.txt_hr_trend, R.id.txt_bp_trend, R.id.txt_spo2_trend, R.id.txt_stress_trend)) {
+            v.findViewById<TextView>(id)?.text = ""
+        }
+        for (id in intArrayOf(R.id.spark_hr, R.id.spark_bp, R.id.spark_spo2, R.id.spark_stress)) {
+            v.findViewById<MiniSparklineView>(id)?.setData(floatArrayOf(), 0)
+        }
+    }
+
+    private fun parseSleepTimestamp(rec: Map<String, Any?>): Long? {
+        val iso = rec["startTime"] as? String ?: return null
+        return try { isoFmt.parse(iso)?.time } catch (_: Exception) { null }
+    }
+
+    private fun parseCollectionTimestamp(rec: Map<String, Any?>): Long? {
+        val iso = rec["collectionTime"] as? String ?: return null
+        return try { isoFmt.parse(iso)?.time } catch (_: Exception) { null }
+    }
+
+    /**
+     * Load health metrics from the biometric subcollections of the given sleep sessions.
+     * Each session's biometrics are at: users/{uid}/sleepSessions/{sid}/biometrics/
+     * No timestamp filtering needed — every doc under that path belongs to the session.
+     */
+    private fun loadHealthSparklines(sessionIds: List<String>) {
         viewLifecycleOwner.lifecycleScope.launch {
             if (!isAdded) return@launch
             val view = requireView()
 
+            // Fetch all biometrics from all session subcollections
+            val allBiometrics = mutableListOf<Map<String, Any?>>()
+            for (sid in sessionIds) {
+                try {
+                    allBiometrics += FirestoreHealthRepository.getBiometricsForSleepSession(sid)
+                } catch (e: CancellationException) { throw e
+                } catch (e: Exception) { Log.e("TrendsFragment", "getBiometricsForSession($sid) failed", e) }
+            }
+            Log.d("TrendsFragment", "Session biometrics: ${allBiometrics.size} records from ${sessionIds.size} sessions")
+
+            val sorted = allBiometrics.sortedBy { parseCollectionTimestamp(it) ?: 0L }
+
             val red = 0xFFE04848.toInt()
             val teal = 0xFF38B0A8.toInt()
-            val purple = 0xFF9A8CF0.toInt()
             val yellow = 0xFFF8C860.toInt()
-            val orange = 0xFFF08848.toInt()
 
             // Heart Rate
-            loadSparkline(view, "HEART_RATE", R.id.spark_hr, R.id.txt_hr_value, R.id.txt_hr_trend,
-                red, { (it["heartRate"] as? Number)?.toFloat() }, { v -> "${v.toInt()} bpm" })
+            renderSparkline(view, sorted, "HEART_RATE",
+                R.id.spark_hr, R.id.txt_hr_value, R.id.txt_hr_trend, red,
+                { (it["heartRate"] as? Number)?.toFloat() }, { v -> "${v.toInt()} bpm" })
 
             // Blood Pressure
-            loadBpSparkline(view)
+            renderBpSparkline(view, sorted)
 
             // SpO2
-            loadSparkline(view, "BLOOD_OXYGEN", R.id.spark_spo2, R.id.txt_spo2_value, R.id.txt_spo2_trend,
-                teal, { (it["spo2"] as? Number)?.toFloat() }, { v -> "${v.toInt()}%" })
+            renderSparkline(view, sorted, "BLOOD_OXYGEN",
+                R.id.spark_spo2, R.id.txt_spo2_value, R.id.txt_spo2_trend, teal,
+                { (it["spo2"] as? Number)?.toFloat() }, { v -> "${v.toInt()}%" })
 
             // Stress (from HRV)
-            loadStressSparkline(view, yellow)
-
-            // Steps
-            loadSparkline(view, "SPORT", R.id.spark_steps, R.id.txt_steps_value, R.id.txt_steps_trend,
-                purple, { (it["steps"] as? Number)?.toFloat() }, { v ->
-                    val s = v.toInt()
-                    if (s >= 1000) "%,d".format(s) else s.toString()
-                })
-
-            // Temperature
-            loadSparkline(view, "TEMPERATURE", R.id.spark_temp, R.id.txt_temp_value, R.id.txt_temp_trend,
-                orange, { (it["temperature"] as? Number)?.toFloat() }, { v -> "%.1f°C".format(v) })
+            renderStressSparkline(view, sorted, yellow)
         }
     }
 
-    private suspend fun loadSparkline(
+    private fun renderSparkline(
         view: View,
+        allRecords: List<Map<String, Any?>>,
         metricType: String,
         sparkId: Int,
         valueId: Int,
@@ -698,63 +763,51 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
         extractValue: (Map<String, Any?>) -> Float?,
         formatValue: (Float) -> String
     ) {
-        try {
-            val daily = CachedHealthRepository.getDailyMetricValues(metricType, 7)
-            val values = daily.mapNotNull { extractValue(it.second) }
-            if (values.isNotEmpty()) {
-                view.findViewById<MiniSparklineView>(sparkId)
-                    .setData(values.toFloatArray(), color)
-                view.findViewById<TextView>(valueId).text = formatValue(values.last())
-                view.findViewById<TextView>(trendId).text = trendText(values)
-            }
-        } catch (e: CancellationException) { throw e
-        } catch (e: Exception) { Log.e("TrendsFragment", "loadSparkline($metricType) failed", e) }
+        val values = allRecords
+            .filter { (it["metricType"] as? String) == metricType }
+            .mapNotNull { extractValue(it) }
+        Log.d("TrendsFragment", "renderSparkline($metricType): ${values.size} values")
+        if (values.isNotEmpty()) {
+            view.findViewById<MiniSparklineView>(sparkId).setData(values.toFloatArray(), color)
+            val avg = values.average().toFloat()
+            view.findViewById<TextView>(valueId).text = formatValue(avg)
+            val min = values.min()
+            val max = values.max()
+            view.findViewById<TextView>(trendId).text = "${formatValue(min)} – ${formatValue(max)}"
+        }
     }
 
-    private suspend fun loadBpSparkline(view: View) {
+    private fun renderBpSparkline(view: View, allRecords: List<Map<String, Any?>>) {
         val red = 0xFFE04848.toInt()
-        try {
-            val daily = CachedHealthRepository.getDailyMetricValues("BLOOD_PRESSURE", 7)
-            val systolics = daily.mapNotNull { (it.second["systolic"] as? Number)?.toFloat() }
-            val diastolics = daily.mapNotNull { (it.second["diastolic"] as? Number)?.toFloat() }
-            if (systolics.isNotEmpty()) {
-                view.findViewById<MiniSparklineView>(R.id.spark_bp)
-                    .setData(systolics.toFloatArray(), red)
-                val latestSys = systolics.last().toInt()
-                val latestDia = diastolics.lastOrNull()?.toInt() ?: 0
-                view.findViewById<TextView>(R.id.txt_bp_value).text = "$latestSys/$latestDia"
-                view.findViewById<TextView>(R.id.txt_bp_trend).text = trendText(systolics)
-            }
-        } catch (e: CancellationException) { throw e
-        } catch (e: Exception) { Log.e("TrendsFragment", "loadBpSparkline failed", e) }
+        val bpRecords = allRecords.filter { (it["metricType"] as? String) == "BLOOD_PRESSURE" }
+        val systolics = bpRecords.mapNotNull { (it["systolic"] as? Number)?.toFloat() }
+        val diastolics = bpRecords.mapNotNull { (it["diastolic"] as? Number)?.toFloat() }
+        if (systolics.isNotEmpty()) {
+            view.findViewById<MiniSparklineView>(R.id.spark_bp).setData(systolics.toFloatArray(), red)
+            val avgSys = systolics.average().toInt()
+            val avgDia = if (diastolics.isNotEmpty()) diastolics.average().toInt() else 0
+            view.findViewById<TextView>(R.id.txt_bp_value).text = "$avgSys/$avgDia"
+            view.findViewById<TextView>(R.id.txt_bp_trend).text =
+                "${systolics.min().toInt()} – ${systolics.max().toInt()} mmHg"
+        }
     }
 
-    private suspend fun loadStressSparkline(view: View, color: Int) {
-        try {
-            val daily = CachedHealthRepository.getDailyMetricValues("HRV", 7)
-            val hrvValues = daily.mapNotNull { (it.second["hrv"] as? Number)?.toFloat() }
-            if (hrvValues.isNotEmpty()) {
-                view.findViewById<MiniSparklineView>(R.id.spark_stress)
-                    .setData(hrvValues.toFloatArray(), color)
-                val latest = hrvValues.last()
-                val label = when {
-                    latest < 30f -> "High"
-                    latest < 50f -> "Medium"
-                    else -> "Low"
-                }
-                view.findViewById<TextView>(R.id.txt_stress_value).text = label
-                if (hrvValues.size >= 2) {
-                    val prev = hrvValues[hrvValues.size - 2]
-                    val trendLabel = when {
-                        latest > prev + 2 -> "↓ Improving"    // Higher HRV = lower stress
-                        latest < prev - 2 -> "↑ Rising"
-                        else -> "↔ Stable"
-                    }
-                    view.findViewById<TextView>(R.id.txt_stress_trend).text = trendLabel
-                }
+    private fun renderStressSparkline(view: View, allRecords: List<Map<String, Any?>>, color: Int) {
+        val hrvValues = allRecords
+            .filter { (it["metricType"] as? String) == "HRV" }
+            .mapNotNull { (it["hrv"] as? Number)?.toFloat() }
+        if (hrvValues.isNotEmpty()) {
+            view.findViewById<MiniSparklineView>(R.id.spark_stress).setData(hrvValues.toFloatArray(), color)
+            val avgHrv = hrvValues.average().toFloat()
+            val label = when {
+                avgHrv < 30f -> "High"
+                avgHrv < 50f -> "Medium"
+                else -> "Low"
             }
-        } catch (e: CancellationException) { throw e
-        } catch (e: Exception) { Log.e("TrendsFragment", "loadStressSparkline failed", e) }
+            view.findViewById<TextView>(R.id.txt_stress_value).text = label
+            view.findViewById<TextView>(R.id.txt_stress_trend).text =
+                "HRV ${hrvValues.min().toInt()} – ${hrvValues.max().toInt()} ms"
+        }
     }
 
     // ── Helpers ──────────────────────────────────────────────────
@@ -771,11 +824,13 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
     private fun buildSessionsFromRecords(records: List<Map<String, Any?>>): SessionsResult {
         val allPhases = mutableListOf<SleepPhaseChartView.Phase>()
         for (rec in records.reversed()) {
-            val rawPhases = rec["phases"] as? List<*> ?: continue
+            val rawPhases = (rec["phases"] ?: rec["sleepPhases"]) as? List<*> ?: continue
             rawPhases.mapNotNull { item ->
                 val m = item as? Map<*, *> ?: return@mapNotNull null
-                val type = m["sleepTypeLabel"] as? String ?: return@mapNotNull null
-                val dur = ((m["durationSeconds"] as? Number)?.toInt() ?: 0) / 60
+                val type = (m["sleepTypeLabel"] ?: m["type"]) as? String ?: return@mapNotNull null
+                val dur = (m["durationSeconds"] as? Number)?.let { it.toInt() / 60 }
+                    ?: (m["durationMinutes"] as? Number)?.toInt()
+                    ?: 0
                 val tsMs: Long = when (val raw = m["startTimestamp"]) {
                     is Number -> raw.toLong()
                     is String -> try { isoFmt.parse(raw)?.time ?: 0L } catch (_: Exception) { 0L }
@@ -887,6 +942,82 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
         val mean = values.average()
         val variance = values.sumOf { (it - mean) * (it - mean) } / values.size
         return sqrt(variance)
+    }
+
+    /**
+     * Compute the local "sleep date" for a sleep session start time.
+     * Rule: sleep starting between 8pm on day D and 6am on day D+1 (device local time)
+     * is attributed to day D.
+     * - Local hour 0-5 (midnight–6am): sleep date = previous day
+     * - Local hour 6-23: sleep date = current day
+     */
+    private fun computeSleepDate(startTimeMs: Long): String {
+        val local = Calendar.getInstance().apply { timeInMillis = startTimeMs }
+        if (local.get(Calendar.HOUR_OF_DAY) < 6) {
+            local.add(Calendar.DAY_OF_MONTH, -1)
+        }
+        return dateFmt.format(local.time)
+    }
+
+    /**
+     * Given a local sleep date D, return the UTC date range that covers the
+     * 8pm D to 6am D+1 (local time) sleep window for Firestore queries.
+     */
+    private fun sleepDateToUtcQueryRange(localDateStr: String): Pair<String, String> {
+        val localCal = Calendar.getInstance().apply {
+            time = dateFmt.parse(localDateStr)!!
+            set(Calendar.HOUR_OF_DAY, 20)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val utcStartDate = utcDateFmt.format(localCal.time)
+        localCal.add(Calendar.HOUR_OF_DAY, 10) // 8pm + 10h = 6am next day
+        val utcEndDate = utcDateFmt.format(localCal.time)
+        return utcStartDate to utcEndDate
+    }
+
+    /**
+     * Expand a local date range to cover all possible UTC dates for sleep sessions
+     * starting between 8pm on the first date and 6am after the last date.
+     */
+    private fun localRangeToUtcQueryRange(localStart: String, localEnd: String): Pair<String, String> {
+        val startCal = Calendar.getInstance().apply {
+            time = dateFmt.parse(localStart)!!
+            set(Calendar.HOUR_OF_DAY, 20)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val endCal = Calendar.getInstance().apply {
+            time = dateFmt.parse(localEnd)!!
+            add(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 6)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return utcDateFmt.format(startCal.time) to utcDateFmt.format(endCal.time)
+    }
+
+    /**
+     * Group sleep records into date bucket indices using local sleep-date attribution.
+     */
+    private fun groupRecordsBySleepDate(
+        records: List<Map<String, Any?>>,
+        dateBuckets: List<List<String>>
+    ): Map<Int, List<Map<String, Any?>>> {
+        val dateToIndex = mutableMapOf<String, Int>()
+        for ((i, bucket) in dateBuckets.withIndex()) {
+            for (d in bucket) dateToIndex[d] = i
+        }
+        return records
+            .groupBy { rec ->
+                val startMs = parseSleepTimestamp(rec)
+                val sleepDate = if (startMs != null) computeSleepDate(startMs) else dateFromRecord(rec)
+                dateToIndex[sleepDate] ?: -1
+            }
+            .filterKeys { it >= 0 }
     }
 
     /** Extract YYYY-MM-DD date from a record (handles both sleep sessions and biometric/activity docs). */

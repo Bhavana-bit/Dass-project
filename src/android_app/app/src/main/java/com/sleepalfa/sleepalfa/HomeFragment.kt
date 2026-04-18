@@ -143,7 +143,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 Log.d("HomeFragment", "getRecentSleepRecords: ${sleepRecords.size} records")
                 if (sleepRecords.isNotEmpty()) {
                     val first = sleepRecords.first()
-                    Log.d("HomeFragment", "First record keys: ${first.keys}, phases=${(first["phases"] as? List<*>)?.size ?: "null"}")
+                    Log.d("HomeFragment", "First record keys: ${first.keys}, phases=${((first["phases"] ?: first["sleepPhases"]) as? List<*>)?.size ?: "null"}")
                 }
                 populateSleepAnalytics(view, sleepRecords)
 
@@ -182,12 +182,14 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         // Collect all phases from all records (oldest-first)
         val allPhases = mutableListOf<SleepPhaseChartView.Phase>()
         for (rec in sleepRecords.reversed()) {
-            val rawPhases = rec["phases"] as? List<*>
+            val rawPhases = (rec["phases"] ?: rec["sleepPhases"]) as? List<*>
             if (rawPhases != null) {
                 rawPhases.mapNotNull { item ->
                     val m = item as? Map<*, *> ?: return@mapNotNull null
-                    val type = m["sleepTypeLabel"] as? String ?: return@mapNotNull null
-                    val dur = ((m["durationSeconds"] as? Number)?.toInt() ?: 0) / 60
+                    val type = (m["sleepTypeLabel"] ?: m["type"]) as? String ?: return@mapNotNull null
+                    val dur = (m["durationSeconds"] as? Number)?.let { it.toInt() / 60 }
+                        ?: (m["durationMinutes"] as? Number)?.toInt()
+                        ?: 0
                     val tsStr = m["startTimestamp"] as? String
                     val tsMs = if (tsStr != null) {
                         try { isoFmt.parse(tsStr)?.time ?: 0L } catch (_: Exception) { 0L }
@@ -367,6 +369,22 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                         val maxDate = syncedDates.maxOrNull()
                         if (minDate != null && maxDate != null) {
                             CachedHealthRepository.invalidateDateRange(minDate, maxDate)
+                        }
+
+                        // Eager: pre-cache sleep scores for the last 7 days
+                        try {
+                            val cal = Calendar.getInstance()
+                            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                                timeZone = java.util.TimeZone.getTimeZone("UTC")
+                            }
+                            val dates = (0 until 7).map { i ->
+                                cal.timeInMillis = System.currentTimeMillis()
+                                cal.add(Calendar.DAY_OF_MONTH, -i)
+                                fmt.format(cal.time)
+                            }
+                            CachedHealthRepository.batchSleepScore(dates)
+                        } catch (_: Exception) {
+                            // Non-critical — scores will be lazy-computed later
                         }
                     } catch (_: Exception) { /* cached offline */ }
                 }

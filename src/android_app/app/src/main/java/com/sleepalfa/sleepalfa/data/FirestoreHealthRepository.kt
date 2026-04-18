@@ -121,6 +121,26 @@ object FirestoreHealthRepository {
             .orderBy(FirestoreSchema.FIELD_START_DATE, Query.Direction.DESCENDING)
             .get()
             .await()
+        return snaps.documents.mapNotNull { doc ->
+            doc.data?.toMutableMap()?.apply { this["_docId"] = doc.id }
+        }
+    }
+
+    // ── In-session biometric reads ─────────────────────────────
+
+    /**
+     * Read all biometric records stored under a specific sleep session.
+     * Path: users/{uid}/sleepSessions/{sessionId}/biometrics
+     */
+    suspend fun getBiometricsForSleepSession(
+        sessionId: String
+    ): List<Map<String, Any?>> {
+        val id = uid ?: return emptyList()
+        val snaps = db.collection(FirestoreSchema.USERS).document(id)
+            .collection(FirestoreSchema.SLEEP_SESSIONS).document(sessionId)
+            .collection(FirestoreSchema.BIOMETRICS)
+            .get()
+            .await()
         return snaps.documents.mapNotNull { it.data }
     }
 
@@ -173,7 +193,14 @@ object FirestoreHealthRepository {
             com.sleepalfa.sleepalfa.data.ingest.StorageClass.SLEEP_SESSION -> { /* handled above */ }
         }
 
-        return results.sortedByDescending {
+        // Deduplicate: flat and collection-group queries can return the same documents
+        val seen = HashSet<String>()
+        val deduplicated = results.filter { rec ->
+            val key = "${rec[FirestoreSchema.FIELD_METRIC_TYPE]}|${rec["collectionTime"]}|${rec["deviceMac"]}"
+            seen.add(key)
+        }
+
+        return deduplicated.sortedByDescending {
             it[FirestoreSchema.FIELD_COLLECTION_DATE] as? String ?: ""
         }
     }

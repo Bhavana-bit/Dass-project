@@ -157,7 +157,9 @@ class HealthDataFragment : Fragment(R.layout.fragment_health_data) {
                         // Eager: pre-cache sleep scores for the last 7 days
                         try {
                             val cal = Calendar.getInstance()
-                            val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                            val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                                timeZone = java.util.TimeZone.getTimeZone("UTC")
+                            }
                             val dates = (0 until 7).map { i ->
                                 cal.timeInMillis = System.currentTimeMillis()
                                 cal.add(Calendar.DAY_OF_MONTH, -i)

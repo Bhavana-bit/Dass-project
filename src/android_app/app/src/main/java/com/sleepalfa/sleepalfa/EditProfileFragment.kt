@@ -11,6 +11,8 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.ktx.Firebase
 import com.sleepalfa.sleepalfa.data.FirestoreUserRepository
@@ -27,6 +29,36 @@ class EditProfileFragment : Fragment(R.layout.fragment_edit_profile) {
     private var selectedDobYear = 0
     private var selectedDobMonth = 0
     private var selectedDobDay = 0
+
+    // Goal chips: display text → Firestore key
+    private val goalMap = linkedMapOf(
+        R.id.chip_better_sleep to "better_sleep",
+        R.id.chip_consistent_schedule to "consistent_schedule",
+        R.id.chip_reduce_snoring to "reduce_snoring",
+        R.id.chip_manage_insomnia to "manage_insomnia",
+        R.id.chip_track_patterns to "track_patterns",
+        R.id.chip_improve_energy to "improve_energy"
+    )
+
+    // Occupation chips: chip ID → Firestore key
+    private val occupationMap = linkedMapOf(
+        R.id.chip_occ_student to "student",
+        R.id.chip_occ_office to "office_worker",
+        R.id.chip_occ_shift to "shift_worker",
+        R.id.chip_occ_remote to "remote_worker",
+        R.id.chip_occ_healthcare to "healthcare",
+        R.id.chip_occ_other to "other"
+    )
+
+    // Condition chips: chip ID → Firestore key
+    private val conditionMap = linkedMapOf(
+        R.id.chip_cond_apnea to "sleep_apnea",
+        R.id.chip_cond_insomnia to "insomnia",
+        R.id.chip_cond_restless to "restless_legs",
+        R.id.chip_cond_narcolepsy to "narcolepsy",
+        R.id.chip_cond_anxiety to "anxiety_stress",
+        R.id.chip_cond_none to "none"
+    )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -49,7 +81,7 @@ class EditProfileFragment : Fragment(R.layout.fragment_edit_profile) {
             genderOptions
         )
 
-        // Load existing profile
+        // Load existing profile + onboarding extras
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val profile = FirestoreUserRepository.loadProfile()
@@ -69,6 +101,27 @@ class EditProfileFragment : Fragment(R.layout.fragment_edit_profile) {
                     val idx = genderOptions.indexOf(profile.gender)
                     if (idx >= 0) spinnerGender.setSelection(idx)
                 }
+
+                // Load onboarding extras
+                val extras = FirestoreUserRepository.loadOnboardingExtras()
+                if (extras != null && isAdded) {
+                    @Suppress("UNCHECKED_CAST")
+                    val goals = extras["sleepGoals"] as? List<String> ?: emptyList()
+                    for ((chipId, key) in goalMap) {
+                        view.findViewById<Chip>(chipId)?.isChecked = key in goals
+                    }
+
+                    val occupation = extras["occupation"] as? String ?: ""
+                    for ((chipId, key) in occupationMap) {
+                        view.findViewById<Chip>(chipId)?.isChecked = key == occupation
+                    }
+
+                    @Suppress("UNCHECKED_CAST")
+                    val conditions = extras["healthConditions"] as? List<String> ?: emptyList()
+                    for ((chipId, key) in conditionMap) {
+                        view.findViewById<Chip>(chipId)?.isChecked = key in conditions
+                    }
+                }
             } catch (_: Exception) { /* offline / no cache */ }
         }
 
@@ -86,10 +139,28 @@ class EditProfileFragment : Fragment(R.layout.fragment_edit_profile) {
                 gender = spinnerGender.selectedItem?.toString() ?: ""
             )
 
+            // Collect onboarding chips
+            val selectedGoals = goalMap.filter { (chipId, _) ->
+                view.findViewById<Chip>(chipId)?.isChecked == true
+            }.values.toList()
+
+            val selectedOccupation = occupationMap.entries
+                .firstOrNull { view.findViewById<Chip>(it.key)?.isChecked == true }
+                ?.value ?: ""
+
+            val selectedConditions = conditionMap.filter { (chipId, _) ->
+                view.findViewById<Chip>(chipId)?.isChecked == true
+            }.values.toList()
+
             btnSave.isEnabled = false
             viewLifecycleOwner.lifecycleScope.launch {
                 try {
                     FirestoreUserRepository.saveProfile(profile)
+                    FirestoreUserRepository.saveOnboardingExtras(mapOf(
+                        "sleepGoals" to selectedGoals,
+                        "occupation" to selectedOccupation,
+                        "healthConditions" to selectedConditions
+                    ))
                     if (isAdded) {
                         Toast.makeText(requireContext(), R.string.profile_saved, Toast.LENGTH_SHORT).show()
                         findNavController().popBackStack()

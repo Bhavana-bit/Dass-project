@@ -457,6 +457,8 @@
     <string name="trends_consistency">CONSISTENCY ANALYSIS</string>
     <string name="trends_bedtime_variance">Bedtime variance: &lt;b&gt;%1$d minutes&lt;/b&gt;</string>
     <string name="trends_waketime_variance">Wake time variance: &lt;b&gt;%1$d minutes&lt;/b&gt;</string>
+    <string name="trends_bedtime_var_label">Bedtime Variance</string>
+    <string name="trends_waketime_var_label">Wake Time Variance</string>
     <string name="trends_health_metrics">HEALTH METRICS</string>
     <string name="trends_hr_title">Heart Rate</string>
     <string name="trends_bp_title">Blood Pressure</string>

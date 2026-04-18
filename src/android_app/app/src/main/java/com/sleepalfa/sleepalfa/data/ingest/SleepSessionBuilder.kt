@@ -63,7 +63,8 @@ internal object SleepSessionBuilder {
             endMs = endMs,
             startIso = record.startTime,
             endIso = record.endTime,
-            phases = phases
+            phases = phases,
+            sdkWakeMinutes = record.wakeMinutes
         )
     }
 
@@ -120,12 +121,15 @@ internal object SleepSessionBuilder {
         endMs: Long,
         startIso: String,
         endIso: String,
-        phases: List<SleepPhase>
+        phases: List<SleepPhase>,
+        sdkWakeMinutes: Int = 0
     ): SleepSessionDoc {
         val deep = phases.filter { it.sleepType == 2 }.sumOf { it.durationSeconds } / 60
         val light = phases.filter { it.sleepType == 1 }.sumOf { it.durationSeconds } / 60
         val rem = phases.filter { it.sleepType == 3 }.sumOf { it.durationSeconds } / 60
-        val wake = phases.filter { it.sleepType == 4 }.sumOf { it.durationSeconds } / 60
+        val phaseWake = phases.filter { it.sleepType == 4 }.sumOf { it.durationSeconds } / 60
+        // Use SDK aggregate when phases don't contain awake entries
+        val wake = if (phaseWake > 0) phaseWake else sdkWakeMinutes
         val total = deep + light + rem
         return SleepSessionDoc(
             sessionId = DocIds.sleepSession(deviceMac, startIso),

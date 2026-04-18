@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [CachedHealthRecord::class, CachedSleepScore::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class SleepAlfaDatabase : RoomDatabase() {
@@ -25,7 +25,8 @@ abstract class SleepAlfaDatabase : RoomDatabase() {
                     context.applicationContext,
                     SleepAlfaDatabase::class.java,
                     "sleepalfa_cache.db"
-                ).build().also { INSTANCE = it }
+                ).fallbackToDestructiveMigration()
+                .build().also { INSTANCE = it }
             }
         }
     }

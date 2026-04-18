@@ -117,6 +117,283 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- ══════ Sleep Goals Card ══════ -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.SleepAlfa.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_md">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/sleep_goals_label"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp"
+                    android:fontFamily="@font/inter"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chip_group_goals"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_sm"
+                    app:singleSelection="false">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_better_sleep"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/goal_better_sleep"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_consistent_schedule"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/goal_consistent_schedule"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_reduce_snoring"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/goal_reduce_snoring"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_manage_insomnia"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/goal_manage_insomnia"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_track_patterns"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/goal_track_patterns"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_improve_energy"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/goal_improve_energy"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+                </com.google.android.material.chip.ChipGroup>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ══════ Occupation Card ══════ -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.SleepAlfa.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_md">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/occupation_label"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp"
+                    android:fontFamily="@font/inter"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chip_group_occupation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_sm"
+                    app:singleSelection="true"
+                    app:selectionRequired="false">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_occ_student"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/occupation_student"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_occ_office"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/occupation_office"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_occ_shift"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/occupation_shift"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_occ_remote"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/occupation_remote"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_occ_healthcare"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/occupation_healthcare"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_occ_other"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/occupation_other"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+                </com.google.android.material.chip.ChipGroup>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ══════ Health Conditions Card ══════ -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.SleepAlfa.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_md">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/conditions_label"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp"
+                    android:fontFamily="@font/inter"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chip_group_conditions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_sm"
+                    app:singleSelection="false">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_cond_apnea"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/condition_sleep_apnea"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_cond_insomnia"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/condition_insomnia"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_cond_restless"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/condition_restless_legs"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_cond_narcolepsy"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/condition_narcolepsy"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_cond_anxiety"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/condition_anxiety"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_cond_none"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/condition_none"
+                        android:textColor="@color/text_primary"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:checkedIconTint="@color/soft_blue" />
+                </com.google.android.material.chip.ChipGroup>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- Save Button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_save_profile"

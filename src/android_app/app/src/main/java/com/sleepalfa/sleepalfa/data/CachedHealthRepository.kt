@@ -13,6 +13,7 @@ import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 
 object CachedHealthRepository {
 
@@ -152,6 +153,19 @@ object CachedHealthRepository {
             return cached.score to cached.grade
         }
 
+        // Try Firestore sleepScores collection first (reliable)
+        try {
+            val firestoreScores = FirestoreHealthRepository.getCachedSleepScores(date, date)
+            val fsResult = firestoreScores[date]
+            if (fsResult != null && fsResult.first > 0) {
+                dao.insertAll(listOf(CachedSleepScore(date, fsResult.first, fsResult.second, System.currentTimeMillis())))
+                Log.d(TAG, "Sleep score from Firestore: $date = ${fsResult.first}")
+                return fsResult
+            }
+        } catch (e: CancellationException) { throw e
+        } catch (e: Exception) { Log.w(TAG, "Firestore sleep score lookup failed for $date", e) }
+
+        // Fall back to backend API
         val result = SleepAlfaApiClient(BuildConfig.BACKEND_URL).getSleepScore(date) ?: return null
         dao.insertAll(listOf(CachedSleepScore(date, result.first, result.second, System.currentTimeMillis())))
         Log.d(TAG, "Sleep score fetched & cached: $date")
@@ -174,7 +188,28 @@ object CachedHealthRepository {
         }
 
         if (uncachedDates.isNotEmpty()) {
-            Log.d(TAG, "Batch score: ${results.size} cached, ${uncachedDates.size} to fetch")
+            // Try Firestore first for uncached dates
+            try {
+                val fsScores = FirestoreHealthRepository.getCachedSleepScores(
+                    uncachedDates.min(), uncachedDates.max()
+                )
+                val foundInFs = mutableListOf<String>()
+                for (date in uncachedDates) {
+                    val fs = fsScores[date]
+                    if (fs != null && fs.first > 0) {
+                        results.add(Triple(date, fs.first, fs.second))
+                        dao.insertAll(listOf(CachedSleepScore(date, fs.first, fs.second, now)))
+                        foundInFs.add(date)
+                    }
+                }
+                uncachedDates.removeAll(foundInFs)
+                if (foundInFs.isNotEmpty()) Log.d(TAG, "Batch score: ${foundInFs.size} from Firestore")
+            } catch (e: CancellationException) { throw e
+            } catch (_: Exception) { /* Firestore lookup failed, fall through to API */ }
+        }
+
+        if (uncachedDates.isNotEmpty()) {
+            Log.d(TAG, "Batch score: ${results.size} cached, ${uncachedDates.size} to fetch from API")
             val fetched = SleepAlfaApiClient(BuildConfig.BACKEND_URL).batchSleepScore(uncachedDates)
             if (fetched != null) {
                 val toInsert = fetched.map { (d, s, g) -> CachedSleepScore(d, s, g, now) }
