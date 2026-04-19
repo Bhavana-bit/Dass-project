@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SleepAlfa brand mark for splash screen.
+    Sized for the Android 12+ Splash Screen API (288x288dp canvas;
+    safe content within centered 192x192dp circle).
+    Uses brand_purple as the primary tone with a teal accent gem
+    to match the SleepAlfa identity (ring + sleep wellness).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+
+    <!-- Outer ring (donut: outer r=72, inner r=44; centered at 144,144) -->
+    <path
+        android:pathData="M144,72 a72,72 0 1,0 0.0001,0 Z M144,100 a44,44 0 1,1 -0.0001,0 Z"
+        android:fillColor="#FF3860C8"
+        android:fillType="evenOdd" />
+
+    <!-- Status gem on the ring (top, slight offset right) -->
+    <path
+        android:pathData="M156,72 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0"
+        android:fillColor="#FF20A898" />
+</vector>

@@ -30,6 +30,9 @@ class LoginActivity : AppCompatActivity() {
     private var loadingDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Show the SleepAlfa splash screen, then swap to the regular app theme
+        // (defined by `postSplashScreenTheme` in Theme.SleepAlfa.Splash).
+        androidx.core.splashscreen.SplashScreen.installSplashScreen(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
 

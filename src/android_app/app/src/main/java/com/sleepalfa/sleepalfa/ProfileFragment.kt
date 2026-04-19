@@ -101,20 +101,28 @@ class ProfileFragment : Fragment() {
             when (state) {
                 BleGattManager.ConnectionState.CONNECTED -> {
                     layoutDeviceConnected.visibility = View.VISIBLE
+                    // Hide "Add device" — we only support one device at a time
+                    btnAddDevice.visibility = View.GONE
                     txtDeviceName.text = device?.name ?: getString(R.string.profile_device_name)
                     txtDeviceStatus.text = getString(R.string.profile_connected)
+                    val lastSyncMs = com.sleepalfa.sleepalfa.util.SyncTimePrefs
+                        .getLastSyncMs(requireContext())
                     val syncFmt = java.text.SimpleDateFormat("MMM d, h:mm a", java.util.Locale.US)
-                    txtLastSync.text = getString(R.string.profile_last_sync, syncFmt.format(java.util.Date()))
+                    val syncStr = if (lastSyncMs > 0L) syncFmt.format(java.util.Date(lastSyncMs))
+                                  else getString(R.string.home_synced_just_now)
+                    txtLastSync.text = getString(R.string.profile_last_sync, syncStr)
                 }
                 BleGattManager.ConnectionState.CONNECTING,
                 BleGattManager.ConnectionState.BONDING,
                 BleGattManager.ConnectionState.DISCOVERING_SERVICES -> {
                     layoutDeviceConnected.visibility = View.VISIBLE
+                    btnAddDevice.visibility = View.GONE
                     txtDeviceName.text = device?.name ?: getString(R.string.profile_device_name)
                     txtDeviceStatus.text = getString(R.string.connecting_to_device, device?.name ?: "")
                 }
                 else -> {
                     layoutDeviceConnected.visibility = View.GONE
+                    btnAddDevice.visibility = View.VISIBLE
                 }
             }
         }

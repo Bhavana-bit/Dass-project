@@ -14,8 +14,10 @@ import com.google.firebase.auth.FirebaseAuth
 import com.sleepalfa.sleepalfa.data.CachedHealthRepository
 import com.sleepalfa.sleepalfa.data.FirestoreHealthRepository
 import com.sleepalfa.sleepalfa.data.FirestoreUserRepository
+import com.sleepalfa.sleepalfa.bluetooth.BleGattManager
 import com.sleepalfa.sleepalfa.extraction.sleepring.RingBleDataExtractor
 import com.sleepalfa.sleepalfa.util.ConnectionPreflight
+import com.sleepalfa.sleepalfa.util.SyncTimePrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,15 +47,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         super.onViewCreated(view, savedInstanceState)
 
         val swipeRefresh = view.findViewById<SwipeRefreshLayout>(R.id.swipe_refresh)
-        val sleepChart = view.findViewById<SleepPhaseChartView>(R.id.sleep_phase_chart)
-
-        // Disable pull-to-refresh while the user is interacting with the sleep chart
-        sleepChart.onTouchActiveChanged = { active ->
-            swipeRefresh.isEnabled = !active
-        }
 
         // ── Greeting ──
         setupGreeting(view)
+
+        // ── Ring status button (top-right of header) ──
+        setupRingStatusButton(view, swipeRefresh)
 
         // ── Card navigation ──
         view.findViewById<View>(R.id.card_challenge).setOnClickListener {
@@ -119,6 +118,38 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         txtGreeting.text = "$greeting, $quickName"
     }
 
+    // ── Ring connection status button ──────────────────────
+
+    private fun setupRingStatusButton(view: View, swipeRefresh: SwipeRefreshLayout) {
+        val btnRing = view.findViewById<android.widget.ImageView>(R.id.btn_ring_status)
+
+        // Tint reflects current connection state
+        bluetoothViewModel.connectionState.observe(viewLifecycleOwner) { state ->
+            val tint = when (state) {
+                BleGattManager.ConnectionState.CONNECTED ->
+                    androidx.core.content.ContextCompat.getColor(requireContext(), R.color.status_good)
+                BleGattManager.ConnectionState.CONNECTING,
+                BleGattManager.ConnectionState.BONDING,
+                BleGattManager.ConnectionState.DISCOVERING_SERVICES ->
+                    androidx.core.content.ContextCompat.getColor(requireContext(), R.color.status_warning)
+                else ->
+                    androidx.core.content.ContextCompat.getColor(requireContext(), R.color.status_bad)
+            }
+            btnRing.imageTintList = android.content.res.ColorStateList.valueOf(tint)
+        }
+
+        btnRing.setOnClickListener {
+            val state = bluetoothViewModel.connectionState.value
+            if (state == BleGattManager.ConnectionState.CONNECTED) {
+                // Ring connected → trigger a sync
+                performManualSync(view, swipeRefresh)
+            } else {
+                // No ring connected → go to scanner / add device
+                findNavController().navigate(R.id.action_global_scanner)
+            }
+        }
+    }
+
     // ── Load latest metrics from Firestore ──────────────────
 
     private fun loadDashboardData(view: View) {
@@ -147,14 +178,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 }
                 populateSleepAnalytics(view, sleepRecords)
 
-                // Update "Synced …" with the date of the sleep data
-                val earliestStart = sleepRecords
-                    .mapNotNull { it["startTime"] as? String }
-                    .minOrNull()
-                val syncLabel = formatSyncDate(earliestStart)
-                view.findViewById<TextView>(R.id.txt_last_synced).text =
-                    if (syncLabel != null) getString(R.string.home_synced_format, syncLabel)
-                    else getString(R.string.home_synced_just_now)
+                // Update "Last sync …" from persisted timestamp (same as Profile screen)
+                view.findViewById<TextView>(R.id.txt_last_synced).text = formatLastSyncLabel()
             } catch (_: Exception) { /* leave default */ }
         }
     }
@@ -164,7 +189,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val txtLight = view.findViewById<TextView>(R.id.txt_light_duration)
         val txtRem = view.findViewById<TextView>(R.id.txt_rem_duration)
         val txtNap = view.findViewById<TextView>(R.id.txt_nap_summary)
-        val sleepChart = view.findViewById<SleepPhaseChartView>(R.id.sleep_phase_chart)
 
         if (sleepRecords.isEmpty()) {
             val dash = getString(R.string.dash_value)
@@ -172,15 +196,17 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             txtLight.text = dash
             txtRem.text = dash
             txtNap.visibility = View.GONE
-            sleepChart.setAggregateData(0, 0, 0, 0)
             return
         }
 
         val isoFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
         val timeFmt = SimpleDateFormat("h:mm a", Locale.getDefault())
 
+        // Lightweight phase representation (timestamp in ms; 0 if unknown)
+        data class PhaseInfo(val type: String, val durationMinutes: Int, val startTimeMs: Long)
+
         // Collect all phases from all records (oldest-first)
-        val allPhases = mutableListOf<SleepPhaseChartView.Phase>()
+        val allPhases = mutableListOf<PhaseInfo>()
         for (rec in sleepRecords.reversed()) {
             val rawPhases = (rec["phases"] ?: rec["sleepPhases"]) as? List<*>
             if (rawPhases != null) {
@@ -194,42 +220,36 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     val tsMs = if (tsStr != null) {
                         try { isoFmt.parse(tsStr)?.time ?: 0L } catch (_: Exception) { 0L }
                     } else 0L
-                    if (dur > 0) SleepPhaseChartView.Phase(type, dur, tsMs) else null
+                    if (dur > 0) PhaseInfo(type, dur, tsMs) else null
                 }.let { allPhases.addAll(it) }
             }
         }
 
-        val nowMs = System.currentTimeMillis()
-
         // Get timestamped, non-awake phases sorted chronologically
-        var sleepPhases = allPhases.filter { it.startTimeMs > 0 && it.type != "awake" }
+        val sleepPhases = allPhases.filter { it.startTimeMs > 0 && it.type != "awake" }
             .sortedBy { it.startTimeMs }
 
-        if (sleepPhases.isEmpty() && allPhases.isNotEmpty()) {
-            // Fallback: build synthetic timestamps
-            val startStr = sleepRecords.mapNotNull { it["startTime"] as? String }.minOrNull()
-            val baseMs = if (startStr != null) {
-                try { isoFmt.parse(startStr)?.time ?: nowMs } catch (_: Exception) { nowMs }
-            } else nowMs
-            var cursor = baseMs
-            sleepPhases = allPhases.filter { it.type != "awake" }.map { p ->
-                val ph = SleepPhaseChartView.Phase(p.type, p.durationMinutes, cursor)
-                cursor += p.durationMinutes * 60_000L
-                ph
-            }
-        }
-
         if (sleepPhases.isEmpty()) {
+            // Fallback: just sum totals across everything (no session split)
+            var deepMin = 0; var lightMin = 0; var remMin = 0
+            for (p in allPhases) {
+                when (p.type) {
+                    "deep" -> deepMin += p.durationMinutes
+                    "light" -> lightMin += p.durationMinutes
+                    "rem" -> remMin += p.durationMinutes
+                }
+            }
             val dash = getString(R.string.dash_value)
-            txtDeep.text = dash; txtLight.text = dash; txtRem.text = dash
+            txtDeep.text = if (deepMin > 0) formatMinutes(deepMin) else dash
+            txtLight.text = if (lightMin > 0) formatMinutes(lightMin) else dash
+            txtRem.text = if (remMin > 0) formatMinutes(remMin) else dash
             txtNap.visibility = View.GONE
-            sleepChart.setAggregateData(0, 0, 0, 0)
             return
         }
 
         // ── Split phases into sessions (gap > 60min = new session) ──
         val sessionGapMs = 60 * 60_000L
-        val sessions = mutableListOf<MutableList<SleepPhaseChartView.Phase>>()
+        val sessions = mutableListOf<MutableList<PhaseInfo>>()
         var currentSession = mutableListOf(sleepPhases.first())
         for (i in 1 until sleepPhases.size) {
             val prevEnd = sleepPhases[i - 1].startTimeMs +
@@ -273,22 +293,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         } else {
             txtNap.visibility = View.GONE
         }
-
-        // ── Build filled phases for chart (main session only) ──
-        val filledPhases = mutableListOf<SleepPhaseChartView.Phase>()
-        val sessionStart = mainSession.first().startTimeMs
-        for (i in mainSession.indices) {
-            // Gap before this phase = awake
-            val expectedStart = if (i == 0) sessionStart
-            else mainSession[i - 1].startTimeMs + mainSession[i - 1].durationMinutes * 60_000L
-            val gapMin = ((mainSession[i].startTimeMs - expectedStart) / 60_000L).toInt()
-            if (gapMin > 0) {
-                filledPhases.add(SleepPhaseChartView.Phase("awake", gapMin, expectedStart))
-            }
-            filledPhases.add(mainSession[i])
-        }
-
-        sleepChart.setData(filledPhases, nowMs)
     }
 
     private fun formatMinutes(min: Int): String {
@@ -297,14 +301,23 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         return if (h > 0) "${h}h ${m}m" else "${m} min"
     }
 
-    private fun formatSyncDate(isoTimestamp: String?): String? {
-        if (isoTimestamp == null) return null
-        return try {
-            val isoFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
-            val displayFmt = SimpleDateFormat("dd MMM yyyy", Locale.US)
-            val date = isoFmt.parse(isoTimestamp)
-            if (date != null) displayFmt.format(date) else null
-        } catch (_: Exception) { null }
+    /** Format the persisted last-sync timestamp for display in the header. */
+    private fun formatLastSyncLabel(): String {
+        val ms = SyncTimePrefs.getLastSyncMs(requireContext())
+        if (ms <= 0L) return getString(R.string.home_synced_just_now)
+        val now = System.currentTimeMillis()
+        val diff = now - ms
+        return when {
+            diff < 60_000L -> getString(R.string.home_synced_just_now)
+            diff < 60 * 60_000L -> {
+                val mins = (diff / 60_000L).toInt()
+                getString(R.string.home_synced_format, "$mins min ago")
+            }
+            else -> {
+                val fmt = SimpleDateFormat("MMM d, h:mm a", Locale.US)
+                getString(R.string.home_synced_format, fmt.format(Date(ms)))
+            }
+        }
     }
 
     // ── Pull-to-refresh: manual BLE sync ───────────────────
@@ -396,6 +409,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 bluetoothViewModel.isSyncDisconnect = false
 
                 if (isAdded) {
+                    SyncTimePrefs.setLastSyncNow(requireContext())
                     Toast.makeText(requireContext(), R.string.sync_complete, Toast.LENGTH_SHORT).show()
                     loadDashboardData(view)
                 }

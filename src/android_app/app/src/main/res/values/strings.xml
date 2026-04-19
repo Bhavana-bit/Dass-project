@@ -394,6 +394,7 @@
     <string name="home_see_more">See More ></string>
     <string name="home_synced_just_now">Synced just now</string>
     <string name="home_synced_format">Synced %1$s</string>
+    <string name="home_ring_status_cd">Ring connection status</string>
 
     <string name="profile_premium_user">PREMIUM USER</string>
     <string name="profile_days_tracked">Days Tracked</string>
