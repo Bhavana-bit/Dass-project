@@ -41,7 +41,7 @@
     -->
     <style name="Theme.SleepAlfa.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/deep_navy</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_sleepalfa_logo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_sleepalfa</item>
         <item name="postSplashScreenTheme">@style/Theme.SleepAlfa</item>
     </style>
 
