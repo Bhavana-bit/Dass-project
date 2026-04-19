@@ -3,7 +3,6 @@ package com.sleepalfa.sleepalfa
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -74,9 +73,16 @@ class GoalsFragment : Fragment(R.layout.fragment_goals_sdc) {
     private lateinit var tvActiveStreak: TextView
     private lateinit var tvActiveMotivation: TextView
     private lateinit var progressDays: ProgressBar
-    private lateinit var btnDailyCheckIn: Button
     private lateinit var tvCheckinLocked: TextView
     private lateinit var gridActive: GridLayout
+    private lateinit var layoutCheckinForm: View
+    private lateinit var btnActiveSubmit: Button
+    private lateinit var tvActiveCheckinStatus: TextView
+    private lateinit var rgB1: RadioGroup
+    private lateinit var rgB2: RadioGroup
+    private lateinit var rgB3: RadioGroup
+    private lateinit var rgB4: RadioGroup
+    private lateinit var rgB5: RadioGroup
 
     private lateinit var tvCompleteIcon: TextView
     private lateinit var tvCompleteTitle: TextView
@@ -144,9 +150,16 @@ class GoalsFragment : Fragment(R.layout.fragment_goals_sdc) {
         tvActiveStreak = root.findViewById(R.id.tv_sdc_active_streak)
         tvActiveMotivation = root.findViewById(R.id.tv_sdc_active_motivation)
         progressDays = root.findViewById(R.id.progress_sdc_days)
-        btnDailyCheckIn = root.findViewById(R.id.btn_sdc_daily_checkin)
         tvCheckinLocked = root.findViewById(R.id.tv_sdc_checkin_locked)
         gridActive = root.findViewById(R.id.grid_sdc_active)
+        layoutCheckinForm = root.findViewById(R.id.layout_sdc_checkin_form)
+        btnActiveSubmit = root.findViewById(R.id.btn_sdc_active_submit)
+        tvActiveCheckinStatus = root.findViewById(R.id.tv_sdc_checkin_status)
+        rgB1 = root.findViewById(R.id.rg_b1)
+        rgB2 = root.findViewById(R.id.rg_b2)
+        rgB3 = root.findViewById(R.id.rg_b3)
+        rgB4 = root.findViewById(R.id.rg_b4)
+        rgB5 = root.findViewById(R.id.rg_b5)
 
         tvCompleteIcon = root.findViewById(R.id.tv_sdc_complete_icon)
         tvCompleteTitle = root.findViewById(R.id.tv_sdc_complete_title)
@@ -194,10 +207,27 @@ class GoalsFragment : Fragment(R.layout.fragment_goals_sdc) {
             submitEnrollment()
         }
 
-        btnDailyCheckIn.setOnClickListener {
+        val checkinGroups = listOf(rgB1, rgB2, rgB3, rgB4, rgB5)
+        val updateSubmitEnabled = {
+            btnActiveSubmit.isEnabled = checkinGroups.all { it.checkedRadioButtonId != -1 }
+        }
+        checkinGroups.forEach { it.setOnCheckedChangeListener { _, _ -> updateSubmitEnabled() } }
+
+        btnActiveSubmit.setOnClickListener {
             val state = repository.load(userId()) ?: return@setOnClickListener
             val dayIndex = SdcRules.dayIndexFromEnrollment(state.enrollmentDateIso)
-            showDailyCheckinSheet(state, dayIndex)
+            if (dayIndex !in 0..20) return@setOnClickListener
+            if (state.dailyScores[dayIndex] != null) return@setOnClickListener
+            val answers = checkinGroups.map { group ->
+                val rb = group.findViewById<RadioButton>(group.checkedRadioButtonId)
+                rb.text.toString().equals("YES", ignoreCase = true)
+            }
+            val dayScore = scoreCalculator.score(answers)
+            if (repository.submitToday(userId(), dayIndex, dayScore)) {
+                tvActiveCheckinStatus.text = "$dayScore/5 today"
+                btnActiveSubmit.isEnabled = false
+                renderSdc()
+            }
         }
 
         btnCompleteCta.setOnClickListener {
@@ -255,16 +285,31 @@ class GoalsFragment : Fragment(R.layout.fragment_goals_sdc) {
         tvActiveDay.text = "Day $dayNum / 21"
         tvActiveScore.text = "$todayScore / 5"
         tvActiveTotal.text = "$total / 105"
-        tvActiveStreak.text = "🔥 $streak days"
+        tvActiveStreak.text = "$streak days"
         tvActiveMotivation.text = openingLineProvider.openingLine(dayNum)
 
         progressDays.max = 21
         progressDays.progress = dayNum.coerceIn(0, 21)
 
-        btnDailyCheckIn.isEnabled = !submittedToday && dayIndex in 0..20
-        btnDailyCheckIn.text = if (submittedToday) "Check-in done · Come back tomorrow" else "Complete Today's Check-in"
-        tvCheckinLocked.visibility = if (submittedToday) View.VISIBLE else View.GONE
-        tvCheckinLocked.text = "Check-in done · Come back tomorrow"
+        val windowOpen = dayIndex in 0..20
+        if (submittedToday || !windowOpen) {
+            layoutCheckinForm.visibility = View.GONE
+            tvCheckinLocked.visibility = View.VISIBLE
+            tvCheckinLocked.text = if (submittedToday) {
+                "✓ Check-in done · Come back tomorrow"
+            } else {
+                "Challenge window closed"
+            }
+            tvActiveScore.visibility = if (submittedToday) View.VISIBLE else View.GONE
+        } else {
+            layoutCheckinForm.visibility = View.VISIBLE
+            tvCheckinLocked.visibility = View.GONE
+            tvActiveScore.visibility = View.GONE
+            listOf(rgB1, rgB2, rgB3, rgB4, rgB5).forEach { it.clearCheck() }
+            tvActiveCheckinStatus.text = ""
+            btnActiveSubmit.isEnabled = false
+            btnActiveSubmit.text = "Submit Today's Check-in"
+        }
 
         renderProgressDots(gridActive, state.dailyScores, dayIndex)
     }
@@ -369,64 +414,23 @@ class GoalsFragment : Fragment(R.layout.fragment_goals_sdc) {
         dialog.show()
     }
 
-    private fun showDailyCheckinSheet(state: SdcState, dayIndex: Int) {
-        if (dayIndex !in 0..20) return
-        if (state.dailyScores[dayIndex] != null) return
-
-        val dialog = BottomSheetDialog(requireContext())
-        val view = layoutInflater.inflate(R.layout.bottom_sheet_sdc_checkin, null)
-        dialog.setContentView(view)
-
-        val dayNum = dayIndex + 1
-        view.findViewById<TextView>(R.id.tv_checkin_day).text = "Day $dayNum / 21"
-        view.findViewById<TextView>(R.id.tv_checkin_motivation).text = openingLineProvider.openingLine(dayNum)
-
-        val g1 = view.findViewById<RadioGroup>(R.id.rg_b1)
-        val g2 = view.findViewById<RadioGroup>(R.id.rg_b2)
-        val g3 = view.findViewById<RadioGroup>(R.id.rg_b3)
-        val g4 = view.findViewById<RadioGroup>(R.id.rg_b4)
-        val g5 = view.findViewById<RadioGroup>(R.id.rg_b5)
-        val groups = listOf(g1, g2, g3, g4, g5)
-
-        val btnSubmit = view.findViewById<Button>(R.id.btn_checkin_submit)
-        val tvStatus = view.findViewById<TextView>(R.id.tv_checkin_status)
-
-        val update = {
-            btnSubmit.isEnabled = groups.all { it.checkedRadioButtonId != -1 }
-        }
-        groups.forEach { it.setOnCheckedChangeListener { _, _ -> update() } }
-        update()
-
-        btnSubmit.setOnClickListener {
-            val answers = groups.map { group ->
-                val rb = group.findViewById<RadioButton>(group.checkedRadioButtonId)
-                rb.text.toString().equals("YES", ignoreCase = true)
-            }
-            val dayScore = scoreCalculator.score(answers)
-            val ok = repository.submitToday(userId(), dayIndex, dayScore)
-            if (ok) {
-                tvStatus.text = "$dayScore/5 today"
-                btnSubmit.isEnabled = false
-                view.postDelayed({
-                    dialog.dismiss()
-                    renderSdc()
-                }, 750)
-            }
-        }
-
-        dialog.show()
-    }
-
     private fun renderProgressDots(grid: GridLayout, scores: List<Int?>, todayIndex: Int) {
         grid.removeAllViews()
         grid.columnCount = 7
+        grid.rowCount = 3
+        val dotSize = dp(28)
+        val margin = dp(4)
         repeat(21) { i ->
-            val dot = TextView(requireContext())
-            dot.layoutParams = GridLayout.LayoutParams().apply {
-                width = dp(16)
-                height = dp(16)
-                setMargins(dp(5), dp(5), dp(5), dp(5))
-                setGravity(Gravity.CENTER)
+            val row = i / 7
+            val col = i % 7
+            val dot = View(requireContext())
+            dot.layoutParams = GridLayout.LayoutParams(
+                GridLayout.spec(row, 1, 1f),
+                GridLayout.spec(col, 1, 1f)
+            ).apply {
+                width = dotSize
+                height = dotSize
+                setMargins(margin, margin, margin, margin)
             }
             dot.background = buildDotBackground(scores[i], i == todayIndex)
             grid.addView(dot)

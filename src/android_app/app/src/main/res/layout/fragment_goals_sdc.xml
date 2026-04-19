@@ -160,124 +160,237 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:orientation="vertical"
-            android:padding="14dp"
+            android:padding="18dp"
             android:background="@drawable/bg_figma_card"
             android:visibility="gone">
 
+            <!-- Header: Day label + motivation -->
+            <TextView
+                android:id="@+id/tv_sdc_active_day"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold"
+                android:textSize="20sp"
+                android:fontFamily="@font/poppins_bold" />
+
+            <TextView
+                android:id="@+id/tv_sdc_active_motivation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <!-- Highlighted stats banner: Streak + Total -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
                 android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <TextView
-                    android:id="@+id/tv_sdc_active_day"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:textColor="@color/text_primary"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_sdc_active_streak"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/text_primary" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:orientation="horizontal">
+                android:padding="16dp"
+                android:background="@drawable/bg_challenge_gradient"
+                android:baselineAligned="false">
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:gravity="center">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Today"
-                        android:textColor="@color/text_secondary"
+                        android:text="🔥 Current Streak"
+                        android:textColor="@color/white_70"
                         android:textSize="12sp" />
 
                     <TextView
-                        android:id="@+id/tv_sdc_active_score"
+                        android:id="@+id/tv_sdc_active_streak"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="6dp"
                         android:textColor="@color/white"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="4dp"
-                        android:background="@drawable/bg_chip_selected" />
+                        android:textSize="26sp"
+                        android:fontFamily="@font/poppins_bold" />
                 </LinearLayout>
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginVertical="4dp"
+                    android:background="@color/white_20" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:gravity="center">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Total"
-                        android:textColor="@color/text_secondary"
+                        android:text="Total Score"
+                        android:textColor="@color/white_70"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/tv_sdc_active_total"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="6dp"
                         android:textColor="@color/white"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="4dp"
-                        android:background="@drawable/bg_chip_selected" />
+                        android:textSize="26sp"
+                        android:fontFamily="@font/poppins_bold" />
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- 21-day overall progress bar -->
             <ProgressBar
                 android:id="@+id/progress_sdc_days"
                 style="@android:style/Widget.ProgressBar.Horizontal"
                 android:layout_width="match_parent"
                 android:layout_height="8dp"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="16dp"
                 android:max="21"
                 android:progressTint="@color/emerald_green" />
 
+            <!-- 21-Day Progress grid -->
             <TextView
-                android:id="@+id/tv_sdc_active_motivation"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:textColor="@color/text_secondary" />
+                android:layout_marginTop="18dp"
+                android:text="21-Day Progress"
+                android:textColor="@color/text_secondary"
+                android:textStyle="bold"
+                android:textSize="13sp" />
 
-            <Button
-                android:id="@+id/btn_sdc_daily_checkin"
+            <GridLayout
+                android:id="@+id/grid_sdc_active"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:minHeight="44dp"
-                android:text="Complete Today's Check-in" />
+                android:columnCount="7"
+                android:rowCount="3"
+                android:useDefaultMargins="false" />
+
+            <!-- Today's Check-in (embedded) -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="Today's Check-in"
+                android:textColor="@color/text_secondary"
+                android:textStyle="bold"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tv_sdc_active_score"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/white"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:background="@drawable/bg_chip_selected"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/layout_sdc_checkin_form"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical">
+
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="🕙 Sleep Timing" android:textColor="@color/text_tertiary" android:textSize="12sp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Did you go to bed before 11:00 PM?" android:textColor="@color/text_primary" android:textStyle="bold" />
+                <RadioGroup
+                    android:id="@+id/rg_b1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:orientation="horizontal">
+                    <RadioButton android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="YES" android:textColor="@color/text_primary"/>
+                    <RadioButton android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="NO" android:textColor="@color/text_primary"/>
+                </RadioGroup>
+
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="⏰ Sleep Duration" android:textColor="@color/text_tertiary" android:textSize="12sp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Did you get 6–8 hours of sleep?" android:textColor="@color/text_primary" android:textStyle="bold" />
+                <RadioGroup
+                    android:id="@+id/rg_b2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:orientation="horizontal">
+                    <RadioButton android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="YES" android:textColor="@color/text_primary"/>
+                    <RadioButton android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="NO" android:textColor="@color/text_primary"/>
+                </RadioGroup>
+
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="📵 Screen Hygiene" android:textColor="@color/text_tertiary" android:textSize="12sp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Did you avoid screens 30 min before bed?" android:textColor="@color/text_primary" android:textStyle="bold" />
+                <RadioGroup
+                    android:id="@+id/rg_b3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:orientation="horizontal">
+                    <RadioButton android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="YES" android:textColor="@color/text_primary"/>
+                    <RadioButton android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="NO" android:textColor="@color/text_primary"/>
+                </RadioGroup>
+
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="☕ Stimulant Control" android:textColor="@color/text_tertiary" android:textSize="12sp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Did you avoid caffeine after 6 PM?" android:textColor="@color/text_primary" android:textStyle="bold" />
+                <RadioGroup
+                    android:id="@+id/rg_b4"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:orientation="horizontal">
+                    <RadioButton android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="YES" android:textColor="@color/text_primary"/>
+                    <RadioButton android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="NO" android:textColor="@color/text_primary"/>
+                </RadioGroup>
+
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="🍽 Dinner Timing" android:textColor="@color/text_tertiary" android:textSize="12sp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Did you finish your last meal before 9 PM?" android:textColor="@color/text_primary" android:textStyle="bold" />
+                <RadioGroup
+                    android:id="@+id/rg_b5"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:orientation="horizontal">
+                    <RadioButton android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="YES" android:textColor="@color/text_primary"/>
+                    <RadioButton android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="NO" android:textColor="@color/text_primary"/>
+                </RadioGroup>
+
+                <TextView
+                    android:id="@+id/tv_sdc_checkin_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:textColor="@color/emerald_green" />
+
+                <Button
+                    android:id="@+id/btn_sdc_active_submit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:minHeight="44dp"
+                    android:enabled="false"
+                    android:text="Submit Today's Check-in" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tv_sdc_checkin_locked"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textColor="@color/text_secondary"
-                android:visibility="gone" />
-
-            <GridLayout
-                android:id="@+id/grid_sdc_active"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:columnCount="7" />
+                android:padding="12dp"
+                android:gravity="center"
+                android:background="@drawable/bg_figma_card"
+                android:textColor="@color/emerald_green"
+                android:visibility="gone" />
         </LinearLayout>
 
         <!-- STATE 4 -->
