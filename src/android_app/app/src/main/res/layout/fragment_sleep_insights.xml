@@ -112,66 +112,6 @@
                             android:textSize="13sp" />
                     </LinearLayout>
                 </HorizontalScrollView>
-
-                <HorizontalScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:scrollbars="none">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/tvSummaryUrgent"
-                            style="@style/Widget.SleepAlfa.Chip"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="8dp"
-                            android:fontFamily="@font/inter_semibold"
-                            android:textColor="@color/insight_urgent"
-                            android:visibility="gone"
-                            app:chipBackgroundColor="@color/insight_urgent_bg"
-                            app:chipCornerRadius="16dp"
-                            app:chipStrokeColor="@color/insight_urgent"
-                            app:chipStrokeWidth="1dp"
-                            tools:text="2 Urgent"
-                            tools:visibility="visible" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/tvSummaryAttention"
-                            style="@style/Widget.SleepAlfa.Chip"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="8dp"
-                            android:fontFamily="@font/inter_semibold"
-                            android:textColor="@color/insight_attention"
-                            android:visibility="gone"
-                            app:chipBackgroundColor="@color/insight_attention_bg"
-                            app:chipCornerRadius="16dp"
-                            app:chipStrokeColor="@color/insight_attention"
-                            app:chipStrokeWidth="1dp"
-                            tools:text="3 Attention"
-                            tools:visibility="visible" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/tvSummaryWell"
-                            style="@style/Widget.SleepAlfa.Chip"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/inter_semibold"
-                            android:textColor="@color/insight_well"
-                            android:visibility="gone"
-                            app:chipBackgroundColor="@color/insight_well_bg"
-                            app:chipCornerRadius="16dp"
-                            app:chipStrokeColor="@color/insight_well"
-                            app:chipStrokeWidth="1dp"
-                            tools:text="1 Well"
-                            tools:visibility="visible" />
-                    </LinearLayout>
-                </HorizontalScrollView>
             </LinearLayout>
         </com.google.android.material.appbar.CollapsingToolbarLayout>
     </com.google.android.material.appbar.AppBarLayout>

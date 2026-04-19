@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    app:cardBackgroundColor="@color/elevation_2"
+    app:cardBackgroundColor="@color/elevation_1"
     app:cardCornerRadius="20dp"
     app:cardElevation="0dp"
     app:strokeColor="@color/border_dark"
@@ -44,26 +44,23 @@
                     tools:tint="@color/insight_urgent" />
 
                 <TextView
-                    android:id="@+id/tvSeverityBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:fontFamily="@font/poppins_semibold"
-                    android:letterSpacing="0.05"
-                    android:text="URGENT"
-                    android:textColor="@color/insight_urgent"
-                    android:textSize="11sp"
-                    tools:text="URGENT" />
-
-                <View
+                    android:id="@+id/tvInsightTitle"
                     android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/poppins_semibold"
+                    android:maxLines="2"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    tools:text="Critical blood oxygen drop" />
 
                 <TextView
                     android:id="@+id/tvDisorderBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
                     android:fontFamily="@font/inter_semibold"
                     android:paddingStart="10dp"
                     android:paddingTop="4dp"
@@ -73,18 +70,16 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="11sp"
                     tools:text="Insomnia" />
-            </LinearLayout>
 
-            <TextView
-                android:id="@+id/tvInsightTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:fontFamily="@font/poppins_semibold"
-                android:lineSpacingExtra="2dp"
-                android:textColor="@color/text_primary"
-                android:textSize="18sp"
-                tools:text="Critical blood oxygen drop" />
+                <ImageView
+                    android:id="@+id/ivChevron"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="8dp"
+                    android:rotation="180"
+                    android:src="@drawable/ic_chevron_down"
+                    app:tint="@color/text_tertiary" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvInsightMessage"
@@ -98,6 +93,7 @@
                 tools:text="Your blood oxygen dropped to 88% during sleep, below the 90% safety threshold, indicating possible airway obstruction." />
 
             <View
+                android:id="@+id/viewCardDivider"
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginTop="14dp"

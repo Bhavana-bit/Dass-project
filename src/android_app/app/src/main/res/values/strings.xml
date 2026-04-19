@@ -382,8 +382,8 @@
     <!-- ── Figma Design Strings ── -->
     <string name="home_sleep_score_label">Sleep Score</string>
     <string name="home_last_night_glance">LAST NIGHT AT A GLANCE</string>
-    <string name="home_challenge_title">Better Sleep Challenge</string>
-    <string name="home_challenge_desc">7-day challenge to improve your sleep habits. Track and build consistency.</string>
+    <string name="home_challenge_title">Sleep Discovery Challenge</string>
+    <string name="home_challenge_desc">21-day challenge to discover your sleep habits. Track 5 habits daily — max 105 points.</string>
     <string name="home_alert_breathing_title">Breathing Pattern Alert</string>
     <string name="home_alert_breathing_desc">Irregular breathing patterns detected during sleep. Consider consulting a healthcare provider.</string>
     <string name="home_sleep_insights_title">Sleep Insights</string>

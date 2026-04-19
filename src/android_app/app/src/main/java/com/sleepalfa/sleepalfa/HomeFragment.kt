@@ -1,8 +1,10 @@
 package com.sleepalfa.sleepalfa
 
+import android.graphics.Typeface
 import android.os.Bundle
 import android.util.Log
 import android.view.View
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
@@ -16,6 +18,8 @@ import com.sleepalfa.sleepalfa.data.FirestoreHealthRepository
 import com.sleepalfa.sleepalfa.data.FirestoreUserRepository
 import com.sleepalfa.sleepalfa.bluetooth.BleGattManager
 import com.sleepalfa.sleepalfa.extraction.sleepring.RingBleDataExtractor
+import com.sleepalfa.sleepalfa.sdc.SharedPrefsSdcRepository
+import com.sleepalfa.sleepalfa.sdc.SdcRules
 import com.sleepalfa.sleepalfa.util.ConnectionPreflight
 import com.sleepalfa.sleepalfa.util.SyncTimePrefs
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +35,7 @@ import java.util.Locale
  * Home / Dashboard screen.
  * Loads the latest health metrics from Firestore and displays them.
  * Supports pull-to-refresh which triggers a manual BLE data extraction.
- */
+ */ 
 class HomeFragment : Fragment(R.layout.fragment_home) {
 
     companion object {
@@ -47,6 +51,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         super.onViewCreated(view, savedInstanceState)
 
         val swipeRefresh = view.findViewById<SwipeRefreshLayout>(R.id.swipe_refresh)
+
+        // ── Score font: force Inter Black + fake bold for extra thickness ──
+        val scoreView = view.findViewById<TextView>(R.id.txt_sleep_score)
+        val interBlack = resources.getFont(R.font.inter_black)
+        scoreView.typeface = Typeface.create(interBlack, 900, false)
+        scoreView.paint.isFakeBoldText = true
 
         // ── Greeting ──
         setupGreeting(view)
@@ -67,6 +77,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         // Load dashboard data from Firestore
         loadDashboardData(view)
+        loadChallengeProgress(view)
 
         // Pull-to-refresh → triggers BLE data extraction (same as HealthDataFragment)
         swipeRefresh.setOnRefreshListener {
@@ -156,21 +167,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         viewLifecycleOwner.lifecycleScope.launch {
             if (!isAdded) return@launch
             val dash = getString(R.string.dash_value)
+            val dateFmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
 
-            // ── Sleep Score (from backend, cached locally) ──
+            // ── Sleep Analytics (fetch first so we can derive score date) ──
+            var sleepRecords = emptyList<Map<String, Any?>>()
             try {
-                val dateFmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-                val todayStr = dateFmt.format(java.util.Date())
-                val result = CachedHealthRepository.getSleepScore(todayStr)
-                view.findViewById<TextView>(R.id.txt_sleep_score).text =
-                    if (result != null) "${result.first}" else dash
-            } catch (_: Exception) {
-                view.findViewById<TextView>(R.id.txt_sleep_score).text = dash
-            }
-
-            // ── Sleep Analytics ──
-            try {
-                val sleepRecords = CachedHealthRepository.getRecentSleepRecords(24)
+                sleepRecords = CachedHealthRepository.getRecentSleepRecords(72)
                 Log.d("HomeFragment", "getRecentSleepRecords: ${sleepRecords.size} records")
                 if (sleepRecords.isNotEmpty()) {
                     val first = sleepRecords.first()
@@ -181,7 +183,33 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 // Update "Last sync …" from persisted timestamp (same as Profile screen)
                 view.findViewById<TextView>(R.id.txt_last_synced).text = formatLastSyncLabel()
             } catch (_: Exception) { /* leave default */ }
+
+            // ── Sleep Score — use latest sleep record date, fall back to yesterday ──
+            try {
+                val scoreDate = sleepRecords
+                    .mapNotNull { (it["startDate"] as? String) ?: (it["startTime"] as? String)?.take(10) }
+                    .maxOrNull()
+                    ?: run {
+                        val cal = java.util.Calendar.getInstance()
+                        cal.add(java.util.Calendar.DAY_OF_MONTH, -1)
+                        dateFmt.format(cal.time)
+                    }
+                val result = CachedHealthRepository.getSleepScore(scoreDate)
+                view.findViewById<TextView>(R.id.txt_sleep_score).text =
+                    if (result != null && result.first > 0) "${result.first}" else dash
+            } catch (_: Exception) {
+                view.findViewById<TextView>(R.id.txt_sleep_score).text = dash
+            }
         }
+    }
+
+    private fun loadChallengeProgress(view: View) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val repo = SharedPrefsSdcRepository(requireContext())
+        val state = repo.load(uid) ?: return
+        val total = SdcRules.totalScore(state.dailyScores)
+        view.findViewById<TextView>(R.id.txt_challenge_score).text = "$total / 105"
+        view.findViewById<ProgressBar>(R.id.progress_challenge).progress = total
     }
 
     private fun populateSleepAnalytics(view: View, sleepRecords: List<Map<String, Any?>>) {

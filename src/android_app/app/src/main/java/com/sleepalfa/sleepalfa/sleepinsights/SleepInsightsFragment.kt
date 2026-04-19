@@ -9,7 +9,6 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.chip.Chip
 import com.sleepalfa.sleepalfa.R
 
 class SleepInsightsFragment : Fragment(R.layout.fragment_sleep_insights) {
@@ -26,13 +25,13 @@ class SleepInsightsFragment : Fragment(R.layout.fragment_sleep_insights) {
         val recyclerView = view.findViewById<RecyclerView>(R.id.rvInsights)
         val progressBar = view.findViewById<ProgressBar>(R.id.progressBar)
         val emptyState = view.findViewById<View>(R.id.llEmptyState)
-        val summaryUrgent = view.findViewById<Chip>(R.id.tvSummaryUrgent)
-        val summaryAttention = view.findViewById<Chip>(R.id.tvSummaryAttention)
-        val summaryWell = view.findViewById<Chip>(R.id.tvSummaryWell)
         val summaryTitle = view.findViewById<TextView>(R.id.tvSummaryTitle)
         val summarySubtitle = view.findViewById<TextView>(R.id.tvSummarySubtitle)
         val emptyTitle = view.findViewById<TextView>(R.id.tvEmptyTitle)
         val emptySubtitle = view.findViewById<TextView>(R.id.tvEmptySubtitle)
+        val chipAlerts = view.findViewById<TextView>(R.id.chip_alerts)
+        val chipImprove = view.findViewById<TextView>(R.id.chip_improve)
+        val chipOnTrack = view.findViewById<TextView>(R.id.chip_on_track)
 
         adapter = SleepInsightAdapter()
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
@@ -83,9 +82,9 @@ class SleepInsightsFragment : Fragment(R.layout.fragment_sleep_insights) {
             val attentionCount = insights.count { it.severity == SleepInsight.Severity.ATTENTION }
             val wellCount = insights.count { it.severity == SleepInsight.Severity.WELL }
 
-            bindChip(summaryUrgent, urgentCount, "Urgent", R.color.insight_urgent)
-            bindChip(summaryAttention, attentionCount, "Attention", R.color.insight_attention)
-            bindChip(summaryWell, wellCount, "Well", R.color.insight_well)
+            chipAlerts.text = if (urgentCount > 0) "Alerts ($urgentCount)" else "Alerts"
+            chipImprove.text = if (attentionCount > 0) "Improve ($attentionCount)" else "Improve"
+            chipOnTrack.text = if (wellCount > 0) "On Track ($wellCount)" else "On Track"
 
             renderInsights(
                 recyclerView = recyclerView,
@@ -128,15 +127,41 @@ class SleepInsightsFragment : Fragment(R.layout.fragment_sleep_insights) {
             selectChip(chipOnTrack)
             onChanged()
         }
+
+        selectChip(chipAll)
     }
 
     private fun selectChip(selected: TextView) {
         val ctx = requireContext()
         for (chip in filterChips) {
             val isSelected = chip == selected
-            chip.setBackgroundResource(if (isSelected) R.drawable.bg_chip_selected else R.drawable.bg_chip_unselected)
-            chip.setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.white else R.color.text_secondary))
-            chip.typeface = resources.getFont(if (isSelected) R.font.inter_semibold else R.font.inter_regular)
+            if (isSelected) {
+                val bgRes = when (chip.id) {
+                    R.id.chip_alerts -> R.drawable.bg_chip_red
+                    R.id.chip_improve -> R.drawable.bg_chip_yellow
+                    R.id.chip_on_track -> R.drawable.bg_chip_green
+                    else -> R.drawable.bg_chip_selected
+                }
+                chip.setBackgroundResource(bgRes)
+                chip.setTextColor(ContextCompat.getColor(ctx, R.color.white))
+                chip.typeface = resources.getFont(R.font.inter_semibold)
+            } else {
+                val inactiveBgRes = when (chip.id) {
+                    R.id.chip_alerts -> R.drawable.bg_chip_red_inactive
+                    R.id.chip_improve -> R.drawable.bg_chip_yellow_inactive
+                    R.id.chip_on_track -> R.drawable.bg_chip_green_inactive
+                    else -> R.drawable.bg_chip_unselected
+                }
+                val inactiveTextRes = when (chip.id) {
+                    R.id.chip_alerts -> R.color.insight_urgent
+                    R.id.chip_improve -> R.color.insight_attention
+                    R.id.chip_on_track -> R.color.insight_well
+                    else -> R.color.text_secondary
+                }
+                chip.setBackgroundResource(inactiveBgRes)
+                chip.setTextColor(ContextCompat.getColor(ctx, inactiveTextRes))
+                chip.typeface = resources.getFont(R.font.inter_regular)
+            }
         }
     }
 
@@ -163,7 +188,8 @@ class SleepInsightsFragment : Fragment(R.layout.fragment_sleep_insights) {
             InsightFilter.ON_TRACK -> allInsights.filter { it.severity == SleepInsight.Severity.WELL }
         }
 
-        adapter.submitList(filteredInsights)
+        val listItems = buildGroupedList(filteredInsights, selectedFilter == InsightFilter.ALL)
+        adapter.submitList(listItems)
 
         if (allInsights.isEmpty()) {
             summaryTitle.text = "Nothing concerning detected"
@@ -199,11 +225,25 @@ class SleepInsightsFragment : Fragment(R.layout.fragment_sleep_insights) {
         }
     }
 
-    private fun bindChip(chip: Chip, count: Int, label: String, colorRes: Int) {
-        chip.visibility = if (count > 0) View.VISIBLE else View.GONE
-        if (count == 0) return
-        chip.text = "$count $label"
-        chip.setTextColor(ContextCompat.getColor(requireContext(), colorRes))
+    private fun buildGroupedList(
+        insights: List<SleepInsight>,
+        showHeaders: Boolean
+    ): List<InsightListItem> {
+        if (!showHeaders) return insights.map { InsightListItem.Card(it) }
+
+        val items = mutableListOf<InsightListItem>()
+        val groups = listOf(
+            Triple("ALERTS", SleepInsight.Severity.URGENT, insights.filter { it.severity == SleepInsight.Severity.URGENT }),
+            Triple("IMPROVEMENTS", SleepInsight.Severity.ATTENTION, insights.filter { it.severity == SleepInsight.Severity.ATTENTION }),
+            Triple("ON TRACK", SleepInsight.Severity.WELL, insights.filter { it.severity == SleepInsight.Severity.WELL })
+        )
+        for ((label, severity, group) in groups) {
+            if (group.isNotEmpty()) {
+                items.add(InsightListItem.Header(label, group.size, severity))
+                group.forEach { items.add(InsightListItem.Card(it)) }
+            }
+        }
+        return items
     }
 
     private enum class InsightFilter {

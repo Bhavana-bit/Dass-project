@@ -109,11 +109,12 @@ object CachedHealthRepository {
         windowHours: Int = 24,
         forceRefresh: Boolean = false
     ): List<Map<String, Any?>> {
-        // Use date-based caching: cache last 2 days of SLEEP records
+        // Use date-based caching: cover enough days for the requested window
         val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val cal = Calendar.getInstance()
         val endDate = fmt.format(cal.time)
-        cal.add(Calendar.DAY_OF_MONTH, -1)
+        val daysBack = (windowHours / 24).coerceAtLeast(1)
+        cal.add(Calendar.DAY_OF_MONTH, -daysBack)
         val startDate = fmt.format(cal.time)
 
         if (!forceRefresh) {

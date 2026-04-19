@@ -89,16 +89,18 @@
                     android:text="@string/dash_value"
                     android:textColor="#0E1020"
                     android:textSize="96sp"
-                    android:fontFamily="@font/poppins_bold"
-                    android:includeFontPadding="false" />
+                    android:includeFontPadding="false"
+                    android:layout_marginBottom="-8dp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/home_sleep_score_label"
                     android:textColor="#BEC4D8"
-                    android:textSize="16sp"
-                    android:fontFamily="@font/poppins_semibold" />
+                    android:textSize="18sp"
+                    android:fontFamily="@font/inter_semibold"
+                    android:letterSpacing="0.02"
+                    android:layout_marginTop="-12dp" />
             </LinearLayout>
 
             <!-- Layered mountain silhouettes at bottom of hero -->
@@ -309,9 +311,27 @@
                     android:fontFamily="@font/inter" />
 
                 <TextView
+                    android:id="@+id/txt_challenge_score"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="10dp"
+                    android:textColor="@color/white"
+                    android:textSize="13sp"
+                    android:fontFamily="@font/inter_bold" />
+
+                <ProgressBar
+                    android:id="@+id/progress_challenge"
+                    style="@android:style/Widget.ProgressBar.Horizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="6dp"
+                    android:layout_marginTop="6dp"
+                    android:max="105"
+                    android:progressDrawable="@drawable/progress_bar_white" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
                     android:text="@string/home_view_challenge"
                     android:textColor="@color/white"
                     android:textSize="13sp"

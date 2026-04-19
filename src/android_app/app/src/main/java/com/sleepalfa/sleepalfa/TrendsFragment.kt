@@ -236,6 +236,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
         requireView().findViewById<TextView>(R.id.txt_day_light).text = dash
         requireView().findViewById<TextView>(R.id.txt_day_rem).text = dash
         requireView().findViewById<TextView>(R.id.txt_day_awake).text = dash
+        requireView().findViewById<TextView>(R.id.txt_total_sleep_time).text = ""
         requireView().findViewById<TextView>(R.id.txt_day_nap_summary).visibility = View.GONE
 
         // Clear health metric cards
@@ -322,6 +323,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                     requireView().findViewById<TextView>(R.id.txt_day_light).text = formatMinutes(lightMin)
                     requireView().findViewById<TextView>(R.id.txt_day_rem).text = formatMinutes(remMin)
                     requireView().findViewById<TextView>(R.id.txt_day_awake).text = formatMinutes(awakeMin)
+                    requireView().findViewById<TextView>(R.id.txt_total_sleep_time).text = formatMinutes(sleepMin)
 
                     // Nap summary
                     val txtNap = requireView().findViewById<TextView>(R.id.txt_day_nap_summary)

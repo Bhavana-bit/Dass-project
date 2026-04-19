@@ -21,70 +21,99 @@ import com.sleepalfa.sleepalfa.sleepinsights.SleepInsight.Disorder
 import com.sleepalfa.sleepalfa.sleepinsights.SleepInsight.Severity
 
 class SleepInsightAdapter :
-    ListAdapter<SleepInsight, SleepInsightAdapter.SleepInsightViewHolder>(DiffCallback()) {
+    ListAdapter<InsightListItem, RecyclerView.ViewHolder>(DiffCallback()) {
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SleepInsightViewHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_insight_card, parent, false)
-        return SleepInsightViewHolder(view)
+    companion object {
+        private const val TYPE_HEADER = 0
+        private const val TYPE_CARD = 1
     }
 
-    override fun onBindViewHolder(holder: SleepInsightViewHolder, position: Int) {
-        holder.bind(getItem(position))
+    private val expandedTitles = mutableSetOf<String>()
+
+    override fun getItemViewType(position: Int): Int = when (getItem(position)) {
+        is InsightListItem.Header -> TYPE_HEADER
+        is InsightListItem.Card -> TYPE_CARD
     }
 
-    inner class SleepInsightViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return when (viewType) {
+            TYPE_HEADER -> HeaderViewHolder(
+                inflater.inflate(R.layout.item_insight_section_header, parent, false)
+            )
+            else -> CardViewHolder(
+                inflater.inflate(R.layout.item_insight_card, parent, false)
+            )
+        }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        when (val item = getItem(position)) {
+            is InsightListItem.Header -> (holder as HeaderViewHolder).bind(item)
+            is InsightListItem.Card -> (holder as CardViewHolder).bind(item.insight)
+        }
+    }
+
+    /* ── Section Header ── */
+
+    inner class HeaderViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        private val accent: View = itemView.findViewById(R.id.viewHeaderAccent)
+        private val label: TextView = itemView.findViewById(R.id.tvSectionLabel)
+        private val count: TextView = itemView.findViewById(R.id.tvSectionCount)
+
+        fun bind(header: InsightListItem.Header) {
+            val ctx = itemView.context
+            val colorRes = when (header.severity) {
+                Severity.URGENT -> R.color.insight_urgent
+                Severity.ATTENTION -> R.color.insight_attention
+                Severity.WELL -> R.color.insight_well
+            }
+            val color = ContextCompat.getColor(ctx, colorRes)
+            accent.backgroundTintList = ColorStateList.valueOf(color)
+            label.text = header.label
+            label.setTextColor(color)
+            count.text = "(${header.count})"
+        }
+    }
+
+    /* ── Insight Card (collapsible) ── */
+
+    inner class CardViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val card = itemView as MaterialCardView
         private val severityStripe: View = itemView.findViewById(R.id.viewSeverityStripe)
         private val severityIcon: ImageView = itemView.findViewById(R.id.ivSeverityIcon)
-        private val severityBadge: TextView = itemView.findViewById(R.id.tvSeverityBadge)
         private val disorderBadge: TextView = itemView.findViewById(R.id.tvDisorderBadge)
         private val title: TextView = itemView.findViewById(R.id.tvInsightTitle)
         private val message: TextView = itemView.findViewById(R.id.tvInsightMessage)
+        private val divider: View = itemView.findViewById(R.id.viewCardDivider)
         private val questionsHeader: TextView = itemView.findViewById(R.id.tvQuestionsHeader)
         private val questionsContainer: LinearLayout = itemView.findViewById(R.id.llQuestions)
+        private val chevron: ImageView = itemView.findViewById(R.id.ivChevron)
 
         fun bind(insight: SleepInsight) {
             val context = itemView.context
             val palette = when (insight.severity) {
                 Severity.URGENT -> SeverityPalette(
                     accent = R.color.insight_urgent,
-                    soft = R.color.insight_urgent_bg,
-                    badgeText = "URGENT",
                     icon = R.drawable.ic_warning
                 )
                 Severity.ATTENTION -> SeverityPalette(
                     accent = R.color.insight_attention,
-                    soft = R.color.insight_attention_bg,
-                    badgeText = "NEEDS ATTENTION",
                     icon = R.drawable.ic_info
                 )
                 Severity.WELL -> SeverityPalette(
                     accent = R.color.insight_well,
-                    soft = R.color.insight_well_bg,
-                    badgeText = "GOING WELL",
                     icon = R.drawable.ic_check_circle
                 )
             }
 
             val accentColor = ContextCompat.getColor(context, palette.accent)
-            val softColor = ContextCompat.getColor(context, palette.soft)
             val borderColor = ContextCompat.getColor(context, R.color.border_dark)
 
             card.strokeColor = borderColor
             severityStripe.backgroundTintList = ColorStateList.valueOf(accentColor)
             severityIcon.setImageResource(palette.icon)
             severityIcon.imageTintList = ColorStateList.valueOf(accentColor)
-
-            severityBadge.text = palette.badgeText
-            severityBadge.setTextColor(accentColor)
-            severityBadge.background = badgeBackground(accentColor, softColor)
-            severityBadge.setPadding(
-                dp(10),
-                dp(4),
-                dp(10),
-                dp(4)
-            )
 
             disorderBadge.text = when (insight.disorder) {
                 Disorder.APNEA -> "Apnea"
@@ -98,6 +127,25 @@ class SleepInsightAdapter :
             title.text = insight.title
             message.text = insight.message
             renderQuestions(insight.questions)
+
+            // Collapse / expand — default collapsed
+            val expanded = insight.title in expandedTitles
+            setBodyVisibility(expanded)
+
+            card.setOnClickListener {
+                val nowExpanded = insight.title !in expandedTitles
+                if (nowExpanded) expandedTitles.add(insight.title) else expandedTitles.remove(insight.title)
+                setBodyVisibility(nowExpanded)
+            }
+        }
+
+        private fun setBodyVisibility(expanded: Boolean) {
+            val vis = if (expanded) View.VISIBLE else View.GONE
+            message.visibility = vis
+            divider.visibility = if (expanded && questionsHeader.visibility != View.GONE) View.VISIBLE else View.GONE
+            questionsHeader.visibility = if (expanded && questionsContainer.childCount > 0) View.VISIBLE else View.GONE
+            questionsContainer.visibility = if (expanded && questionsContainer.childCount > 0) View.VISIBLE else View.GONE
+            chevron.rotation = if (expanded) 180f else 0f
         }
 
         private fun renderQuestions(questions: List<String>) {
@@ -183,17 +231,22 @@ class SleepInsightAdapter :
 
     private data class SeverityPalette(
         val accent: Int,
-        val soft: Int,
-        val badgeText: String,
         val icon: Int
     )
 
-    private class DiffCallback : DiffUtil.ItemCallback<SleepInsight>() {
-        override fun areItemsTheSame(oldItem: SleepInsight, newItem: SleepInsight): Boolean {
-            return oldItem.title == newItem.title && oldItem.severity == newItem.severity
+    private class DiffCallback : DiffUtil.ItemCallback<InsightListItem>() {
+        override fun areItemsTheSame(oldItem: InsightListItem, newItem: InsightListItem): Boolean {
+            return when {
+                oldItem is InsightListItem.Header && newItem is InsightListItem.Header ->
+                    oldItem.severity == newItem.severity
+                oldItem is InsightListItem.Card && newItem is InsightListItem.Card ->
+                    oldItem.insight.title == newItem.insight.title &&
+                    oldItem.insight.severity == newItem.insight.severity
+                else -> false
+            }
         }
 
-        override fun areContentsTheSame(oldItem: SleepInsight, newItem: SleepInsight): Boolean {
+        override fun areContentsTheSame(oldItem: InsightListItem, newItem: InsightListItem): Boolean {
             return oldItem == newItem
         }
     }
