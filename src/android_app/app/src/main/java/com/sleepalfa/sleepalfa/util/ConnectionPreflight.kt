@@ -22,7 +22,7 @@ object ConnectionPreflight {
     ): Boolean {
         if (connectionState == BleGattManager.ConnectionState.CONNECTED) return true
         showNotConnectedDialog(fragment.requireContext()) {
-            fragment.findNavController().navigate(R.id.action_global_devices)
+            fragment.findNavController().navigate(R.id.action_global_scanner)
         }
         return false
     }

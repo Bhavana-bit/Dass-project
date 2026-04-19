@@ -66,7 +66,7 @@ class MainActivity : AppCompatActivity() {
         // Keep bottom nav highlight in sync (secondary destinations → parent tab)
         navController.addOnDestinationChangedListener { _, destination, _ ->
             val tabId = when (destination.id) {
-                R.id.nav_devices, R.id.nav_scanner, R.id.nav_health_data,
+                R.id.nav_scanner, R.id.nav_health_data,
                 R.id.nav_edit_profile -> R.id.nav_profile
                 else -> destination.id
             }
@@ -90,14 +90,8 @@ class MainActivity : AppCompatActivity() {
 
         // ── First-run: auto-navigate to device connection if requested ──
         if (intent.getBooleanExtra(EXTRA_NAVIGATE_TO_SCANNER, false)) {
-            // Navigate to Devices → Scanner so user can connect their ring
-            navController.navigate(R.id.nav_devices)
-            // Small delay to let the fragment inflate, then push to scanner
-            findViewById<View>(R.id.nav_host_fragment).post {
-                try {
-                    navController.navigate(R.id.action_devices_to_scanner)
-                } catch (_: Exception) { /* already there or nav not ready */ }
-            }
+            // Navigate directly to Scanner so user can connect their ring
+            navController.navigate(R.id.nav_scanner)
         }
     }
 

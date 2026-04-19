@@ -8,9 +8,9 @@
             android:title="@string/nav_home" />
 
         <item
-            android:id="@+id/nav_devices"
+            android:id="@+id/nav_scanner"
             android:icon="@drawable/ic_bluetooth"
-            android:title="@string/nav_devices" />
+            android:title="@string/nav_scanner" />
 
         <item
             android:id="@+id/nav_health_data"

@@ -46,10 +46,6 @@
             app:destination="@id/nav_edit_profile" />
 
         <action
-            android:id="@+id/action_profile_to_devices"
-            app:destination="@id/nav_devices" />
-
-        <action
             android:id="@+id/action_profile_to_scanner"
             app:destination="@id/nav_scanner" />
 
@@ -95,9 +91,9 @@
         android:label="@string/edit_sleep_preferences"
         tools:layout="@layout/fragment_edit_sleep_preferences" />
 
-    <!-- Global action: navigate to Devices from any fragment (used by pre-flight checks) -->
+    <!-- Global action: navigate to Scanner from any fragment (used by pre-flight checks) -->
     <action
-        android:id="@+id/action_global_devices"
-        app:destination="@id/nav_devices" />
+        android:id="@+id/action_global_scanner"
+        app:destination="@id/nav_scanner" />
 
 </navigation>
