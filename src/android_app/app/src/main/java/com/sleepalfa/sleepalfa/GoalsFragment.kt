@@ -1,6 +1,7 @@
 package com.sleepalfa.sleepalfa
 
 import android.graphics.Color
+import android.view.Gravity
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.View
@@ -430,6 +431,7 @@ class GoalsFragment : Fragment(R.layout.fragment_goals_sdc) {
             ).apply {
                 width = dotSize
                 height = dotSize
+                setGravity(Gravity.CENTER)
                 setMargins(margin, margin, margin, margin)
             }
             dot.background = buildDotBackground(scores[i], i == todayIndex)

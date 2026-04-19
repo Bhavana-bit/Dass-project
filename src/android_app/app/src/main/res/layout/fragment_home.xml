@@ -71,10 +71,8 @@
 
                     <ImageView
                         android:id="@+id/btn_ring_status"
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_ring_button"
-                        android:padding="8dp"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
                         android:src="@drawable/ic_ring"
                         android:scaleType="centerInside"
                         android:clickable="true"
