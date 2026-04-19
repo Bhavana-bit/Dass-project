@@ -4,11 +4,14 @@ import android.graphics.Typeface
 import android.os.Bundle
 import android.util.Log
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -20,6 +23,8 @@ import com.sleepalfa.sleepalfa.bluetooth.BleGattManager
 import com.sleepalfa.sleepalfa.extraction.sleepring.RingBleDataExtractor
 import com.sleepalfa.sleepalfa.sdc.SharedPrefsSdcRepository
 import com.sleepalfa.sleepalfa.sdc.SdcRules
+import com.sleepalfa.sleepalfa.sleepinsights.SleepInsight
+import com.sleepalfa.sleepalfa.sleepinsights.SleepInsightViewModel
 import com.sleepalfa.sleepalfa.util.ConnectionPreflight
 import com.sleepalfa.sleepalfa.util.SyncTimePrefs
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +40,7 @@ import java.util.Locale
  * Home / Dashboard screen.
  * Loads the latest health metrics from Firestore and displays them.
  * Supports pull-to-refresh which triggers a manual BLE data extraction.
- */ 
+ */
 class HomeFragment : Fragment(R.layout.fragment_home) {
 
     companion object {
@@ -45,6 +50,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     }
 
     private val bluetoothViewModel: BluetoothViewModel by activityViewModels()
+    private lateinit var insightViewModel: SleepInsightViewModel
     private var isSyncing = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -68,12 +74,13 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         view.findViewById<View>(R.id.card_challenge).setOnClickListener {
             findNavController().navigate(R.id.nav_challenges)
         }
-        view.findViewById<View>(R.id.card_alert_breathing).setOnClickListener {
-            findNavController().navigate(R.id.nav_sleep_insights)
+
+        // ── Dynamic insight cards ──
+        insightViewModel = ViewModelProvider(this)[SleepInsightViewModel::class.java]
+        insightViewModel.insights.observe(viewLifecycleOwner) { insights ->
+            populateInsightCards(view, insights)
         }
-        view.findViewById<View>(R.id.card_sleep_insights).setOnClickListener {
-            findNavController().navigate(R.id.nav_sleep_insights)
-        }
+        insightViewModel.loadInsights()
 
         // Load dashboard data from Firestore
         loadDashboardData(view)
@@ -221,6 +228,114 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val total = SdcRules.totalScore(state.dailyScores)
         view.findViewById<TextView>(R.id.txt_challenge_score).text = "$total / 105"
         view.findViewById<ProgressBar>(R.id.progress_challenge).progress = total
+    }
+
+    private fun populateInsightCards(view: View, insights: List<SleepInsight>) {
+        val container = view.findViewById<LinearLayout>(R.id.container_insights)
+        container.removeAllViews()
+
+        val triggered = insights.filter { it.triggered }.take(2)
+        if (triggered.isEmpty()) return
+
+        val ctx = requireContext()
+        val dp16 = (16 * resources.displayMetrics.density).toInt()
+        val dp12 = (12 * resources.displayMetrics.density).toInt()
+        val dp8 = (8 * resources.displayMetrics.density).toInt()
+        val dp6 = (6 * resources.displayMetrics.density).toInt()
+        val dp4 = (4 * resources.displayMetrics.density).toInt()
+
+        for (insight in triggered) {
+            val bgRes: Int
+            val emoji: String
+            val severityLabel: String
+            val severityColor: Int
+            when (insight.severity) {
+                SleepInsight.Severity.URGENT -> {
+                    bgRes = R.drawable.bg_card_alert_red
+                    emoji = "🔴"
+                    severityLabel = getString(R.string.insights_severity_urgent)
+                    severityColor = ContextCompat.getColor(ctx, R.color.semantic_danger_vivid)
+                }
+                SleepInsight.Severity.ATTENTION -> {
+                    bgRes = R.drawable.bg_card_alert_yellow
+                    emoji = "🟡"
+                    severityLabel = getString(R.string.insights_severity_attention)
+                    severityColor = ContextCompat.getColor(ctx, R.color.semantic_warning_vivid)
+                }
+                SleepInsight.Severity.WELL -> {
+                    bgRes = R.drawable.bg_card_alert_teal
+                    emoji = "🟢"
+                    severityLabel = getString(R.string.insights_severity_good)
+                    severityColor = ContextCompat.getColor(ctx, R.color.semantic_insights_vivid)
+                }
+            }
+
+            val card = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(bgRes)
+                setPadding(dp16, dp16, dp16, dp16)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp12 }
+                setOnClickListener {
+                    findNavController().navigate(R.id.nav_sleep_insights)
+                }
+            }
+
+            // Severity row (emoji + label)
+            val severityRow = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+            }
+            val emojiView = TextView(ctx).apply {
+                text = emoji
+                textSize = 10f
+                setPadding(0, 0, dp8, 0)
+            }
+            val labelView = TextView(ctx).apply {
+                text = severityLabel
+                setTextColor(severityColor)
+                textSize = 10f
+                typeface = resources.getFont(R.font.inter_bold)
+                letterSpacing = 0.05f
+            }
+            severityRow.addView(emojiView)
+            severityRow.addView(labelView)
+            card.addView(severityRow)
+
+            // Title
+            val titleView = TextView(ctx).apply {
+                text = insight.title
+                setTextColor(ContextCompat.getColor(ctx, R.color.white))
+                textSize = 15f
+                typeface = resources.getFont(R.font.poppins_semibold)
+                setPadding(0, dp6, 0, 0)
+            }
+            card.addView(titleView)
+
+            // Message
+            val messageView = TextView(ctx).apply {
+                text = insight.message
+                setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+                textSize = 13f
+                typeface = resources.getFont(R.font.inter)
+                setPadding(0, dp4, 0, 0)
+            }
+            card.addView(messageView)
+
+            // "View Details ›" link
+            val linkView = TextView(ctx).apply {
+                text = getString(R.string.view_details)
+                setTextColor(severityColor)
+                textSize = 13f
+                typeface = resources.getFont(R.font.inter_bold)
+                setPadding(0, dp8, 0, 0)
+            }
+            card.addView(linkView)
+
+            container.addView(card)
+        }
     }
 
     private fun populateSleepAnalytics(view: View, sleepRecords: List<Map<String, Any?>>) {

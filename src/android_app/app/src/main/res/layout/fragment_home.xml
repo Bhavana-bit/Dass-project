@@ -324,111 +324,13 @@
                     android:fontFamily="@font/inter_bold" />
             </LinearLayout>
 
-            <!-- Alert Card (Red border) -->
+            <!-- Dynamic Insight Cards Container -->
             <LinearLayout
-                android:id="@+id/card_alert_breathing"
+                android:id="@+id/container_insights"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card_alert_red"
                 android:orientation="vertical"
-                android:padding="16dp"
-                android:layout_marginBottom="12dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🔴" android:textSize="10sp" android:layout_marginEnd="8dp" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/insights_severity_urgent"
-                        android:textColor="@color/semantic_danger_vivid"
-                        android:textSize="10sp"
-                        android:fontFamily="@font/inter_bold"
-                        android:letterSpacing="0.05" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/home_alert_breathing_title"
-                    android:textColor="@color/white"
-                    android:textSize="15sp"
-                    android:fontFamily="@font/poppins_semibold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/home_alert_breathing_desc"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp"
-                    android:fontFamily="@font/inter" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/view_details"
-                    android:textColor="@color/semantic_danger_vivid"
-                    android:textSize="13sp"
-                    android:fontFamily="@font/inter_bold" />
-            </LinearLayout>
-
-            <!-- Sleep Insights Card (Teal border) -->
-            <LinearLayout
-                android:id="@+id/card_sleep_insights"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_card_alert_teal"
-                android:orientation="vertical"
-                android:padding="16dp"
-                android:layout_marginBottom="16dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🟢" android:textSize="10sp" android:layout_marginEnd="8dp" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/insights_severity_good"
-                        android:textColor="@color/semantic_insights_vivid"
-                        android:textSize="10sp"
-                        android:fontFamily="@font/inter_bold"
-                        android:letterSpacing="0.05" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/home_sleep_insights_title"
-                    android:textColor="@color/white"
-                    android:textSize="15sp"
-                    android:fontFamily="@font/poppins_semibold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/home_sleep_insights_desc"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp"
-                    android:fontFamily="@font/inter" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/home_see_more"
-                    android:textColor="@color/semantic_insights_vivid"
-                    android:textSize="13sp"
-                    android:fontFamily="@font/inter_bold" />
-            </LinearLayout>
+                android:layout_marginBottom="16dp" />
 
         </LinearLayout>
     </LinearLayout>
