@@ -6,14 +6,15 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [CachedHealthRecord::class, CachedSleepScore::class],
-    version = 2,
+    entities = [CachedHealthRecord::class, CachedSleepScore::class, CachedInsight::class],
+    version = 3,
     exportSchema = false
 )
 abstract class SleepAlfaDatabase : RoomDatabase() {
 
     abstract fun healthRecordDao(): HealthRecordDao
     abstract fun sleepScoreDao(): SleepScoreDao
+    abstract fun insightDao(): InsightDao
 
     companion object {
         @Volatile

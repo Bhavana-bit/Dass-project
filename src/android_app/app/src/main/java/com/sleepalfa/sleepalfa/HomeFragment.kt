@@ -104,10 +104,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
 
         val txtGreeting = view.findViewById<TextView>(R.id.txt_greeting)
-        view.findViewById<TextView>(R.id.txt_last_synced).text =
-            getString(R.string.home_synced_just_now)
+        view.findViewById<TextView>(R.id.txt_last_synced).text = formatLastSyncLabel()
 
-        // Load saved name from Firestore first, fall back to Auth displayName
+        // Load saved name from Firestore first, fall back to Auth displayName / email
         viewLifecycleOwner.lifecycleScope.launch {
             var name: String? = null
             try {
@@ -118,15 +117,27 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 name = FirebaseAuth.getInstance().currentUser
                     ?.displayName?.takeIf { it.isNotBlank() }
             }
+            if (name == null) {
+                name = FirebaseAuth.getInstance().currentUser
+                    ?.email?.substringBefore('@')?.takeIf { it.isNotBlank() }
+            }
             if (isAdded) {
-                txtGreeting.text = "$greeting, ${name ?: "User"}"
+                txtGreeting.text = "$greeting, ${firstName(name)}"
             }
         }
 
         // Show immediately with Auth name while Firestore loads
-        val quickName = FirebaseAuth.getInstance().currentUser
-            ?.displayName?.takeIf { it.isNotBlank() } ?: "User"
-        txtGreeting.text = "$greeting, $quickName"
+        val user = FirebaseAuth.getInstance().currentUser
+        val quickName = user?.displayName?.takeIf { it.isNotBlank() }
+            ?: user?.email?.substringBefore('@')?.takeIf { it.isNotBlank() }
+        txtGreeting.text = "$greeting, ${firstName(quickName)}"
+    }
+
+    /** Extract first name and capitalise it. */
+    private fun firstName(full: String?): String {
+        if (full.isNullOrBlank()) return "there"
+        val first = full.trim().split("\\s+".toRegex()).first()
+        return first.replaceFirstChar { it.uppercaseChar() }
     }
 
     // ── Ring connection status button ──────────────────────
@@ -216,6 +227,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val txtDeep = view.findViewById<TextView>(R.id.txt_deep_duration)
         val txtLight = view.findViewById<TextView>(R.id.txt_light_duration)
         val txtRem = view.findViewById<TextView>(R.id.txt_rem_duration)
+        val txtAwake = view.findViewById<TextView>(R.id.txt_awake_duration)
         val txtNap = view.findViewById<TextView>(R.id.txt_nap_summary)
 
         if (sleepRecords.isEmpty()) {
@@ -223,6 +235,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             txtDeep.text = dash
             txtLight.text = dash
             txtRem.text = dash
+            txtAwake.text = dash
             txtNap.visibility = View.GONE
             return
         }
@@ -259,18 +272,20 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         if (sleepPhases.isEmpty()) {
             // Fallback: just sum totals across everything (no session split)
-            var deepMin = 0; var lightMin = 0; var remMin = 0
+            var deepMin = 0; var lightMin = 0; var remMin = 0; var awakeMin = 0
             for (p in allPhases) {
                 when (p.type) {
                     "deep" -> deepMin += p.durationMinutes
                     "light" -> lightMin += p.durationMinutes
                     "rem" -> remMin += p.durationMinutes
+                    "awake" -> awakeMin += p.durationMinutes
                 }
             }
             val dash = getString(R.string.dash_value)
             txtDeep.text = if (deepMin > 0) formatMinutes(deepMin) else dash
             txtLight.text = if (lightMin > 0) formatMinutes(lightMin) else dash
             txtRem.text = if (remMin > 0) formatMinutes(remMin) else dash
+            txtAwake.text = if (awakeMin > 0) formatMinutes(awakeMin) else dash
             txtNap.visibility = View.GONE
             return
         }
@@ -299,17 +314,27 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val napSessions = sessions.filter { it !== mainSession }
 
         // ── Compute durations for the main session only ──
-        var deepMin = 0; var lightMin = 0; var remMin = 0
+        var deepMin = 0; var lightMin = 0; var remMin = 0; var awakeMin = 0
         for (p in mainSession) {
             when (p.type) {
                 "deep" -> deepMin += p.durationMinutes
                 "light" -> lightMin += p.durationMinutes
                 "rem" -> remMin += p.durationMinutes
+                "awake" -> awakeMin += p.durationMinutes
+            }
+        }
+        // Also count awake phases from all phases for the main session time window
+        val mainStart = mainSession.first().startTimeMs
+        val mainEnd = mainSession.last().startTimeMs + mainSession.last().durationMinutes * 60_000L
+        for (p in allPhases) {
+            if (p.type == "awake" && p.startTimeMs in mainStart..mainEnd) {
+                awakeMin += p.durationMinutes
             }
         }
         txtDeep.text = formatMinutes(deepMin)
         txtLight.text = formatMinutes(lightMin)
         txtRem.text = if (remMin > 0) formatMinutes(remMin) else "0 min"
+        txtAwake.text = if (awakeMin > 0) formatMinutes(awakeMin) else "0 min"
 
         // ── Nap summary ──
         if (napSessions.isNotEmpty()) {
@@ -332,7 +357,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     /** Format the persisted last-sync timestamp for display in the header. */
     private fun formatLastSyncLabel(): String {
         val ms = SyncTimePrefs.getLastSyncMs(requireContext())
-        if (ms <= 0L) return getString(R.string.home_synced_just_now)
+        if (ms <= 0L) return getString(R.string.home_not_synced)
         val now = System.currentTimeMillis()
         val diff = now - ms
         return when {
@@ -340,6 +365,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             diff < 60 * 60_000L -> {
                 val mins = (diff / 60_000L).toInt()
                 getString(R.string.home_synced_format, "$mins min ago")
+            }
+            diff < 24 * 60 * 60_000L -> {
+                val hours = (diff / (60 * 60_000L)).toInt()
+                getString(R.string.home_synced_format, "$hours hr ago")
             }
             else -> {
                 val fmt = SimpleDateFormat("MMM d, h:mm a", Locale.US)

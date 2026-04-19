@@ -44,6 +44,12 @@
     <color name="sleep_rem">#FF92B8F0</color>           <!-- Figma REM sleep -->
     <color name="sleep_awake">#FFF8C860</color>         <!-- Figma awake -->
 
+    <!-- ── Sleep Phase Box Backgrounds (dimmed) ── -->
+    <color name="phase_deep_bg">#FF1A1640</color>
+    <color name="phase_light_bg">#FF141C3C</color>
+    <color name="phase_rem_bg">#FF182038</color>
+    <color name="phase_awake_bg">#FF2A2410</color>
+
     <!-- ── Health Metric Card Backgrounds ── -->
     <color name="card_heart_rate">#FF280C0C</color>     <!-- semantic.danger.bg -->
     <color name="card_blood_pressure">#FF161830</color> <!-- blue.200 -->

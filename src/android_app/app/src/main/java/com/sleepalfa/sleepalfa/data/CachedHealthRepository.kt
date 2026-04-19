@@ -7,6 +7,7 @@ import com.google.gson.reflect.TypeToken
 import com.sleepalfa.sleepalfa.BuildConfig
 import com.sleepalfa.sleepalfa.api.SleepAlfaApiClient
 import com.sleepalfa.sleepalfa.data.cache.CachedHealthRecord
+import com.sleepalfa.sleepalfa.data.cache.CachedInsight
 import com.sleepalfa.sleepalfa.data.cache.CachedSleepScore
 import com.sleepalfa.sleepalfa.data.cache.SleepAlfaDatabase
 import java.security.MessageDigest
@@ -224,6 +225,27 @@ object CachedHealthRepository {
         return if (results.isNotEmpty()) results else null
     }
 
+    // ── Insights cache methods ───────────────────────────────
+
+    /** Insights considered stale after 6 hours (same as sleep scores). */
+    private const val INSIGHT_TTL_MS = 6 * 60 * 60 * 1000L
+
+    suspend fun getCachedInsights(date: String): String? {
+        val dao = db.insightDao()
+        val cached = dao.getByDate(date) ?: return null
+        if (isStale(cached.cachedAt, INSIGHT_TTL_MS)) {
+            Log.d(TAG, "Insight cache stale for $date")
+            return null
+        }
+        Log.d(TAG, "Insight cache hit: $date")
+        return cached.jsonData
+    }
+
+    suspend fun saveInsights(date: String, jsonData: String) {
+        db.insightDao().insert(CachedInsight(date, jsonData, System.currentTimeMillis()))
+        Log.d(TAG, "Insights cached for $date")
+    }
+
     // ── Invalidation ────────────────────────────────────────────
 
     suspend fun invalidateDateRange(startDate: String, endDate: String) {
@@ -243,6 +265,7 @@ object CachedHealthRepository {
         val cutoffMs = System.currentTimeMillis() - EVICTION_DAYS * 24 * 60 * 60 * 1000L
         db.healthRecordDao().deleteOlderThan(cutoffMs)
         db.sleepScoreDao().deleteOlderThan(cutoffMs)
+        db.insightDao().deleteOlderThan(cutoffMs)
         Log.d(TAG, "Evicted cache entries older than $EVICTION_DAYS days")
     }
 

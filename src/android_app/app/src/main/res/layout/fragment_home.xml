@@ -147,127 +147,115 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="8dp"
                         android:orientation="horizontal">
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:gravity="center_horizontal"
-                            android:orientation="vertical">
-                            <LinearLayout
+                            android:layout_marginEnd="4dp"
+                            android:background="@drawable/bg_phase_deep"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:paddingVertical="10dp">
+                            <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:gravity="center_vertical">
-                                <View
-                                    android:layout_width="8dp"
-                                    android:layout_height="8dp"
-                                    android:background="@color/sleep_deep" />
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="4dp"
-                                    android:text="@string/deep_sleep"
-                                    android:textColor="@color/text_tertiary"
-                                    android:textSize="10sp" />
-                            </LinearLayout>
+                                android:text="@string/deep_sleep"
+                                android:textColor="@color/sleep_deep"
+                                android:textSize="10sp"
+                                android:fontFamily="@font/inter_semibold" />
                             <TextView
                                 android:id="@+id/txt_deep_duration"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
                                 android:text="@string/dash_value"
                                 android:textColor="@color/text_primary"
                                 android:textSize="13sp"
-                                android:textStyle="bold" />
+                                android:fontFamily="@font/inter_semibold" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:gravity="center_horizontal"
-                            android:orientation="vertical">
-                            <LinearLayout
+                            android:layout_marginHorizontal="4dp"
+                            android:background="@drawable/bg_phase_light"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:paddingVertical="10dp">
+                            <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:gravity="center_vertical">
-                                <View
-                                    android:layout_width="8dp"
-                                    android:layout_height="8dp"
-                                    android:background="@color/sleep_light" />
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="4dp"
-                                    android:text="@string/light_sleep"
-                                    android:textColor="@color/text_tertiary"
-                                    android:textSize="10sp" />
-                            </LinearLayout>
+                                android:text="@string/light_sleep"
+                                android:textColor="@color/sleep_light"
+                                android:textSize="10sp"
+                                android:fontFamily="@font/inter_semibold" />
                             <TextView
                                 android:id="@+id/txt_light_duration"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
                                 android:text="@string/dash_value"
                                 android:textColor="@color/text_primary"
                                 android:textSize="13sp"
-                                android:textStyle="bold" />
+                                android:fontFamily="@font/inter_semibold" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:gravity="center_horizontal"
-                            android:orientation="vertical">
-                            <LinearLayout
+                            android:layout_marginHorizontal="4dp"
+                            android:background="@drawable/bg_phase_rem"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:paddingVertical="10dp">
+                            <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:gravity="center_vertical">
-                                <View
-                                    android:layout_width="8dp"
-                                    android:layout_height="8dp"
-                                    android:background="@color/sleep_rem" />
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="4dp"
-                                    android:text="@string/rem_sleep"
-                                    android:textColor="@color/text_tertiary"
-                                    android:textSize="10sp" />
-                            </LinearLayout>
+                                android:text="@string/rem_sleep"
+                                android:textColor="@color/sleep_rem"
+                                android:textSize="10sp"
+                                android:fontFamily="@font/inter_semibold" />
                             <TextView
                                 android:id="@+id/txt_rem_duration"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
                                 android:text="@string/dash_value"
                                 android:textColor="@color/text_primary"
                                 android:textSize="13sp"
-                                android:textStyle="bold" />
+                                android:fontFamily="@font/inter_semibold" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:gravity="center_horizontal"
-                            android:orientation="vertical">
-                            <LinearLayout
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/bg_phase_awake"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:paddingVertical="10dp">
+                            <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:gravity="center_vertical">
-                                <View
-                                    android:layout_width="8dp"
-                                    android:layout_height="8dp"
-                                    android:background="@color/sleep_awake" />
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="4dp"
-                                    android:text="@string/awake"
-                                    android:textColor="@color/text_tertiary"
-                                    android:textSize="10sp" />
-                            </LinearLayout>
+                                android:text="@string/awake"
+                                android:textColor="@color/sleep_awake"
+                                android:textSize="10sp"
+                                android:fontFamily="@font/inter_semibold" />
+                            <TextView
+                                android:id="@+id/txt_awake_duration"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="@string/dash_value"
+                                android:textColor="@color/text_primary"
+                                android:textSize="13sp"
+                                android:fontFamily="@font/inter_semibold" />
                         </LinearLayout>
                     </LinearLayout>
 

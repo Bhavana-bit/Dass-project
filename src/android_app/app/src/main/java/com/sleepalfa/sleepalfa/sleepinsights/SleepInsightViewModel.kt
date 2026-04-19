@@ -37,10 +37,30 @@ class SleepInsightViewModel(application: Application) : AndroidViewModel(applica
     private val _loadError = MutableLiveData(false)
     val loadError: LiveData<Boolean> = _loadError
 
+    private fun todayDate(): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
+
     fun loadInsights() {
         viewModelScope.launch {
             _isLoading.value = true
             _loadError.value = false
+
+            // ── Try cache first ──
+            val date = todayDate()
+            val cachedJson = withContext(Dispatchers.IO) {
+                CachedHealthRepository.getCachedInsights(date)
+            }
+            if (cachedJson != null) {
+                val cached = parseInsightsJson(cachedJson)
+                if (cached != null) {
+                    _hasData.value = true
+                    _insights.value = cached
+                    _isLoading.value = false
+                    return@launch
+                }
+            }
+
+            // ── Cache miss – fetch from backend ──
             try {
                 val payload = withContext(Dispatchers.IO) { buildPayload() }
                 when {
@@ -55,6 +75,10 @@ class SleepInsightViewModel(application: Application) : AndroidViewModel(applica
                         } else {
                             _hasData.value = true
                             _insights.value = results
+                            // Save to cache
+                            withContext(Dispatchers.IO) {
+                                CachedHealthRepository.saveInsights(date, insightsToJson(results))
+                            }
                         }
                     }
                     allowSampleInsights -> {
@@ -363,5 +387,38 @@ class SleepInsightViewModel(application: Application) : AndroidViewModel(applica
         "apnea" -> Disorder.APNEA
         "insomnia" -> Disorder.INSOMNIA
         else -> null
+    }
+
+    // ── Insight JSON serialization for cache ────────────────────
+
+    private fun insightsToJson(insights: List<SleepInsight>): String {
+        val arr = JSONArray()
+        insights.forEach { insight ->
+            arr.put(JSONObject().apply {
+                put("severity", insight.severity.name.lowercase(Locale.US))
+                put("disorder", insight.disorder.name.lowercase(Locale.US))
+                put("title", insight.title)
+                put("message", insight.message)
+                put("questions", JSONArray(insight.questions))
+            })
+        }
+        return arr.toString()
+    }
+
+    private fun parseInsightsJson(json: String): List<SleepInsight>? {
+        return runCatching {
+            val arr = JSONArray(json)
+            List(arr.length()) { i ->
+                val obj = arr.getJSONObject(i)
+                SleepInsight(
+                    triggered = true,
+                    severity = obj.optString("severity").toSeverity() ?: Severity.ATTENTION,
+                    disorder = obj.optString("disorder").toDisorder() ?: Disorder.INSOMNIA,
+                    title = obj.optString("title"),
+                    message = obj.optString("message"),
+                    questions = obj.optJSONArray("questions").toStringList()
+                )
+            }
+        }.getOrNull()
     }
 }
